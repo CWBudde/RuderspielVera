@@ -110,37 +110,19 @@ func (d *Data) validateBoats(p *problems, ids map[string]bool) map[string]bool {
 	boatIDs := map[string]bool{}
 	starters := map[string]int{}
 
-	for _, b := range d.Boats {
-		if b.ID == "" || boatIDs[b.ID] || ids[b.ID] {
-			p.addf("boat %q: empty or duplicate id", b.ID)
+	for _, boat := range d.Boats {
+		if boat.ID == "" || boatIDs[boat.ID] || ids[boat.ID] {
+			p.addf("boat %q: empty or duplicate id", boat.ID)
 		}
 
-		boatIDs[b.ID] = true
-		if _, ok := seatsByClass[b.Class]; !ok || b.Class == classErgo {
-			p.addf("boat %s: bad class %q", b.ID, b.Class)
-		}
+		boatIDs[boat.ID] = true
 
-		maxValue := 10
-		if b.Class == "8x" {
-			maxValue = 12
-		}
+		checkBoat(p, boat)
 
-		if b.Value < 0 || b.Value > maxValue {
-			p.addf("boat %s: value %d outside 0..%d", b.ID, b.Value, maxValue)
-		}
-
-		if (b.City && (b.Starter || b.HumanOffer)) || (b.Starter && b.HumanOffer) {
-			p.addf("boat %s: city, starter and humanOffer exclude each other", b.ID)
-		}
-
-		if b.Class == "8x" && !b.Starter && !b.HumanOffer {
-			p.addf("boat %s: an eight must be a starter or humanOffer boat", b.ID)
-		}
-
-		if b.Starter {
-			starters[b.Class]++
-			if starters[b.Class] == 2 {
-				p.addf("boats: more than one starter boat for class %s", b.Class)
+		if boat.Starter {
+			starters[boat.Class]++
+			if starters[boat.Class] == 2 {
+				p.addf("boats: more than one starter boat for class %s", boat.Class)
 			}
 		}
 	}
@@ -156,6 +138,30 @@ func (d *Data) validateBoats(p *problems, ids map[string]bool) map[string]bool {
 	}
 
 	return boatIDs
+}
+
+// checkBoat checks class, value and the city/starter/humanOffer flags of one boat card.
+func checkBoat(p *problems, boat Boat) {
+	if _, ok := seatsByClass[boat.Class]; !ok || boat.Class == classErgo {
+		p.addf("boat %s: bad class %q", boat.ID, boat.Class)
+	}
+
+	maxValue := 10
+	if boat.Class == "8x" {
+		maxValue = 12
+	}
+
+	if boat.Value < 0 || boat.Value > maxValue {
+		p.addf("boat %s: value %d outside 0..%d", boat.ID, boat.Value, maxValue)
+	}
+
+	if (boat.City && (boat.Starter || boat.HumanOffer)) || (boat.Starter && boat.HumanOffer) {
+		p.addf("boat %s: city, starter and humanOffer exclude each other", boat.ID)
+	}
+
+	if boat.Class == "8x" && !boat.Starter && !boat.HumanOffer {
+		p.addf("boat %s: an eight must be a starter or humanOffer boat", boat.ID)
+	}
 }
 
 // validateTrainers checks the trainer cards; IDs must not collide with rowers or boats.
@@ -519,34 +525,34 @@ func (d *Data) validateCalendar(p *problems) {
 }
 
 // checkStationRefs checks that a station's competition or selection exists and fits.
-func (d *Data) checkStationRefs(p *problems, s Station) {
+func (d *Data) checkStationRefs(p *problems, station Station) {
 	switch {
-	case slices.Contains(competitionKinds, s.Type):
-		c := d.Competitions[s.Competition]
+	case slices.Contains(competitionKinds, station.Type):
+		c := d.Competitions[station.Competition]
 		if c == nil {
-			p.addf("station %s: no competition entry %q", s.ID, s.Competition)
-		} else if c.Kind != s.Type {
-			p.addf("station %s: competition kind %q != station type %q", s.ID, c.Kind, s.Type)
+			p.addf("station %s: no competition entry %q", station.ID, station.Competition)
+		} else if c.Kind != station.Type {
+			p.addf("station %s: competition kind %q != station type %q", station.ID, c.Kind, station.Type)
 		}
-	case s.Type == "selection":
-		sel, ok := d.Rules.Selections[s.Selection]
+	case station.Type == "selection":
+		sel, ok := d.Rules.Selections[station.Selection]
 		if !ok || sel.Count <= 0 || (len(sel.Effect) == 0) == (sel.Hoops == nil) {
-			p.addf("station %s: bad selection %q (needs a count and either effect or hoops)", s.ID, s.Selection)
+			p.addf("station %s: bad selection %q (needs a count and either effect or hoops)", station.ID, station.Selection)
 		}
 
 		if sel.Hoops != nil {
-			validateHoops(p, s.Selection, sel.Hoops)
+			validateHoops(p, station.Selection, sel.Hoops)
 		}
 
 		for st := range sel.Effect {
 			if !slices.Contains(StatNames, st) {
-				p.addf("station %s: selection %q has bad effect stat %q", s.ID, s.Selection, st)
+				p.addf("station %s: selection %q has bad effect stat %q", station.ID, station.Selection, st)
 			}
 		}
 
 		for _, a := range sel.Ages {
 			if !slices.Contains(validAges, a) {
-				p.addf("station %s: selection %q has bad age %q", s.ID, s.Selection, a)
+				p.addf("station %s: selection %q has bad age %q", station.ID, station.Selection, a)
 			}
 		}
 	}
@@ -712,7 +718,16 @@ func (d *Data) validateIncidents(p *problems) {
 		p.addf("rules: incident probabilities must be >= 0")
 	}
 
-	ks := inc.KrebsScaling
+	validateKrebsScaling(p, inc.KrebsScaling)
+
+	// The scaling clamps every crew's Krebs chance to Max, whatever base an Ereignis sets.
+	krebs, material := inc.KrebsScaling.Max, d.maxMaterialChance(p, inc.Material)
+
+	validateKentern(p, inc.KenternBySeats, material+krebs)
+}
+
+// validateKrebsScaling checks the Krebs scaling parameters.
+func validateKrebsScaling(p *problems, ks KrebsScaling) {
 	if ks.TechnikPerSeat <= 0 {
 		p.addf("rules: krebsScaling.technikPerSeat must be > 0")
 	}
@@ -726,10 +741,11 @@ func (d *Data) validateIncidents(p *problems) {
 			p.addf("rules: krebsScaling.seatPercent needs a value > 0 for %d seats", seats)
 		}
 	}
+}
 
-	// The scaling clamps every crew's Krebs chance to Max, whatever base an Ereignis sets.
-	krebs, material := ks.Max, inc.Material
-
+// maxMaterialChance checks the per-mille values of the Krebs and Material Ereignisse and returns
+// the highest Material chance, starting from the base value.
+func (d *Data) maxMaterialChance(p *problems, material int) int {
 	for _, e := range d.Ereignisse {
 		if e.Effect != EffKrebsChance && e.Effect != EffMaterialChance {
 			continue
@@ -744,19 +760,25 @@ func (d *Data) validateIncidents(p *problems) {
 		}
 	}
 
-	for seats := range inc.KenternBySeats {
+	return material
+}
+
+// validateKentern checks the capsize values per boat size and that, together with the other
+// incidents' worst case, they fit into one d1000.
+func validateKentern(p *problems, kenternBySeats map[int]int, others int) {
+	for seats := range kenternBySeats {
 		if !slices.Contains([]int{1, 2, 4, 8}, seats) {
 			p.addf("rules: kenternBySeats has unknown boat size %d", seats)
 		}
 	}
 
 	for _, seats := range []int{1, 2, 4, 8} {
-		k, ok := inc.KenternBySeats[seats]
+		k, ok := kenternBySeats[seats]
 		if !ok || k < 0 {
 			p.addf("rules: kenternBySeats needs a value >= 0 for %d seats", seats)
 		}
 
-		if k+material+krebs > 1000 {
+		if k+others > 1000 {
 			p.addf("rules: incident probabilities for %d seats exceed 1000 ‰", seats)
 		}
 	}

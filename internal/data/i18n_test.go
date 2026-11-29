@@ -29,25 +29,26 @@ func TestDataTranslations(t *testing.T) {
 
 	seen := map[string]bool{}
 
-	for _, e := range d.TextEntries() {
-		if seen[e.Key] {
-			t.Errorf("duplicate text key %s", e.Key)
+	for _, entry := range d.TextEntries() {
+		if seen[entry.Key] {
+			t.Errorf("duplicate text key %s", entry.Key)
 		}
 
-		seen[e.Key] = true
+		seen[entry.Key] = true
 
-		tr, ok := en[e.Key]
+		tr, ok := en[entry.Key]
 		if !ok {
-			t.Errorf("en.json: missing %q (German: %q)", e.Key, e.Text)
+			t.Errorf("en.json: missing %q (German: %q)", entry.Key, entry.Text)
 			continue
 		}
 
-		if got, want := numbers(tr), numbers(e.Text); !slices.Equal(got, want) {
-			t.Errorf("en.json %s: numbers %v, German has %v (%q)", e.Key, got, want, e.Text)
+		if got, want := numbers(tr), numbers(entry.Text); !slices.Equal(got, want) {
+			t.Errorf("en.json %s: numbers %v, German has %v (%q)", entry.Key, got, want, entry.Text)
 		}
 
-		if got, want := sorted(placeholderRe.FindAllString(tr, -1)), sorted(placeholderRe.FindAllString(e.Text, -1)); !slices.Equal(got, want) {
-			t.Errorf("en.json %s: placeholders %v, German has %v", e.Key, got, want)
+		got, want := sorted(placeholderRe.FindAllString(tr, -1)), sorted(placeholderRe.FindAllString(entry.Text, -1))
+		if !slices.Equal(got, want) {
+			t.Errorf("en.json %s: placeholders %v, German has %v", entry.Key, got, want)
 		}
 	}
 

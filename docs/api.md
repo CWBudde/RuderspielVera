@@ -23,13 +23,13 @@ trainer `id`).
 
 ### Multiplayer lobby (HTTP server only; the wasm build has no multiplayer)
 
-| Method | Path                       | Body                                               | Response                                             |
-| ------ | -------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4}`                    | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
-| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                   | 201 same shape, next seat (`p2`, `p3`, …)            |
-| GET    | `/api/games/{id}/lobby`    | bearer token                                       | `LobbyView` (also after the start, then incl. bots)  |
-| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                    | `GameView`; free seats are filled with bots          |
-| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header)               | `text/event-stream` of change notifications          |
+| Method | Path                       | Body                                 | Response                                             |
+| ------ | -------------------------- | ------------------------------------ | ---------------------------------------------------- |
+| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4}`      | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
+| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                     | 201 same shape, next seat (`p2`, `p3`, …)            |
+| GET    | `/api/games/{id}/lobby`    | bearer token                         | `LobbyView` (also after the start, then incl. bots)  |
+| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)      | `GameView`; free seats are filled with bots          |
+| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header) | `text/event-stream` of change notifications          |
 
 `LobbyView` = `{gameId, code, seats, players: [{id, name, isBot}], you, host, started}` (Go:
 `gameservice.LobbyView`, TS: `web/src/api/client.ts`). Join codes are 6 characters without

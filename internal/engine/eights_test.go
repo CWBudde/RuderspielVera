@@ -54,7 +54,8 @@ func TestPaintrainOffer(t *testing.T) {
 				}
 			}
 
-			if err := g.Submit(pid, dec); err != nil {
+			err := g.Submit(pid, dec)
+			if err != nil {
 				t.Fatalf("phase %s, player %s: %v", g.PhaseID(), pid, err)
 			}
 		}
@@ -78,6 +79,7 @@ func TestPaintrainOffer(t *testing.T) {
 			}
 
 			eights++
+
 			want := 8
 			if e.PlayerID == "p1" {
 				want = 12

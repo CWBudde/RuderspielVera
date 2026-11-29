@@ -279,8 +279,8 @@ type PhaseView struct {
 	MaxRowers       int              `json:"maxRowers,omitempty"`       // camp: at most N rowers
 	Count           int              `json:"count,omitempty"`           // selection: exactly N rowers
 	SelectionEffect string           `json:"selectionEffect,omitempty"` // German fallback, e.g. "+10 Motivation"
-	SelectionID     string           `json:"selectionId,omitempty"`     // rules.json selection key; text "data.selection.<id>.label"
-	SelectionAges   []AgeGroup       `json:"selectionAges,omitempty"`   // selection: only these ages may be picked (empty = all)
+	SelectionID     string           `json:"selectionId,omitempty"`     // rules.json key; text "data.selection.<id>.label"
+	SelectionAges   []AgeGroup       `json:"selectionAges,omitempty"`   // selection: pickable ages (empty = all)
 	Hoops           *HoopsView       `json:"hoops,omitempty"`           // selection: Korbwurf mini game
 	Competition     *CompetitionView `json:"competition,omitempty"`
 	DraftOffer      []DraftCard      `json:"draftOffer,omitempty"`

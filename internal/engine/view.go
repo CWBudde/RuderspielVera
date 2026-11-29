@@ -82,20 +82,7 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	}
 
 	if p.selection != nil {
-		pv.SelectionEffect = p.selection.Label
-		pv.SelectionID = p.selectionID
-
-		if h := p.selection.Hoops; h != nil {
-			pv.Hoops = &HoopsView{Throws: h.Throws(), Rewards: slices.Clone(h.Motivation)}
-		}
-
-		for _, a := range p.selection.Ages {
-			pv.SelectionAges = append(pv.SelectionAges, AgeGroup(a))
-		}
-
-		if pl := g.playerByID(playerID); pl != nil {
-			pv.Count = selectionWant(pl, p)
-		}
+		g.fillSelectionView(&pv, playerID)
 	}
 
 	if p.swap != nil {
@@ -112,30 +99,11 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	}
 
 	if p.kind == PhaseDraft && g.draft != nil {
-		for _, c := range g.draft.offer {
-			pv.DraftOffer = append(pv.DraftOffer, g.draftCardView(c))
-		}
-
-		if g.draft.order[g.draft.turn] == playerID {
-			for _, c := range g.draft.personal {
-				dc := g.draftCardView(c)
-				dc.Personal = true
-				pv.DraftOffer = append(pv.DraftOffer, dc)
-			}
-		}
-
-		pv.DraftOrder = slices.Clone(g.draft.order)
-		pv.DraftTurn = g.draft.turn
+		g.fillDraftView(&pv, playerID)
 	}
 
 	pv.Stage = stageNames[p.stage]
-	if pl := g.playerByID(playerID); pl != nil {
-		for _, id := range p.newEvents[playerID] {
-			if r := pl.rower(id); r != nil && r.event != nil {
-				pv.NewEvents = append(pv.NewEvents, *rowerView(r, true).Event)
-			}
-		}
-	}
+	pv.NewEvents = g.newEventViews(playerID)
 
 	if p.ereignis != nil {
 		e := *p.ereignis
@@ -143,6 +111,63 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	}
 
 	return pv
+}
+
+// fillSelectionView adds the open selection station's effect, age filter, Korbwurf data and the
+// number of rowers the player has to pick.
+func (g *Game) fillSelectionView(pv *PhaseView, playerID string) {
+	p := g.phase
+	pv.SelectionEffect = p.selection.Label
+	pv.SelectionID = p.selectionID
+
+	if h := p.selection.Hoops; h != nil {
+		pv.Hoops = &HoopsView{Throws: h.Throws(), Rewards: slices.Clone(h.Motivation)}
+	}
+
+	for _, a := range p.selection.Ages {
+		pv.SelectionAges = append(pv.SelectionAges, AgeGroup(a))
+	}
+
+	if pl := g.playerByID(playerID); pl != nil {
+		pv.Count = selectionWant(pl, p)
+	}
+}
+
+// fillDraftView adds the draft offer (plus the personal cards for the player on turn), the pick
+// order and the current turn.
+func (g *Game) fillDraftView(pv *PhaseView, playerID string) {
+	for _, c := range g.draft.offer {
+		pv.DraftOffer = append(pv.DraftOffer, g.draftCardView(c))
+	}
+
+	if g.draft.order[g.draft.turn] == playerID {
+		for _, c := range g.draft.personal {
+			dc := g.draftCardView(c)
+			dc.Personal = true
+			pv.DraftOffer = append(pv.DraftOffer, dc)
+		}
+	}
+
+	pv.DraftOrder = slices.Clone(g.draft.order)
+	pv.DraftTurn = g.draft.turn
+}
+
+// newEventViews returns the event cards the player's rowers got in this phase (nil if none).
+func (g *Game) newEventViews(playerID string) []EventCardView {
+	pl := g.playerByID(playerID)
+	if pl == nil {
+		return nil
+	}
+
+	var out []EventCardView
+
+	for _, id := range g.phase.newEvents[playerID] {
+		if r := pl.rower(id); r != nil && r.event != nil {
+			out = append(out, *rowerView(r, true).Event)
+		}
+	}
+
+	return out
 }
 
 var stageNames = map[stage]PhaseStage{
@@ -156,56 +181,57 @@ var stageNames = map[stage]PhaseStage{
 func (g *Game) raceViews(cs *compState, viewer *player) []RaceSpec {
 	races := slices.Clone(cs.races)
 	for i := range races {
-		r := &races[i]
-		r.Ages, r.Genders = slices.Clone(r.Ages), slices.Clone(r.Genders)
-		r.BoatScale = g.d.Rules.BoatScale(r.Seats)
+		race := &races[i]
+		race.Ages, race.Genders = slices.Clone(race.Ages), slices.Clone(race.Genders)
+		race.BoatScale = g.d.Rules.BoatScale(race.Seats)
 
-		r.TrainerScale = g.d.Rules.TrainerScale(r.Seats)
+		race.TrainerScale = g.d.Rules.TrainerScale(race.Seats)
 		switch {
-		case r.Class == BoatErgo:
-			r.BoatScale = 0
-		case r.Class == Boat8x:
+		case race.Class == BoatErgo:
+			race.BoatScale = 0
+		case race.Class == Boat8x:
 			if viewer != nil {
-				r.FixedBoatValue = g.boatValue(cs, *r, viewer.bestBoat(Boat8x))
+				race.FixedBoatValue = g.boatValue(cs, *race, viewer.bestBoat(Boat8x))
 			} else if sb := g.d.StarterBoat(string(Boat8x)); sb != nil {
-				r.FixedBoatValue = sb.Value
+				race.FixedBoatValue = sb.Value
 			}
-		case r.LoanBoat:
-			r.FixedBoatValue = g.boatValue(cs, *r, nil)
+		case race.LoanBoat:
+			race.FixedBoatValue = g.boatValue(cs, *race, nil)
 		}
 
-		if gs, ok := guestScore(g.d, cs.def, cs.station, *r, cs.guestMod); ok && !cs.team() {
-			r.GuestScore = int(gs)
+		if gs, ok := guestScore(g.d, cs.def, cs.station, *race, cs.guestMod); ok && !cs.team() {
+			race.GuestScore = int(gs)
 		}
 	}
 
 	return races
 }
 
-func rowerView(r *rower, owner bool) RowerView {
-	v := RowerView{
-		ID: r.id, Name: r.name, Age: r.age, Gender: r.gender, Stats: r.effectiveStats(), Base: r.base.clone(),
-		ArtKey: r.artKey, WinMotivation: r.winBonus, WinMotivationLeft: r.winLeft,
+func rowerView(rw *rower, owner bool) RowerView {
+	view := RowerView{
+		ID: rw.id, Name: rw.name, Age: rw.age, Gender: rw.gender, Stats: rw.effectiveStats(), Base: rw.base.clone(),
+		ArtKey: rw.artKey, WinMotivation: rw.winBonus, WinMotivationLeft: rw.winLeft,
 	}
-	if r.event != nil {
+	if rw.event != nil {
 		ev := &EventCardView{
-			Type: r.event.def.Type, Name: r.event.def.Name, Description: r.event.def.Description, RowerID: r.id,
-			Spent: r.event.spent,
+			Type: rw.event.def.Type, Name: rw.event.def.Name, Description: rw.event.def.Description, RowerID: rw.id,
+			Spent: rw.event.spent,
 		}
-		if p := r.event.partner; p != nil {
+		if p := rw.event.partner; p != nil {
 			ev.PartnerID, ev.PartnerName = p.id, p.name
 		}
-		if ms := r.event.mission; ms != nil && (owner || ms.done || ms.failed) {
+
+		if ms := rw.event.mission; ms != nil && (owner || ms.done || ms.failed) {
 			ev.Mission = &MissionView{
-				ID: ms.def.ID, RowerName: r.name, Text: strings.ReplaceAll(ms.def.Text, "{name}", r.name),
+				ID: ms.def.ID, RowerName: rw.name, Text: strings.ReplaceAll(ms.def.Text, "{name}", rw.name),
 				Reward: ms.def.RewardText, Done: ms.done, Failed: ms.failed,
 			}
 		}
 
-		v.Event = ev
+		view.Event = ev
 	}
 
-	return v
+	return view
 }
 
 func boatView(b *boat) BoatView {

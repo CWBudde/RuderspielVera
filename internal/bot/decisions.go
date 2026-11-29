@@ -212,7 +212,7 @@ func (b *brain) selection(count int) []string {
 		delta[engine.Stat(s)] = v
 	}
 
-	o := b.outlook(3)
+	look := b.outlook(3)
 	type cand struct {
 		id string
 		v  float64
@@ -229,7 +229,7 @@ func (b *brain) selection(count int) []string {
 			delta = engine.Stats{engine.StatMotivation: int(math.Round(exp))}
 		}
 
-		cs = append(cs, cand{r.ID, b.gain(o, r.ID, delta)})
+		cs = append(cs, cand{r.ID, b.gain(look, r.ID, delta)})
 	}
 
 	slices.SortStableFunc(cs, func(a, c cand) int {

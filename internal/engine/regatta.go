@@ -63,6 +63,7 @@ func (g *Game) openCompetition() {
 	for i := range def.Notes {
 		cs.notes = append(cs.notes, dataMsg("competition", def.ID, "notes", strconv.Itoa(i)))
 	}
+
 	for _, r := range g.d.RacesFor(def, len(g.players)) {
 		cs.races = append(cs.races, raceSpec(r))
 	}
@@ -385,6 +386,7 @@ func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 
 			krebs := krebsChance(cs.krebs, race.Seats, technik, inc.KrebsScaling)
 			er.Incident = rollIncident(g.rng, inc.Kentern(race.Seats), cs.material, krebs)
+
 			if er.Incident == IncidentKrebs {
 				er.Penalty = g.d.Rules.KrebsPenalty
 				er.Total -= er.Penalty

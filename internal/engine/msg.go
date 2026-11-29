@@ -8,12 +8,12 @@ import (
 
 // NewMsg builds a Msg from a key and name/value pairs: NewMsg("log.x", "name", "Mia", "n", 3).
 func NewMsg(key string, kv ...any) Msg {
-	m := Msg{Key: key}
+	out := Msg{Key: key}
 	if len(kv) == 0 {
-		return m
+		return out
 	}
 
-	m.Args = make(map[string]any, len(kv)/2)
+	out.Args = make(map[string]any, len(kv)/2)
 
 	for i := 0; i+1 < len(kv); i += 2 {
 		name, ok := kv[i].(string)
@@ -21,10 +21,10 @@ func NewMsg(key string, kv ...any) Msg {
 			panic(fmt.Sprintf("engine.NewMsg(%q): arg name %v is not a string", key, kv[i]))
 		}
 
-		m.Args[name] = kv[i+1]
+		out.Args[name] = kv[i+1]
 	}
 
-	return m
+	return out
 }
 
 func msg(key string, kv ...any) Msg { return NewMsg(key, kv...) }

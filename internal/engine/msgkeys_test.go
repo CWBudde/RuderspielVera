@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,9 +13,11 @@ import (
 	"testing"
 )
 
-// msgFuncs are the functions whose first string argument (after an optional status) is a
+// msgFuncs returns the functions whose first string argument (after an optional status) is a
 // message key.
-var msgFuncs = map[string]bool{"msg": true, "NewMsg": true, "invalid": true, "newError": true, "NewError": true}
+func msgFuncs() map[string]bool {
+	return map[string]bool{"msg": true, "NewMsg": true, "invalid": true, "newError": true, "NewError": true}
+}
 
 // TestMessageKeysInCatalog checks that every message key the Go code emits has German and English
 // text in web/src/i18n/messages.*.ts (or the UI catalog for shared vocabulary).
@@ -34,9 +37,7 @@ func TestMessageKeysInCatalog(t *testing.T) {
 
 	for _, lang := range []string{"de", "en"} {
 		cat := catalogKeys(t, filepath.Join(root, "web/src/i18n/messages."+lang+".ts"))
-		for k, v := range catalogKeys(t, filepath.Join(root, "web/src/i18n/ui."+lang+".ts")) {
-			cat[k] = v
-		}
+		maps.Copy(cat, catalogKeys(t, filepath.Join(root, "web/src/i18n/ui."+lang+".ts")))
 
 		for k, pos := range keys {
 			if !cat[k] {
@@ -50,6 +51,7 @@ func collectKeys(t *testing.T, dir string, keys map[string]string) {
 	t.Helper()
 
 	fset := token.NewFileSet()
+	funcs := msgFuncs()
 
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
@@ -69,7 +71,7 @@ func collectKeys(t *testing.T, dir string, keys map[string]string) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.CallExpr:
-				if !msgFuncs[funcName(n.Fun)] {
+				if !funcs[funcName(n.Fun)] {
 					return true
 				}
 

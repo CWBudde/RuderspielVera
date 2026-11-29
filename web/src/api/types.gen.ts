@@ -260,8 +260,8 @@ export interface PhaseView {
   maxRowers?: number /* int */; // camp: at most N rowers
   count?: number /* int */; // selection: exactly N rowers
   selectionEffect?: string; // German fallback, e.g. "+10 Motivation"
-  selectionId?: string; // rules.json selection key; text "data.selection.<id>.label"
-  selectionAges?: AgeGroup[]; // selection: only these ages may be picked (empty = all)
+  selectionId?: string; // rules.json key; text "data.selection.<id>.label"
+  selectionAges?: AgeGroup[]; // selection: pickable ages (empty = all)
   hoops?: HoopsView; // selection: Korbwurf mini game
   competition?: CompetitionView;
   draftOffer?: DraftCard[];

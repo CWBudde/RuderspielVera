@@ -13,6 +13,7 @@ import (
 
 func main() {
 	out := flag.String("out", "web/src/i18n/data.gen.ts", "output file")
+
 	flag.Parse()
 
 	src, err := data.MustLoad().GenerateTS()

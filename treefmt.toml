@@ -10,6 +10,7 @@ excludes = [
   # generated
   "art/gen/**",
   "web/src/api/types.gen.ts",
+  "web/src/i18n/data.gen.ts",
   "web/pnpm-lock.yaml",
   ".claude/skills/**/bin/**",
   # reference material

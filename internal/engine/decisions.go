@@ -72,25 +72,25 @@ func (g *Game) Submit(playerID string, dec Decision) error {
 	return nil
 }
 
-func (g *Game) validate(pl *player, p *phase, d Decision) error {
+func (g *Game) validate(pl *player, p *phase, dec Decision) error {
 	switch p.kind {
 	case PhaseAck:
 		return nil
 	case PhaseTraining:
-		return g.validateTraining(pl, p, d.Training)
+		return g.validateTraining(pl, p, dec.Training)
 	case PhaseSelection:
-		err := validateSelection(pl, p, d.RowerIDs)
+		err := validateSelection(pl, p, dec.RowerIDs)
 		if err != nil {
 			return err
 		}
 
-		return validateThrows(p.selection.Hoops, d.RowerIDs, d.Throws)
+		return validateThrows(p.selection.Hoops, dec.RowerIDs, dec.Throws)
 	case PhaseEventSwap:
-		return validateSwap(d.Swap)
+		return validateSwap(dec.Swap)
 	case PhaseRegatta:
-		return g.validateEntries(pl, p.comp, d.TrainerID, d.Entries)
+		return g.validateEntries(pl, p.comp, dec.TrainerID, dec.Entries)
 	case PhaseDraft:
-		if !g.draft.valid(d.DraftCardID) {
+		if !g.draft.valid(dec.DraftCardID) {
 			return invalid("err.cardNotOffered")
 		}
 
@@ -130,31 +130,31 @@ func (g *Game) resolve(p *phase) {
 
 // cloneDecision deep-copies the payload fields that belong to d.Kind and drops all others, so
 // the decision log stores only what the phase reads (e.g. an ack carries no training or entries).
-func cloneDecision(d Decision) Decision {
-	cp := Decision{PhaseID: d.PhaseID, Kind: d.Kind}
+func cloneDecision(dec Decision) Decision {
+	cp := Decision{PhaseID: dec.PhaseID, Kind: dec.Kind}
 
-	switch d.Kind {
+	switch dec.Kind {
 	case PhaseTraining:
-		cp.Training = slices.Clone(d.Training)
+		cp.Training = slices.Clone(dec.Training)
 	case PhaseSelection:
-		cp.RowerIDs = slices.Clone(d.RowerIDs)
-		cp.Throws = slices.Clone(d.Throws)
+		cp.RowerIDs = slices.Clone(dec.RowerIDs)
+		cp.Throws = slices.Clone(dec.Throws)
 	case PhaseEventSwap:
-		if d.Swap != nil {
-			s := *d.Swap
+		if dec.Swap != nil {
+			s := *dec.Swap
 			cp.Swap = &s
 		}
 	case PhaseRegatta:
-		cp.TrainerID = d.TrainerID
+		cp.TrainerID = dec.TrainerID
 
-		if len(d.Entries) > 0 {
-			cp.Entries = make([]Entry, len(d.Entries))
-			for i, e := range d.Entries {
+		if len(dec.Entries) > 0 {
+			cp.Entries = make([]Entry, len(dec.Entries))
+			for i, e := range dec.Entries {
 				cp.Entries[i] = Entry{RaceID: e.RaceID, RowerIDs: slices.Clone(e.RowerIDs), BoatID: e.BoatID}
 			}
 		}
 	case PhaseDraft:
-		cp.DraftCardID = d.DraftCardID
+		cp.DraftCardID = dec.DraftCardID
 	case PhaseAck, PhaseGameOver:
 	}
 

@@ -85,14 +85,14 @@ func (g *Game) applyTraining(pl *player, allocs []TrainingAlloc) {
 // sides ends with the sum on both), and the card is spent. The mirrored points do not count
 // against a camp's maxRowers.
 func (g *Game) applyTwinTraining(pl *player, allocs []TrainingAlloc) {
-	for _, r := range pl.rowers {
-		card := r.event
+	for _, holder := range pl.rowers {
+		card := holder.event
 		if card == nil || card.def.Type != eventTwin || card.spent || card.partner == nil {
 			continue
 		}
 
 		partner := card.partner
-		fromR, fromP := trainedPoints(allocs, r.id), trainedPoints(allocs, partner.id)
+		fromR, fromP := trainedPoints(allocs, holder.id), trainedPoints(allocs, partner.id)
 
 		if len(fromR) == 0 && len(fromP) == 0 {
 			continue
@@ -102,17 +102,17 @@ func (g *Game) applyTwinTraining(pl *player, allocs []TrainingAlloc) {
 
 		// A reciprocal card on the partner (both point at each other) would mirror the
 		// same points a second time: spend it together with this one.
-		if pc := partner.event; pc != nil && pc.def.Type == eventTwin && !pc.spent && pc.partner == r {
+		if pc := partner.event; pc != nil && pc.def.Type == eventTwin && !pc.spent && pc.partner == holder {
 			pc.spent = true
 		}
 
 		for _, s := range TrainableStats {
 			partner.addStat(s, fromR[s])
-			r.addStat(s, fromP[s])
+			holder.addStat(s, fromP[s])
 		}
 
 		g.addLog("event", pl.id, msg("log.twinTraining", "card", dataMsg("event", card.def.Type, "name"),
-			"rower", rowerName(r), "partner", rowerName(partner)))
+			"rower", rowerName(holder), "partner", rowerName(partner)))
 	}
 }
 

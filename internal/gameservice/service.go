@@ -41,12 +41,12 @@ type Error struct {
 	Msg    engine.Msg
 }
 
-func (e *Error) Error() string { return e.Msg.String() }
-
 // NewError builds an Error from a message key and name/value pairs (see engine.NewMsg).
 func NewError(status int, key string, kv ...any) *Error {
 	return &Error{Status: status, Msg: engine.NewMsg(key, kv...)}
 }
+
+func (e *Error) Error() string { return e.Msg.String() }
 
 func newError(status int, key string, kv ...any) *Error { return NewError(status, key, kv...) }
 

@@ -211,23 +211,23 @@ func (g *Game) applyEvent(pl *player, rw *rower, def *data.EventType) Msg {
 func (g *Game) pickTwinPartner(pl *player, rw *rower) *rower {
 	tiers := [4][]*rower{}
 
-	for _, r := range pl.rowers {
-		if r == rw {
+	for _, other := range pl.rowers {
+		if other == rw {
 			continue
 		}
 
 		tier := 3
 
 		switch {
-		case r.gender == rw.gender && r.age == rw.age:
+		case other.gender == rw.gender && other.age == rw.age:
 			tier = 0
-		case r.gender == rw.gender:
+		case other.gender == rw.gender:
 			tier = 1
-		case r.age == rw.age:
+		case other.age == rw.age:
 			tier = 2
 		}
 
-		tiers[tier] = append(tiers[tier], r)
+		tiers[tier] = append(tiers[tier], other)
 	}
 
 	for _, cands := range tiers {

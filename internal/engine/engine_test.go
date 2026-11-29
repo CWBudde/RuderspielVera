@@ -543,7 +543,9 @@ func TestIncidentRules(t *testing.T) {
 func TestKrebsChance(t *testing.T) {
 	t.Parallel()
 
-	ks := data.KrebsScaling{SeatPercent: map[int]int{1: 100, 2: 115, 4: 130, 8: 150}, TechnikPerSeat: 14, Min: 20, Max: 450}
+	ks := data.KrebsScaling{
+		SeatPercent: map[int]int{1: 100, 2: 115, 4: 130, 8: 150}, TechnikPerSeat: 14, Min: 20, Max: 450,
+	}
 	tests := []struct {
 		name                       string
 		base, seats, technik, want int
@@ -684,13 +686,21 @@ func TestValidateEntries(t *testing.T) {
 			{RaceID: "2x-a-w", RowerIDs: []string{"aw2", "bw1"}, BoatID: b2},
 		}, ""},
 		{"no entries no trainer", hild, "", nil, ""},
-		{"trainer required", hild, "", []Entry{{RaceID: "1x-a-w", RowerIDs: []string{"aw1"}, BoatID: b1}}, "err.trainerRequired"},
+		{
+			"trainer required", hild, "",
+			[]Entry{{RaceID: "1x-a-w", RowerIDs: []string{"aw1"}, BoatID: b1}},
+			"err.trainerRequired",
+		},
 		{"foreign trainer", hild, "nobody", nil, "err.trainerNotOwned"},
 		{"unknown race", hild, tr, []Entry{{RaceID: "nope", RowerIDs: []string{"aw1"}, BoatID: b1}}, "err.unknownRace"},
 		{"wrong age", hild, tr, []Entry{{RaceID: "1x-a-w", RowerIDs: []string{"bw1"}, BoatID: b1}}, "err.rowerAge"},
 		{"row up in crew boat", hild, tr, []Entry{{RaceID: "2x-a-w", RowerIDs: []string{"aw1", "bw1"}, BoatID: b2}}, ""},
 		{"wrong gender", hild, tr, []Entry{{RaceID: "1x-a-w", RowerIDs: []string{"am1"}, BoatID: b1}}, "err.rowerGender"},
-		{"wrong seats", hild, tr, []Entry{{RaceID: "2x-a-w", RowerIDs: []string{"aw1"}, BoatID: b2}}, "err.raceSeats{count=1 race=data.race.hildesheim.2x-a-w.name seats=2}"},
+		{
+			"wrong seats", hild, tr,
+			[]Entry{{RaceID: "2x-a-w", RowerIDs: []string{"aw1"}, BoatID: b2}},
+			"err.raceSeats{count=1 race=data.race.hildesheim.2x-a-w.name seats=2}",
+		},
 		{"rower twice", hild, tr, []Entry{
 			{RaceID: "1x-a-w", RowerIDs: []string{"aw1"}, BoatID: b1},
 			{RaceID: "2x-a-w", RowerIDs: []string{"aw1", "aw2"}, BoatID: b2},
@@ -847,6 +857,12 @@ func TestValidateTraining(t *testing.T) {
 	}
 }
 
+// eventFixture is the game and player shared by the TestEventEffects steps.
+type eventFixture struct {
+	g  *Game
+	pl *player
+}
+
 // Subtests share one game and its RNG and run in order on purpose.
 //
 //nolint:paralleltest,tparallel // see above
@@ -854,178 +870,233 @@ func TestEventEffects(t *testing.T) {
 	t.Parallel()
 
 	g := newGame(t, 5)
-	pl := testPlayer(g)
-	ev := func(typ string) *data.EventType { return g.d.EventType(typ) }
+	fixture := eventFixture{g: g, pl: testPlayer(g)}
 
-	t.Run("phoenix raises the weakest", func(t *testing.T) {
-		r := pl.rower("aw1")
-		r.stats = Stats{StatKraft: 20, StatAusdauer: 7, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
-		g.applyEvent(pl, r, ev("phoenix"))
+	steps := []struct {
+		name string
+		run  func(*testing.T, eventFixture)
+	}{
+		{"phoenix raises the weakest", eventPhoenixWeakest},
+		{"phoenix tie picks one tied stat", eventPhoenixTie},
+		{"verdopplung doubles the best", eventVerdopplung},
+		{"stat event", eventStat},
+		{"seelenzwilling links a same-gender, same-age partner", eventSeelenzwillingLinks},
+		{"seelenzwilling mirrors one training", eventSeelenzwillingMirrors},
+		{"seelenzwilling falls back to the same gender", eventSeelenzwillingFallback},
+		{"wachstum grows the best stat at training", eventWachstumGrows},
+		{"wachstum skips motivation", eventWachstumSkipsMotivation},
+		{"tausch queues a swap phase", eventTausch},
+		{"wetter event bonus only in bad weather", eventWetter},
+	}
+	for _, s := range steps {
+		t.Run(s.name, func(t *testing.T) { s.run(t, fixture) })
+	}
+}
 
-		if r.stats[StatAusdauer] != 12 || r.event == nil || r.event.def.Type != "phoenix" {
-			t.Errorf("stats %v", r.stats)
-		}
+func eventPhoenixWeakest(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	r := f.pl.rower("aw1")
+	r.stats = Stats{StatKraft: 20, StatAusdauer: 7, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("phoenix"))
+
+	if r.stats[StatAusdauer] != 12 || r.event == nil || r.event.def.Type != "phoenix" {
+		t.Errorf("stats %v", r.stats)
+	}
+}
+
+func eventPhoenixTie(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	r := f.pl.rower("aw2")
+	r.stats = Stats{StatKraft: 5, StatAusdauer: 5, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("phoenix"))
+
+	if (r.stats[StatKraft] != 10) != (r.stats[StatAusdauer] == 10) || r.stats.sum() != 51 {
+		t.Errorf("stats %v", r.stats)
+	}
+}
+
+func eventVerdopplung(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	r := f.pl.rower("am1")
+	r.stats = Stats{StatKraft: 20, StatAusdauer: 7, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("verdopplung"))
+
+	if r.stats[StatKraft] != 40 {
+		t.Errorf("stats %v", r.stats)
+	}
+}
+
+func eventStat(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	r := f.pl.rower("bw1")
+	before := r.stats[StatTechnik]
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("technik"))
+
+	if r.stats[StatTechnik] != before+8 {
+		t.Errorf("technik %d", r.stats[StatTechnik])
+	}
+}
+
+func eventSeelenzwillingLinks(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	rw := f.pl.rower("bm1")
+	n := len(f.pl.rowers)
+	f.g.applyEvent(f.pl, rw, f.g.d.EventType("seelenzwilling"))
+
+	if len(f.pl.rowers) != n {
+		t.Fatalf("seelenzwilling added a rower")
+	}
+
+	// bm2 is the only other B-junior man in the test team.
+	if p := rw.event.partner; p == nil || p.id != "bm2" {
+		t.Fatalf("partner %+v, want bm2", p)
+	}
+}
+
+func eventSeelenzwillingMirrors(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	g, pl := f.g, f.pl
+	rw, partner := pl.rower("bm1"), pl.rower("bm2")
+	rw.stats = Stats{StatKraft: 10, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 10, StatMotivation: 10}
+	partner.stats = Stats{StatKraft: 10, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 10, StatMotivation: 10}
+
+	// A training without the pair leaves the card unspent.
+	g.applyTraining(pl, []TrainingAlloc{{RowerID: "aw1", Stat: StatKraft, Points: 10}})
+
+	if rw.event.spent || partner.stats[StatKraft] != 10 {
+		t.Fatalf("card spent %v, partner kraft %d", rw.event.spent, partner.stats[StatKraft])
+	}
+
+	// Training the partner also trains the holder, and vice versa.
+	g.applyTraining(pl, []TrainingAlloc{
+		{RowerID: "bm2", Stat: StatKraft, Points: 4},
+		{RowerID: "bm1", Stat: StatTechnik, Points: 6},
 	})
-	t.Run("phoenix tie picks one tied stat", func(t *testing.T) {
-		r := pl.rower("aw2")
-		r.stats = Stats{StatKraft: 5, StatAusdauer: 5, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
-		g.applyEvent(pl, r, ev("phoenix"))
 
-		if (r.stats[StatKraft] != 10) != (r.stats[StatAusdauer] == 10) || r.stats.sum() != 51 {
-			t.Errorf("stats %v", r.stats)
-		}
-	})
-	t.Run("verdopplung doubles the best", func(t *testing.T) {
-		r := pl.rower("am1")
-		r.stats = Stats{StatKraft: 20, StatAusdauer: 7, StatSpeed: 15, StatTechnik: 12, StatMotivation: 9}
-		g.applyEvent(pl, r, ev("verdopplung"))
+	want := Stats{StatKraft: 14, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 16, StatMotivation: 10}
+	if !reflect.DeepEqual(rw.stats, want) || !reflect.DeepEqual(partner.stats, want) {
+		t.Fatalf("holder %v, partner %v, want both %v", rw.stats, partner.stats, want)
+	}
 
-		if r.stats[StatKraft] != 40 {
-			t.Errorf("stats %v", r.stats)
-		}
-	})
-	t.Run("stat event", func(t *testing.T) {
-		r := pl.rower("bw1")
-		before := r.stats[StatTechnik]
-		g.applyEvent(pl, r, ev("technik"))
+	if !rw.event.spent {
+		t.Fatalf("card not spent")
+	}
 
-		if r.stats[StatTechnik] != before+8 {
-			t.Errorf("technik %d", r.stats[StatTechnik])
-		}
-	})
-	t.Run("seelenzwilling links a same-gender, same-age partner", func(t *testing.T) {
-		rw := pl.rower("bm1")
-		n := len(pl.rowers)
-		g.applyEvent(pl, rw, ev("seelenzwilling"))
+	// Only one training is mirrored.
+	g.applyTraining(pl, []TrainingAlloc{{RowerID: "bm1", Stat: StatKraft, Points: 5}})
 
-		if len(pl.rowers) != n {
-			t.Fatalf("seelenzwilling added a rower")
-		}
+	if partner.stats[StatKraft] != 14 {
+		t.Errorf("second training mirrored: partner kraft %d", partner.stats[StatKraft])
+	}
+}
 
-		// bm2 is the only other B-junior man in the test team.
-		if p := rw.event.partner; p == nil || p.id != "bm2" {
-			t.Fatalf("partner %+v, want bm2", p)
-		}
-	})
-	t.Run("seelenzwilling mirrors one training", func(t *testing.T) {
-		rw, p := pl.rower("bm1"), pl.rower("bm2")
-		rw.stats = Stats{StatKraft: 10, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 10, StatMotivation: 10}
-		p.stats = Stats{StatKraft: 10, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 10, StatMotivation: 10}
+// eventSeelenzwillingFallback uses a fresh game, not the shared fixture.
+func eventSeelenzwillingFallback(t *testing.T, _ eventFixture) {
+	t.Helper()
 
-		// A training without the pair leaves the card unspent.
-		g.applyTraining(pl, []TrainingAlloc{{RowerID: "aw1", Stat: StatKraft, Points: 10}})
+	g2 := newGame(t, 5)
+	pl2 := testPlayer(g2)
+	rw := pl2.rower("km1")
+	g2.applyEvent(pl2, rw, g2.d.EventType("seelenzwilling"))
 
-		if rw.event.spent || p.stats[StatKraft] != 10 {
-			t.Fatalf("card spent %v, partner kraft %d", rw.event.spent, p.stats[StatKraft])
-		}
+	if p := rw.event.partner; p == nil || p.gender != rw.gender || p == rw {
+		t.Errorf("partner %+v, want another man", p)
+	}
+}
 
-		// Training the partner also trains the holder, and vice versa.
-		g.applyTraining(pl, []TrainingAlloc{
-			{RowerID: "bm2", Stat: StatKraft, Points: 4},
-			{RowerID: "bm1", Stat: StatTechnik, Points: 6},
-		})
+func eventWachstumGrows(t *testing.T, f eventFixture) {
+	t.Helper()
 
-		want := Stats{StatKraft: 14, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 16, StatMotivation: 10}
-		if !reflect.DeepEqual(rw.stats, want) || !reflect.DeepEqual(p.stats, want) {
-			t.Fatalf("holder %v, partner %v, want both %v", rw.stats, p.stats, want)
-		}
+	r := f.pl.rower("km1")
+	r.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 9}
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("wachstum"))
+	f.g.applyTraining(f.pl, []TrainingAlloc{{RowerID: "kw1", Stat: StatKraft, Points: 10}})
 
-		if !rw.event.spent {
-			t.Fatalf("card not spent")
-		}
+	if r.stats[StatTechnik] != 14 {
+		t.Errorf("wachstum: technik %d, want 14", r.stats[StatTechnik])
+	}
+}
 
-		// Only one training is mirrored.
-		g.applyTraining(pl, []TrainingAlloc{{RowerID: "bm1", Stat: StatKraft, Points: 5}})
+func eventWachstumSkipsMotivation(t *testing.T, f eventFixture) {
+	t.Helper()
 
-		if p.stats[StatKraft] != 14 {
-			t.Errorf("second training mirrored: partner kraft %d", p.stats[StatKraft])
-		}
-	})
-	t.Run("seelenzwilling falls back to the same gender", func(t *testing.T) {
-		g2 := newGame(t, 5)
-		pl2 := testPlayer(g2)
-		rw := pl2.rower("km1")
-		g2.applyEvent(pl2, rw, g2.d.EventType("seelenzwilling"))
+	r := f.pl.rower("kw1")
+	r.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 30}
+	f.g.applyEvent(f.pl, r, f.g.d.EventType("wachstum"))
+	f.g.applyTraining(f.pl, []TrainingAlloc{{RowerID: "aw1", Stat: StatKraft, Points: 10}})
 
-		if p := rw.event.partner; p == nil || p.gender != rw.gender || p == rw {
-			t.Errorf("partner %+v, want another man", p)
-		}
-	})
-	t.Run("wachstum grows the best stat at training", func(t *testing.T) {
-		r := pl.rower("km1")
-		r.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 9}
-		g.applyEvent(pl, r, ev("wachstum"))
-		g.applyTraining(pl, []TrainingAlloc{{RowerID: "kw1", Stat: StatKraft, Points: 10}})
+	if r.stats[StatTechnik] != 14 || r.stats[StatMotivation] != 30 {
+		t.Errorf("wachstum: technik %d, motivation %d, want 14 / 30", r.stats[StatTechnik], r.stats[StatMotivation])
+	}
+}
 
-		if r.stats[StatTechnik] != 14 {
-			t.Errorf("wachstum: technik %d, want 14", r.stats[StatTechnik])
-		}
-	})
-	t.Run("wachstum skips motivation", func(t *testing.T) {
-		r := pl.rower("kw1")
-		r.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 30}
-		g.applyEvent(pl, r, ev("wachstum"))
-		g.applyTraining(pl, []TrainingAlloc{{RowerID: "aw1", Stat: StatKraft, Points: 10}})
+func eventTausch(t *testing.T, f eventFixture) {
+	t.Helper()
 
-		if r.stats[StatTechnik] != 14 || r.stats[StatMotivation] != 30 {
-			t.Errorf("wachstum: technik %d, motivation %d, want 14 / 30", r.stats[StatTechnik], r.stats[StatMotivation])
-		}
-	})
-	t.Run("tausch queues a swap phase", func(t *testing.T) {
-		rw := pl.rower("kw2")
-		rw.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 9}
-		g.applyEvent(pl, rw, ev("tausch"))
+	g, pl := f.g, f.pl
+	rw := pl.rower("kw2")
+	rw.stats = Stats{StatKraft: 8, StatAusdauer: 10, StatSpeed: 9, StatTechnik: 12, StatMotivation: 9}
+	g.applyEvent(pl, rw, g.d.EventType("tausch"))
 
-		if !g.openSwapPhase() {
-			t.Fatal("no swap phase")
-		}
+	if !g.openSwapPhase() {
+		t.Fatal("no swap phase")
+	}
 
-		pv := g.CurrentPhase(pl.id)
-		if pv.Kind != PhaseEventSwap || pv.SwapRowerID != "kw2" || pv.Waiting {
-			t.Fatalf("phase %+v", pv)
+	pv := g.CurrentPhase(pl.id)
+	if pv.Kind != PhaseEventSwap || pv.SwapRowerID != "kw2" || pv.Waiting {
+		t.Fatalf("phase %+v", pv)
+	}
+
+	if other := g.CurrentPhase(g.players[1].id); !other.Waiting {
+		t.Errorf("other player must wait")
+	}
+
+	err := g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatKraft, StatKraft}})
+	if err == nil {
+		t.Errorf("same-stat swap accepted")
+	}
+
+	err = g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatMotivation, StatTechnik}})
+	if err == nil || !strings.Contains(err.Error(), "Motivation") {
+		t.Errorf("motivation swap: %v", err)
+	}
+
+	err = g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatKraft, StatTechnik}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rw.stats[StatKraft] != 12 || rw.stats[StatTechnik] != 8 {
+		t.Errorf("swap not applied: %v", rw.stats)
+	}
+}
+
+func eventWetter(t *testing.T, f eventFixture) {
+	t.Helper()
+
+	g, pl := f.g, f.pl
+	r := pl.rower("aw1")
+	r.event = &eventCard{def: g.d.EventType("wetter")}
+
+	for _, w := range []Weather{WeatherNormal, WeatherRegen} {
+		cs := compFor(g, "hildesheim", w)
+		er := g.scoreEntry(cs, *cs.race("1x-a-w"), raceEntry{pl: pl, rowers: []*rower{r}})
+
+		want := 0
+		if w == WeatherRegen {
+			want = 4
 		}
 
-		if other := g.CurrentPhase(g.players[1].id); !other.Waiting {
-			t.Errorf("other player must wait")
+		if er.EventBonus != want {
+			t.Errorf("weather %s: bonus %d, want %d", w, er.EventBonus, want)
 		}
-
-		err := g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatKraft, StatKraft}})
-		if err == nil {
-			t.Errorf("same-stat swap accepted")
-		}
-
-		err = g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatMotivation, StatTechnik}})
-		if err == nil || !strings.Contains(err.Error(), "Motivation") {
-			t.Errorf("motivation swap: %v", err)
-		}
-
-		err = g.Submit(pl.id, Decision{PhaseID: pv.ID, Kind: PhaseEventSwap, Swap: &[2]Stat{StatKraft, StatTechnik}})
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if rw.stats[StatKraft] != 12 || rw.stats[StatTechnik] != 8 {
-			t.Errorf("swap not applied: %v", rw.stats)
-		}
-	})
-	t.Run("wetter event bonus only in bad weather", func(t *testing.T) {
-		r := pl.rower("aw1")
-		r.event = &eventCard{def: ev("wetter")}
-
-		for _, w := range []Weather{WeatherNormal, WeatherRegen} {
-			cs := compFor(g, "hildesheim", w)
-			er := g.scoreEntry(cs, *cs.race("1x-a-w"), raceEntry{pl: pl, rowers: []*rower{r}})
-
-			want := 0
-			if w == WeatherRegen {
-				want = 4
-			}
-
-			if er.EventBonus != want {
-				t.Errorf("weather %s: bonus %d, want %d", w, er.EventBonus, want)
-			}
-		}
-	})
+	}
 }
 
 func TestMissions(t *testing.T) {
@@ -1471,12 +1542,13 @@ func TestSelectionAges(t *testing.T) {
 	sel := g.d.Rules.Selections["wanderfahrt"]
 	p := &phase{count: sel.Count, selection: &sel}
 
-	if err := validateSelection(pl, p, []string{"aw1", "aw2", "am1", "bw1", "kw1"}); err == nil ||
-		!strings.Contains(err.Error(), "err.selectAge") {
+	err := validateSelection(pl, p, []string{"aw1", "aw2", "am1", "bw1", "kw1"})
+	if err == nil || !strings.Contains(err.Error(), "err.selectAge") {
 		t.Errorf("Kind accepted for the Wanderfahrt: %v", err)
 	}
 
-	if err := validateSelection(pl, p, []string{"aw1", "aw2", "am1", "bw1", "bm1"}); err != nil {
+	err = validateSelection(pl, p, []string{"aw1", "aw2", "am1", "bw1", "bm1"})
+	if err != nil {
 		t.Errorf("five Junioren rejected: %v", err)
 	}
 
@@ -1487,7 +1559,8 @@ func TestSelectionAges(t *testing.T) {
 		t.Errorf("want %d rowers, expected 3", got)
 	}
 
-	if err := validateSelection(pl, p, []string{"bw1", "bm1", "bm2"}); err != nil {
+	err = validateSelection(pl, p, []string{"bw1", "bm1", "bm2"})
+	if err != nil {
 		t.Errorf("all three Junioren rejected: %v", err)
 	}
 }

@@ -198,8 +198,9 @@ func (g *Game) applyDraftPick(pl *player, cardID string) {
 	if k := g.draft.personalIndex(cardID); k >= 0 {
 		c := g.draft.personal[k]
 		g.draft.personal = nil
+
 		pl.boats = append(pl.boats, c.boat)
-		g.addLog("draft", pl.id, msg("log.draftPick", "player", pl.name, "card", c.nameMsg(), "kind", msg("cardKind."+c.kind())))
+		g.logDraftPick(pl, c)
 
 		return
 	}
@@ -218,5 +219,10 @@ func (g *Game) applyDraftPick(pl *player, cardID string) {
 		pl.trainers = append(pl.trainers, c.trainer)
 	}
 
-	g.addLog("draft", pl.id, msg("log.draftPick", "player", pl.name, "card", c.nameMsg(), "kind", msg("cardKind."+c.kind())))
+	g.logDraftPick(pl, c)
+}
+
+func (g *Game) logDraftPick(pl *player, c poolCard) {
+	kind := msg("cardKind." + c.kind())
+	g.addLog("draft", pl.id, msg("log.draftPick", "player", pl.name, "card", c.nameMsg(), "kind", kind))
 }
