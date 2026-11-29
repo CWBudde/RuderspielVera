@@ -87,9 +87,10 @@ Yara (w).
   draft before the RVB-Endspurt, as an extra card only for them; taking it costs that draft pick.
   If the pool is empty by then, that draft opens just for the offer. Eights are not chosen in a
   lineup: the best own eight rows (`boats.json` `starter` / `humanOffer`).
-- Designer rule: a boat's value counts **once**, not per seat (`boatValuePerSeat: false`,
-  `boatValueFactor: 1`; replaces the ×2-per-seat balancing of 10.x): a city 4x adds 4, Kraftwerk 8,
-  Paintrain 12.
+- Designer rule: a boat's value counts **once**, not per seat (`boatValuePerSeat: false`;
+  replaces the ×2-per-seat balancing of 10.x), × `boatValueFactor` 2.5 (since 10.4, to keep pace
+  with the larger crew scores; the boat part is rounded): a city 4x adds 4 × 2.5 = 10, Kraftwerk 20,
+  Paintrain 30.
 - Designer rule: a **Leihboot** (loan boat, JTFO and Hildesheim) has value 0.
 
 ### 2.4 Trainers (§14.4)
@@ -102,6 +103,8 @@ pass (section 10) so that a trainer matters against crew scores.
 
 Designer rule: every trainer also has an **age bonus** that ignores weather and context: it counts
 once per rower of the trainer's age group(s) in the boat (or ergo start), × `trainerFactor`.
+Since 10.4 `trainerFactor` is 2.5 for the per-seat effects (and the mood) as well as for the age
+bonus: Frau Lincke's Regen +8 adds 8 × 2.5 = 20 per seat. Each trainer part is rounded once.
 Three trainers each coach Kinder, B-Junioren and A-Junioren (+3); Herr Sack coaches both junior
 groups for a smaller +2.
 
@@ -199,10 +202,28 @@ random walk:
   Ergo-Cups have no weather.
 - Each player picks one trainer for the whole competition (§7.1); required as soon as the player
   enters at least one race.
-- Score per entry (§10.1 working model, PoC weights):
-  `crew = Σ over rowers Σ weight·stat` (rounded at the end),
-  `total = crew + boat value + (trainer effect + trainer mood) × seats + event bonuses − Krebs penalty`
-  (the boat value counts once per entry, `rules.json` `boatValuePerSeat: false`, `boatValueFactor: 1`).
+- Score per entry (§10.1 working model, PoC weights; designer rule 10.4):
+  `crew = round(seats × Σ_s weight_s × A_s)`, where `A_s` aggregates stat `s` over the crew's
+  rowers (`rules.json` `crewAggregation`):
+
+  | Stat            | Aggregate A         |
+  | --------------- | ------------------- |
+  | Kraft           | mean                |
+  | Geschwindigkeit | median              |
+  | Ausdauer        | (mean + median) / 2 |
+  | Technik         | mean                |
+  | Motivation      | (median + max) / 2  |
+
+  The median of an even crew (2x, 4x, 8x) is the mean of the two middle values. A single sculler
+  scores `Σ weight × stat`. The factor `seats` keeps crew scores on the per-boat scale of the old
+  sum over rowers (designer decision), so the per-seat trainer scaling, the boat value, guest crews
+  and JTFO team totals stay comparable. A weak rower drags the Kraft and Technik means down, but
+  the median-based stats forgive one outlier, and Motivation rewards one fired-up rower.
+  `weight` is the competition's weight **+ 1 for every stat** (`baseStatWeight`, 4.3).
+  `total = crew + boat value × boatValueFactor + (trainer effect + trainer mood) × seats ×
+trainerFactor + trainer age bonus + event bonuses − Krebs penalty` (the boat value counts once
+  per entry, `boatValuePerSeat: false`; both factors 2.5, each part rounded once).
+
 - PoC assumption: per competition each player enters **at most one crew per race**; every rower
   starts **at most once** per competition and every boat is used **at most once** per competition.
   Races may be left empty.
@@ -223,7 +244,8 @@ random walk:
     rower starts in it. Implementation: after each competition the engine first counts every
     active bonus down by one, then grants the new wins (so a win at competition _n_ counts at
     _n_+1, _n_+2 and _n_+3).
-  - While active it counts in scoring exactly like Motivation (weight × 1), in the guest-free
+  - While active it counts in scoring exactly like Motivation (part of the crew's Motivation
+    aggregate; a single sculler gains the Motivation weight), in the guest-free
     lineup estimates (`EstimateEntry`, bots, the UI preview) and in the views (`stats.motivation`
     includes it; `winMotivation` / `winMotivationLeft` show it, e.g. "Motivation 14 (+1 Sieg, noch
     2 Regatten)").
@@ -249,8 +271,10 @@ random walk:
   | 8x   |   0.2 % |           0.7 % |      7.5 % |          × 1.50 |
 
   Krebs is scaled per crew (`rules.json` `krebsScaling`): base (or an Ereignis base) × boat-size
-  factor × (14 × seats) / crew Technik sum, clamped to 1 %…22.5 %. A crew with more Technik than
-  the reference 14 per seat catches fewer crabs.
+  factor × 14 / the crew's **lowest** Technik, clamped to 1 %…22.5 % (designer rule 10.4: a crew
+  catches crabs like its weakest rower; before, the Technik sum counted, i.e. `14 × seats / Σ
+Technik`). A single sculler is unchanged. A crew whose weakest rower has more Technik than the
+  reference 14 catches fewer crabs.
 
   Order on the die: Kentern first, then Materialschaden, then Krebs.
 
@@ -277,6 +301,12 @@ random walk:
 
 Motivation counts with weight 1 in **every** competition (designer rule; data validation enforces a
 Motivation weight > 0).
+
+**Every stat counts** (designer rule 10.4, `rules.json` `baseStatWeight: 1`): every stat gets +1 on
+top of the table's weights at every competition, water and ergo alike, before Ereignis modifiers.
+Example: the Ergo-Cups' Kraft 2, Motivation 1 become Kraft 3, Motivation 2, Ausdauer 1,
+Geschwindigkeit 1, Technik 1; Bremen becomes Geschw. 2, Technik 2, Motivation 2, Kraft 1,
+Ausdauer 1. The regatta screen shows these effective weights.
 
 The five regular regattas (Bremen, Kassel, Verbandsregatta I/II, Schillerschule) each offer the
 full matrix: 1x/2x/4x × Kinder/B/A × Mädchen/Jungen, **18 races**. Singles are for the own age class
@@ -306,19 +336,22 @@ entries and nearly every starter used to medal. Every race with at least one pla
 also has a **guest crew** from another club (`rules.json` `guests`):
 
 - Every stat of a guest rower = `statLevel[oldest allowed age group] + growthPerStation × station
-index + guestOffset of the competition` (Kinder 14, B 18, A 22, growth 0.2 per station, so +10
-  by the RVB-Endspurt; before the balancing pass 10.3: 15 / 19 / 23 and 0.3).
+index + guestOffset of the competition` (Kinder 12, B 16, A 20, growth 0.2 per station, so +10
+  by the RVB-Endspurt; before 10.4: 14 / 18 / 22; before the balancing pass 10.3: 15 / 19 / 23 and 0.3).
 - Guest total = `round(seats × Σ weights × level)` + guest boat value 5 (scaled like player boats,
-  i.e. counted once; no boat at Ergo-Cups, the Kraftwerk value 8 in the eight). No trainer, no incidents.
+  i.e. counted once × `boatValueFactor`; no boat at Ergo-Cups, the Kraftwerk value 8 in the eight).
+  No trainer, no incidents. This is the player formula: all guest rowers are equal, so every crew
+  aggregate is the level. `Σ weights` includes the +1 per stat (`baseStatWeight`).
 - The guest crew is ranked like a player entry: if it is faster it takes gold (or silver) away,
   but it never scores points. At JTFO one guest team (sum of the guest boats) joins the team
   ranking only.
 - `guestOffset` per competition evens out how hard the guests are (the bots' training concentrates
-  on the stats of the next competitions, Kraft above all before the Ergo-Cups): Hildesheim −4.5,
-  Mindoor-Cup +1, DRC-Ergo-Cup +5.5, Osnabrücker Ergo-Cup +7, Bremen −1, Kasselregatta −1.5,
-  Verbandsregatta I +2.5, Schillerschule +1, Verbandsregatta II 0, JTFO −1.25, RVH −3.5,
-  RVB −3.5. They are tuned so that the guest crew wins about 28 % of the contested races of every
-  competition in 3-player all-bot games (section 10.3).
+  on the stats of the next competitions, Kraft above all before the Ergo-Cups): Hildesheim −2.5,
+  Mindoor-Cup +0.5, DRC-Ergo-Cup +3, Osnabrücker Ergo-Cup +5.25, Bremen +0.5, Kasselregatta −0.75,
+  Verbandsregatta I +2.25, Bundeswettbewerb +2.75, Schillerschule +1, Verbandsregatta II 0,
+  JTFO +0.75, RVH −1.25, RVB −1.25. They were tuned in 10.3 so that the guest crew wins about 28 %
+  of the contested races of every competition in 3-player all-bot games, and retuned in 10.4 so
+  that each competition keeps its guest win rate under the new crew formula.
 - A race can have its own `guestOffset`, added to the competition's. Only the ergo fours at the
   Osnabrücker Ergo-Cup use it, because a four needs more than each team's best rowers: Kinder −12,
   Juniorinnen B −10.5, Junioren B −7, Juniorinnen A −11.5, Junioren A −11. With the cup's +7 alone the
@@ -428,9 +461,9 @@ everyone. Immediate effects apply at once; the others wait until the next matchi
 | Kaiserwetter                      | water | Next water regatta: weather is Normal                                    |
 | Rückenwind auf der Regattastrecke | water | Next water regatta: Geschwindigkeit weight +1                            |
 | Bootshaus-Renovierung             | water | Next water regatta: city boats −1                                        |
-| Neue Ergometer                    | ergo  | Next Ergo-Cup: Kraft weight +1 (3)                                       |
-| Livestream-Publikum               | ergo  | Next Ergo-Cup: Motivation weight +1 (2)                                  |
-| Hallenluft                        | ergo  | Next Ergo-Cup: Ausdauer weight +1 (1)                                    |
+| Neue Ergometer                    | ergo  | Next Ergo-Cup: Kraft weight +1 (4)                                       |
+| Livestream-Publikum               | ergo  | Next Ergo-Cup: Motivation weight +1 (3)                                  |
+| Hallenluft                        | ergo  | Next Ergo-Cup: Ausdauer weight +1 (2)                                    |
 | Rudermaschine kaputt              | ergo  | Immediately: one random rower per team −4 Kraft                          |
 | Ergo-Bestzeit-Fieber              | ergo  | Immediately: every rower +2 Kraft                                        |
 
@@ -611,3 +644,50 @@ The guest crews are tuned for 3 players: with 2 players they still win 43 % (few
 race), with 4 players 18 %. The Siegesmotivation alone changed little (3-player mean 38.3, Taktiker
 45.9 % before the other changes): a crew rarely keeps its bonus long, but silver now counts too.
 2-player games still average about 48 points.
+
+### 10.4 Crew aggregation, every stat counts, Krebs by the weakest Technik
+
+Designer rules:
+
+1. **Per-stat crew aggregation** (4.1, `rules.json` `crewAggregation`): instead of summing every
+   rower's weighted stats, each stat is aggregated over the crew – Kraft and Technik by the mean,
+   Geschwindigkeit by the median, Ausdauer by (mean + median) / 2, Motivation by (median + max) /
+   2 – and the crew part is `round(seats × Σ weight × aggregate)`. The seats factor keeps the old
+   per-boat scale (designer decision), so boat values, per-seat trainer effects, guest crews and
+   JTFO team totals stay comparable. A single sculler scores as before.
+2. **Every stat counts** (4.3, `baseStatWeight: 1`): +1 weight on every stat at every competition,
+   Motivation included, before Ereignis weight modifiers.
+3. **Krebs by the weakest Technik** (4.2): the crew's lowest Technik replaces the Technik sum
+   (`seats × min` instead of `Σ`).
+4. Guests use the same formula; with equal guest rowers it stays `round(seats × Σ weights × level)`,
+   now with the +1 weights.
+
+Balancing: crew scores grew about 2.5× (Σ weights 3 → 8 at most competitions), boat values and
+trainer effects did not. `boatValueFactor` and `trainerFactor` became fractional (each boat and
+trainer part is rounded once) and are both **2.5**, which keeps the score shares of boat and
+trainer where they were (integers 2 or 3 would have been 20 % off either way). The guest crews then
+won 54 % instead of 37 % of the contested races (with 3 players), because the players' untrained
+stats now count against guests that are equally strong everywhere. `statLevel` 14/18/22 →
+12/16/20 and per-competition `guestOffset`s retuned (4.6) bring every competition back to its
+previous guest win rate (within about 2 points).
+
+Sim numbers, 300 games, seed 1 (default personalities):
+
+| Metric (3 players unless noted)                                | Before                     | After                      |
+| -------------------------------------------------------------- | -------------------------- | -------------------------- |
+| Score sources crew / boat / trainer / events                   | 90.4 / 2.7 / 6.7 / 0.2 %   | 90.4 / 2.7 / 6.8 / 0.1 %   |
+| Krebs penalties (share of scores)                              | 0.4 %                      | 0.2 %                      |
+| Guest crew 1st in contested races, 2 / 3 / 4 players           | 48.9 / 37.3 / 31.0 %       | 48.9 / 37.9 / 28.9 %       |
+| Guest 1st: Ergo-Cups / water regattas / Hildesheim / JTFO team | 27.7 / 44.0 / 3.2 / 32.7 % | 28.7 / 44.4 / 3.2 / 33.3 % |
+| Taktiker win rate, 2 / 3 / 4 players (per Taktiker seat)       | 55.3 / 37.2 / 26.6 %       | 62.0 / 42.8 / 26.3 %       |
+| Final points mean (sd), 2 / 3 / 4 players                      | 92.7 / 66.7 / 49.6         | 92.0 / 66.9 / 51.2         |
+| Winner minus last, 3 players                                   | 12.7                       | 15.4                       |
+| Krebs per water entry, 2 / 3 / 4 players                       | 7.8 / 7.6 / 7.2 %          | 9.7 / 9.3 / 9.1 %          |
+| Races between ≥ 2 players decided by the trainer               | 14.7 %                     | 19.8 %                     |
+
+Krebs got more frequent (the weakest rower counts), and the fixed Krebs penalty (−10) and event
+bonuses now weigh less against the larger scores; scale `krebsPenalty` and the event `bonus`es by
+about 2.5 if they should keep their old weight. Crews are closer to each other (medians), so the
+trainer decides more close races. The Taktiker edge grew: lineups now matter beyond the sum of
+the rowers (who to pair for the median, one high-Motivation rower), which rewards the better
+optimiser.

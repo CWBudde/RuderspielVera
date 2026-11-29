@@ -92,7 +92,8 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	if cs := p.comp; cs != nil {
 		pv.Competition = &CompetitionView{
 			ID: cs.def.ID, Name: cs.name, Kind: StationType(cs.def.Kind), Weights: maps.Clone(cs.weights),
-			Races: g.raceViews(cs, g.playerByID(playerID)), Weather: cs.weather, TeamEvent: cs.team(),
+			CrewAggregation: g.crewAggregation(),
+			Races:           g.raceViews(cs, g.playerByID(playerID)), Weather: cs.weather, TeamEvent: cs.team(),
 			Notes: slices.Clone(cs.notes), Context: cs.def.Context, CityBoatMod: cs.cityBoatMod,
 			Venue: cs.def.Venue, Distance: cs.def.Distance,
 		}
@@ -312,4 +313,14 @@ func Catalog() (CatalogView, error) {
 	fillNil(&cv)
 
 	return cv, nil
+}
+
+// crewAggregation returns rules.json crewAggregation as contract types.
+func (g *Game) crewAggregation() map[Stat]Aggregation {
+	out := make(map[Stat]Aggregation, len(AllStats))
+	for _, s := range AllStats {
+		out[s] = Aggregation(g.d.Rules.CrewAggregation[string(s)])
+	}
+
+	return out
 }

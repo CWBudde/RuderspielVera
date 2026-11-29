@@ -8,44 +8,108 @@ import (
 )
 
 // scoreEntry computes an entry without incident:
-// total = round(Σ weight·stat over the crew) + boat + (trainer effect + trainer mood) × scale +
-// trainer age bonus + event bonuses.
+// total = round(seats × Σ weight·aggregate) + boat + (trainer effect + trainer mood) × scale +
+// trainer age bonus + event bonuses. See CrewValue for the crew part.
 func (g *Game) scoreEntry(cs *compState, race RaceSpec, re raceEntry) EntryResult {
 	er := EntryResult{PlayerID: re.pl.id}
-	crew := 0.0
+	crew := make([]Stats, 0, len(re.rowers))
 
 	for _, r := range re.rowers {
 		er.RowerIDs = append(er.RowerIDs, r.id)
-		for _, s := range AllStats {
-			crew += cs.weights[s] * float64(r.stat(s))
-		}
+		crew = append(crew, r.effectiveStats())
 
 		if r.event != nil {
 			er.EventBonus += eventBonus(r.event.def, cs)
 		}
 	}
 
-	er.Crew = int(math.Round(crew))
+	er.Crew = int(math.Round(CrewValue(g.d, cs.weights, crew)))
 
 	bt := re.boat
 	if race.Class == Boat8x {
 		bt = re.pl.bestBoat(Boat8x) // eights are not chosen: the best own eight rows
 	}
 
-	er.BoatValue = g.boatValue(cs, race, bt) * g.d.Rules.BoatScale(race.Seats)
+	er.BoatValue = g.d.Rules.BoatPart(g.boatValue(cs, race, bt), race.Seats)
 	if bt != nil {
 		er.BoatID = bt.id
 	}
 
 	if re.trainer != nil {
 		er.TrainerID = re.trainer.def.ID
-		er.Trainer = (trainerEffect(re.trainer, cs)+g.mood[re.trainer.def.ID])*g.d.Rules.TrainerScale(race.Seats) +
+		er.Trainer = g.d.Rules.TrainerPart(trainerEffect(re.trainer, cs)+g.mood[re.trainer.def.ID], race.Seats) +
 			g.trainerAgeBonus(re.trainer, cs, re.rowers)
 	}
 
 	er.Total = er.Crew + er.BoatValue + er.Trainer + er.EventBonus
 
 	return er
+}
+
+// CrewValue is the unrounded crew part of an entry: seats × Σ_s weight_s × A_s, where A_s
+// aggregates stat s over the crew as rules.json crewAggregation says (mean, median, …) and seats
+// is the crew size. The seats factor keeps crew scores on a per-boat scale (like the old sum over
+// rowers), so per-seat boat and trainer scaling, guest crews and JTFO team totals stay
+// comparable; a single sculler scores Σ weight × stat. Stats are visited in AllStats order and
+// medians sort copies, so the float result is deterministic. crew holds the stats as they count
+// (current value plus Siegesmotivation).
+func CrewValue(d *data.Data, weights map[Stat]float64, crew []Stats) float64 {
+	if len(crew) == 0 {
+		return 0
+	}
+
+	vals := make([]float64, len(crew))
+	total := 0.0
+
+	for _, s := range AllStats {
+		w := weights[s]
+		if w == 0 {
+			continue
+		}
+
+		for i, st := range crew {
+			vals[i] = float64(st[s])
+		}
+
+		total += w * Aggregate(Aggregation(d.Rules.CrewAggregation[string(s)]), vals)
+	}
+
+	return float64(len(crew)) * total
+}
+
+// Aggregate combines one stat of a crew's rowers by mode. It sorts vals in place; an unknown
+// mode (prevented by data validation) is the mean.
+func Aggregate(mode Aggregation, vals []float64) float64 {
+	if len(vals) == 0 {
+		return 0
+	}
+
+	slices.Sort(vals)
+
+	sum := 0.0
+	for _, v := range vals {
+		sum += v
+	}
+
+	mean := sum / float64(len(vals))
+
+	n := len(vals)
+
+	median := vals[n/2]
+	if n%2 == 0 {
+		median = (vals[n/2-1] + vals[n/2]) / 2
+	}
+
+	switch mode {
+	case AggMedian:
+		return median
+	case AggMeanMedian:
+		return (mean + median) / 2
+	case AggMedianMax:
+		return (median + vals[n-1]) / 2
+	default:
+		return mean
+	}
 }
 
 // eventBonus is a rower's event card bonus at a competition: the card's Bonus when the competition
@@ -101,9 +165,10 @@ func trainerEffect(t *trainer, cs *compState) int {
 }
 
 // trainerAgeBonus is the trainer's age bonus in an entry: each matching age effect counts per
-// crew rower of one of its ages (rules.json trainerPerSeat, × trainerFactor).
+// crew rower of one of its ages (rules.json trainerPerSeat, × trainerFactor); the sum is rounded
+// once.
 func (g *Game) trainerAgeBonus(t *trainer, cs *compState, rowers []*rower) int {
-	total := 0
+	total := 0.0
 
 	for _, e := range t.def.Effects {
 		if len(e.Ages) == 0 || !effectMatches(e, cs) {
@@ -118,10 +183,10 @@ func (g *Game) trainerAgeBonus(t *trainer, cs *compState, rowers []*rower) int {
 			}
 		}
 
-		total += e.Value * g.d.Rules.TrainerAgeScale(n)
+		total += float64(e.Value) * g.d.Rules.TrainerAgeScale(n)
 	}
 
-	return total
+	return int(math.Round(total))
 }
 
 func effectMatches(e data.TrainerEffect, cs *compState) bool {
@@ -224,8 +289,10 @@ var ageRank = map[AgeGroup]int{AgeKinder: 0, AgeB: 1, AgeA: 2}
 
 // GuestScore returns the total of the guest crew (Gastmannschaft) of a race, or false when the
 // rules have no guest crews. A guest rower has every stat at the level of the race's oldest
-// allowed age group plus season growth; its boat is valued like a player boat. The score is
-// deterministic, so bots and the UI can compute it in advance.
+// allowed age group plus season growth; its boat is valued like a player boat. Since all guest
+// rowers are equal, every crew aggregate equals the level and the crew part is
+// round(seats × Σ weight × level) with the effective weights (baseStatWeight included, Ereignis
+// weight modifiers not). The score is deterministic, so bots and the UI can compute it in advance.
 func GuestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec) (float64, bool) {
 	return guestScore(d, comp, station, race, 0)
 }
@@ -247,9 +314,11 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 	level := gc.StatLevel[string(oldest)] + gc.GrowthPerStation*float64(station) +
 		comp.GuestOffset + race.GuestOffset + mod
 
+	weights := d.StatWeights(comp)
+
 	wsum := 0.0
 	for _, st := range data.StatNames {
-		wsum += comp.Weights[st]
+		wsum += weights[st]
 	}
 
 	crew := math.Round(float64(race.Seats) * wsum * level)
@@ -265,7 +334,7 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 		boat = gc.BoatValue
 	}
 
-	return crew + float64(boat*d.Rules.BoatScale(race.Seats)), true
+	return crew + float64(d.Rules.BoatPart(boat, race.Seats)), true
 }
 
 // guestEntry builds the result row of a race's guest crew.

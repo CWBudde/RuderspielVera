@@ -433,8 +433,9 @@ func TestWinMotivationScoring(t *testing.T) {
 	plain := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, "")
 	rw.winBonus, rw.winLeft = 1, 1
 
-	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, ""); got != plain+1 {
-		t.Errorf("EstimateEntry with Siegesmotivation %d, want %d", got, plain+1)
+	want := plain + int(cs.weights[StatMotivation])
+	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, ""); got != want {
+		t.Errorf("EstimateEntry with Siegesmotivation %d, want %d", got, want)
 	}
 }
 
@@ -546,6 +547,7 @@ func TestKrebsChance(t *testing.T) {
 	ks := data.KrebsScaling{
 		SeatPercent: map[int]int{1: 100, 2: 115, 4: 130, 8: 150}, TechnikPerSeat: 14, Min: 20, Max: 450,
 	}
+	// technik is the crew's weakest Technik (a single sculler's own).
 	tests := []struct {
 		name                       string
 		base, seats, technik, want int
@@ -553,10 +555,10 @@ func TestKrebsChance(t *testing.T) {
 		{"1x at reference keeps base", 150, 1, 14, 150},
 		{"1x half reference doubles", 150, 1, 7, 300},
 		{"1x double reference halves", 150, 1, 28, 75},
-		{"8x at reference scales by seats", 150, 8, 112, 225},
-		{"4x at reference", 150, 4, 56, 195},
-		{"8x strong crew", 150, 8, 224, 113},
-		{"sum 0 hits max", 150, 1, 0, 450},
+		{"8x at reference scales by seats", 150, 8, 14, 225},
+		{"4x at reference", 150, 4, 14, 195},
+		{"8x strong crew", 150, 8, 28, 113},
+		{"Technik 0 hits max", 150, 1, 0, 450},
 		{"clamped to min", 50, 1, 60, 20},
 		{"Ereignis base with weak crew clamped to max", 300, 1, 8, 450},
 	}
@@ -568,8 +570,32 @@ func TestKrebsChance(t *testing.T) {
 	}
 
 	// Equally skilled crews: the bigger boat catches more crabs.
-	if one, eight := krebsChance(150, 1, 14, ks), krebsChance(150, 8, 112, ks); eight <= one {
+	if one, eight := krebsChance(150, 1, 14, ks), krebsChance(150, 8, 14, ks); eight <= one {
 		t.Errorf("8x %d ‰ should exceed 1x %d ‰", eight, one)
+	}
+
+	// The weakest rower counts: one Technik-7 rower among Technik-28 rowers makes the four as
+	// likely to catch a crab as a four of Technik-7 rowers.
+	mk := func(tech ...int) []*rower {
+		out := make([]*rower, len(tech))
+		for i, v := range tech {
+			out[i] = &rower{stats: Stats{StatTechnik: v}}
+		}
+
+		return out
+	}
+
+	if got := minTechnik(mk(28, 7, 28, 28)); got != 7 {
+		t.Errorf("minTechnik = %d, want 7", got)
+	}
+
+	if got := minTechnik(mk(11)); got != 11 {
+		t.Errorf("minTechnik single = %d, want 11", got)
+	}
+
+	if mixed, weak := krebsChance(150, 4, minTechnik(mk(28, 7, 28, 28)), ks),
+		krebsChance(150, 4, minTechnik(mk(7, 7, 7, 7)), ks); mixed != weak {
+		t.Errorf("four with one weak rower %d ‰, all weak %d ‰", mixed, weak)
 	}
 }
 
@@ -582,10 +608,8 @@ func compFor(g *Game, id string, weather Weather) *compState {
 		cs.races = append(cs.races, raceSpec(r))
 	}
 
-	for _, s := range AllStats {
-		if w, ok := def.Weights[string(s)]; ok {
-			cs.weights[s] = w
-		}
+	for st, w := range g.d.StatWeights(def) {
+		cs.weights[Stat(st)] = w
 	}
 
 	return cs
@@ -637,8 +661,11 @@ func TestErgoFourScore(t *testing.T) {
 		sum += g.scoreEntry(cs, *single, raceEntry{pl: pl, rowers: []*rower{r}, trainer: tr}).Total
 	}
 
-	// Crew: 4 × (2 × 10 + 10); Julian: 4 × 8 plus 2 A rowers × 3.
-	if got.Total != sum || got.Crew != 120 || got.Trainer != 38 || got.BoatValue != 0 {
+	// Crew: 4 seats × (Kraft 3 + Motivation 2 + 3 other stats × 1) × 10 (all stats 10);
+	// Julian: 4 × 8 plus 2 A rowers × 3, × trainerFactor. Each single rounds its trainer part on
+	// its own, so the singles may differ by the rounding of the age bonus.
+	trainerWant := g.d.Rules.TrainerPart(8, 4) + int(math.Round(2*3*g.d.Rules.TrainerAgeScale(1)))
+	if d := got.Total - sum; d < -2 || d > 2 || got.Crew != 320 || got.Trainer != trainerWant || got.BoatValue != 0 {
 		t.Errorf("four = %+v, four singles = %d", got, sum)
 	}
 
@@ -1494,14 +1521,20 @@ func TestGuestCrews(t *testing.T) {
 
 	got, ok := GuestScore(g.d, cs.def, cs.station, race)
 
+	// Every stat counts with competition weight + baseStatWeight; all guest rowers are equal, so
+	// every crew aggregate is the level.
 	wsum := 0.0
-	for _, w := range cs.def.Weights {
+	for _, w := range cs.weights {
 		wsum += w
+	}
+
+	if wsum != 3+5*g.d.Rules.BaseStatWeight {
+		t.Fatalf("bremen effective weight sum %v", wsum)
 	}
 
 	level := gc.StatLevel["b"] + gc.GrowthPerStation*float64(cs.station) + cs.def.GuestOffset
 
-	want := math.Round(4*wsum*level) + float64(gc.BoatValue*g.d.Rules.BoatScale(4))
+	want := math.Round(4*wsum*level) + float64(g.d.Rules.BoatPart(gc.BoatValue, 4))
 	if !ok || got != want {
 		t.Fatalf("guest score %v (%v), want %v", got, ok, want)
 	}

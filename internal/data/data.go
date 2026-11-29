@@ -9,6 +9,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"sync"
 )
@@ -18,6 +19,18 @@ var files embed.FS
 
 // StatNames are the stat keys used in stat maps.
 var StatNames = []string{"kraft", "ausdauer", "geschwindigkeit", "technik", "motivation"}
+
+// Crew aggregation modes (rules.json crewAggregation): how one stat is aggregated over the
+// rowers of a crew. The median of an even count is the mean of the two middle values.
+const (
+	AggMean       = "mean"       // arithmetic mean
+	AggMedian     = "median"     // median
+	AggMeanMedian = "meanMedian" // (mean + median) / 2
+	AggMedianMax  = "medianMax"  // (median + max) / 2
+)
+
+// AggModes are the valid crew aggregation modes.
+var AggModes = []string{AggMean, AggMedian, AggMeanMedian, AggMedianMax}
 
 // Rower is one starting rower card.
 type Rower struct {
@@ -320,11 +333,18 @@ type Rules struct {
 	BoatValuePerSeat bool `json:"boatValuePerSeat"`
 	// TrainerPerSeat: a trainer effect counts once per seat instead of once per boat.
 	TrainerPerSeat bool `json:"trainerPerSeat"`
-	// BoatValueFactor and TrainerFactor multiply boat values and trainer effects (0 means 1).
-	BoatValueFactor int         `json:"boatValueFactor"`
-	TrainerFactor   int         `json:"trainerFactor"`
-	Guests          Guests      `json:"guests"`
-	TrainerMood     TrainerMood `json:"trainerMood"`
+	// BoatValueFactor and TrainerFactor multiply boat values and trainer effects (0 means 1). They
+	// may be fractional; each boat part and trainer part is rounded once (BoatPart, TrainerPart).
+	BoatValueFactor float64 `json:"boatValueFactor"`
+	TrainerFactor   float64 `json:"trainerFactor"`
+	// BaseStatWeight is added to every stat's competition weight (missing weights count as 0), so
+	// every stat counts at every competition. Ereignis weight modifiers apply on top.
+	BaseStatWeight float64 `json:"baseStatWeight"`
+	// CrewAggregation is how each stat is aggregated over a crew's rowers (Agg* constants); the
+	// crew score is seats × Σ weight × aggregate.
+	CrewAggregation map[string]string `json:"crewAggregation"`
+	Guests          Guests            `json:"guests"`
+	TrainerMood     TrainerMood       `json:"trainerMood"`
 }
 
 // WinMotivation is the temporary Motivation bonus (Siegesmotivation) of every rower of a crew
@@ -378,14 +398,18 @@ type KrebsScaling struct {
 func (i Incidents) Kentern(seats int) int { return i.KenternBySeats[seats] }
 
 // BoatScale is how often a boat value counts in a race with the given number of seats.
-func (r Rules) BoatScale(seats int) int { return scale(r.BoatValuePerSeat, r.BoatValueFactor, seats) }
+func (r Rules) BoatScale(seats int) float64 {
+	return scale(r.BoatValuePerSeat, r.BoatValueFactor, seats)
+}
 
 // TrainerScale is how often a trainer effect counts in a race with the given number of seats.
-func (r Rules) TrainerScale(seats int) int { return scale(r.TrainerPerSeat, r.TrainerFactor, seats) }
+func (r Rules) TrainerScale(seats int) float64 {
+	return scale(r.TrainerPerSeat, r.TrainerFactor, seats)
+}
 
 // TrainerAgeScale is how often a trainer age bonus counts when matching of the crew's rowers have
 // one of its ages: once per matching rower (per seat rules) or once if any matches (per boat).
-func (r Rules) TrainerAgeScale(matching int) int {
+func (r Rules) TrainerAgeScale(matching int) float64 {
 	if matching == 0 {
 		return 0
 	}
@@ -397,13 +421,23 @@ func (r Rules) TrainerAgeScale(matching int) int {
 	return scale(true, r.TrainerFactor, matching)
 }
 
-func scale(perSeat bool, factor, seats int) int {
+// BoatPart is the boat part of an entry: value × BoatScale, rounded.
+func (r Rules) BoatPart(value, seats int) int {
+	return int(math.Round(float64(value) * r.BoatScale(seats)))
+}
+
+// TrainerPart is the per-seat trainer part of an entry: (effect + mood) × TrainerScale, rounded.
+func (r Rules) TrainerPart(effect, seats int) int {
+	return int(math.Round(float64(effect) * r.TrainerScale(seats)))
+}
+
+func scale(perSeat bool, factor float64, seats int) float64 {
 	if factor == 0 {
 		factor = 1
 	}
 
 	if perSeat {
-		return factor * seats
+		return factor * float64(seats)
 	}
 
 	return factor
@@ -504,6 +538,17 @@ func parse() (*Data, error) {
 	}
 
 	return d, nil
+}
+
+// StatWeights returns the effective weight of every stat at a competition before Ereignis
+// modifiers: the competition's weight (0 if missing) plus rules.json baseStatWeight.
+func (d *Data) StatWeights(c *Competition) map[string]float64 {
+	w := make(map[string]float64, len(StatNames))
+	for _, s := range StatNames {
+		w[s] = c.Weights[s] + d.Rules.BaseStatWeight
+	}
+
+	return w
 }
 
 // StarterBoat returns the starter boat of a class (the eight Kraftwerk for "8x") or nil.

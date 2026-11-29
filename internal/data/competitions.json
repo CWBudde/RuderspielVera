@@ -5,7 +5,7 @@
     "venue": "Bremen",
     "distance": 1500,
     "water": true,
-    "guestOffset": -1.0,
+    "guestOffset": 0.5,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -165,7 +165,7 @@
     "distance": 1000,
     "context": "ergo",
     "water": false,
-    "guestOffset": 5.5,
+    "guestOffset": 3.0,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -228,7 +228,7 @@
     "distance": 6000,
     "context": "langstrecke",
     "water": true,
-    "guestOffset": -4.5,
+    "guestOffset": -2.5,
     "weights": {
       "ausdauer": 2,
       "motivation": 1
@@ -317,7 +317,7 @@
     "venue": "Hannover",
     "distance": 1000,
     "water": true,
-    "guestOffset": -1.25,
+    "guestOffset": 0.75,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -423,7 +423,7 @@
     "venue": "Kassel",
     "distance": 1000,
     "water": true,
-    "guestOffset": -1.5,
+    "guestOffset": -0.75,
     "weights": {
       "geschwindigkeit": 1,
       "kraft": 1,
@@ -582,7 +582,7 @@
     "venue": "Minden",
     "context": "ergo",
     "water": false,
-    "guestOffset": 1.0,
+    "guestOffset": 0.5,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -645,7 +645,7 @@
     "distance": 1000,
     "context": "ergo",
     "water": false,
-    "guestOffset": 7.0,
+    "guestOffset": 5.25,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -761,7 +761,7 @@
     "venue": "Maschsee, Hannover",
     "context": "sprint",
     "water": true,
-    "guestOffset": -3.5,
+    "guestOffset": -1.25,
     "weights": {
       "geschwindigkeit": 2,
       "motivation": 1,
@@ -798,7 +798,7 @@
     "venue": "Maschsee, Hannover",
     "context": "sprint",
     "water": true,
-    "guestOffset": -3.5,
+    "guestOffset": -1.25,
     "weights": {
       "geschwindigkeit": 2,
       "kraft": 1,
@@ -1019,7 +1019,7 @@
     "kind": "regatta",
     "venue": "Maschsee, Hannover",
     "water": true,
-    "guestOffset": 2.5,
+    "guestOffset": 2.25,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -1177,7 +1177,7 @@
     "kind": "regatta",
     "distance": 1000,
     "water": true,
-    "guestOffset": 2.5,
+    "guestOffset": 2.75,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,

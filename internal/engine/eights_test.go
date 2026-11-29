@@ -85,8 +85,8 @@ func TestPaintrainOffer(t *testing.T) {
 				want = 12
 			}
 
-			if e.BoatValue != want*g.d.Rules.BoatScale(8) {
-				t.Errorf("%s: eight boat part %d, want %d", e.PlayerID, e.BoatValue, want*g.d.Rules.BoatScale(8))
+			if e.BoatValue != g.d.Rules.BoatPart(want, 8) {
+				t.Errorf("%s: eight boat part %d, want %d", e.PlayerID, e.BoatValue, g.d.Rules.BoatPart(want, 8))
 			}
 		}
 	}

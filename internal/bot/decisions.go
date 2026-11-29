@@ -29,8 +29,10 @@ func (b *brain) regatta() (string, []engine.Entry) {
 
 // start is one planned start of a rower in an upcoming competition.
 type start struct {
-	k    int // index into the upcoming competitions
-	race int // race index, -1 for the team score of a team competition
+	k    int            // index into the upcoming competitions
+	race int            // race index, -1 for the team score of a team competition
+	crew []engine.Stats // the planned crew's stats (shared by all its starts)
+	seat int            // the rower's index in crew
 }
 
 // outlook is the planned lineup for the next few competitions, used to value stat gains.
@@ -60,8 +62,14 @@ func (b *brain) outlook(n int) *outlook {
 			sc[r] = pl.score[r]
 
 			total += pl.score[r]
-			for _, x := range crew {
-				st := start{k: ci, race: r}
+
+			stats := make([]engine.Stats, len(crew))
+			for i, x := range crew {
+				stats[i] = pr.rowers[x].Stats
+			}
+
+			for i, x := range crew {
+				st := start{k: ci, race: r, crew: stats, seat: i}
 				if c.team() {
 					st.race = -1
 				}
@@ -111,13 +119,7 @@ func (b *brain) gain(ol *outlook, rowerID string, delta engine.Stats) float64 {
 	}
 
 	for _, st := range ol.starts[rowerID] {
-		c := ol.comps[st.k]
-
-		w := 0.0
-		for _, s := range engine.AllStats {
-			w += c.weights[s] * float64(delta[s])
-		}
-
+		w := b.crewDelta(ol.comps[st.k], st, delta)
 		if w == 0 {
 			continue
 		}
@@ -132,6 +134,21 @@ func (b *brain) gain(ol *outlook, rowerID string, delta engine.Stats) float64 {
 	}
 
 	return val * (1 + b.noise[rowerID])
+}
+
+// crewDelta is how much the crew part of a planned start changes when its rower gains delta
+// (crew aggregates are not additive: a median only moves for a middle rower).
+func (b *brain) crewDelta(c *compModel, st start, delta engine.Stats) float64 {
+	crew := slices.Clone(st.crew)
+
+	changed := maps.Clone(crew[st.seat])
+	for s, d := range delta {
+		changed[s] += d
+	}
+
+	crew[st.seat] = changed
+
+	return engine.CrewValue(b.d, c.weights, crew) - engine.CrewValue(b.d, c.weights, st.crew)
 }
 
 // twinPartners maps both rowers of every unspent Seelenzwilling card to each other: a point

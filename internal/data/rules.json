@@ -49,12 +49,20 @@
   "jtfoVariants": { "2": "C", "3": "B", "4": "A" },
   "boatValuePerSeat": false,
   "trainerPerSeat": true,
-  "boatValueFactor": 1,
-  "trainerFactor": 1,
+  "boatValueFactor": 2.5,
+  "trainerFactor": 2.5,
+  "baseStatWeight": 1,
+  "crewAggregation": {
+    "kraft": "mean",
+    "ausdauer": "meanMedian",
+    "geschwindigkeit": "median",
+    "technik": "mean",
+    "motivation": "medianMax"
+  },
   "guests": {
     "enabled": true,
     "name": "Gastmannschaft",
-    "statLevel": { "kinder": 14, "b": 18, "a": 22 },
+    "statLevel": { "kinder": 12, "b": 16, "a": 20 },
     "growthPerStation": 0.2,
     "boatValue": 5
   },

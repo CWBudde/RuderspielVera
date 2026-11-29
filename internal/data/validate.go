@@ -460,6 +460,22 @@ func (d *Data) validateBalancing(p *problems) {
 		p.addf("rules: boatValueFactor and trainerFactor must be >= 0")
 	}
 
+	if d.Rules.BaseStatWeight < 0 {
+		p.addf("rules: baseStatWeight must be >= 0")
+	}
+
+	for _, s := range StatNames {
+		if !slices.Contains(AggModes, d.Rules.CrewAggregation[s]) {
+			p.addf("rules: crewAggregation for %s must be one of %v", s, AggModes)
+		}
+	}
+
+	for s := range d.Rules.CrewAggregation {
+		if !slices.Contains(StatNames, s) {
+			p.addf("rules: crewAggregation: bad stat %q", s)
+		}
+	}
+
 	if gs := d.Rules.Guests; gs.Enabled {
 		if gs.Name == "" {
 			p.addf("rules: guests need a name")

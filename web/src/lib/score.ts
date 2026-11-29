@@ -1,11 +1,23 @@
 import { t } from "@/i18n";
-import type { CompetitionView, BoatView, RaceSpec, RowerView, Stat, TrainerEffect, TrainerView } from "@/api/types.gen";
+import type {
+  Aggregation,
+  CompetitionView,
+  BoatView,
+  RaceSpec,
+  RowerView,
+  Stat,
+  TrainerEffect,
+  TrainerView,
+} from "@/api/types.gen";
 
 /**
- * Client-side estimates of the engine's race scoring (docs/PLAN.md "Race scoring"):
- * rowerScore = Σ weight_s · stat_s; race = crew + boat + trainer (+ events − penalties).
+ * Client-side estimates of the engine's race scoring (docs/poc-rules.md "Scoring"):
+ * crew = round(seats × Σ weight_s · A_s), where A_s aggregates stat s over the crew as
+ * comp.crewAggregation says (mean, median, …); race = crew + boat + trainer (+ events − penalties).
  * The engine is authoritative; these numbers only guide lineup choices.
  */
+
+/** A rower's strength alone: Σ weight_s · stat_s (what the rower scores as a single sculler). */
 export function rowerScore(rower: RowerView, weights: CompetitionView["weights"]): number {
   let sum = 0;
   for (const [stat, w] of Object.entries(weights)) {
@@ -14,8 +26,35 @@ export function rowerScore(rower: RowerView, weights: CompetitionView["weights"]
   return sum;
 }
 
-export function crewScore(rowers: RowerView[], weights: CompetitionView["weights"]): number {
-  return Math.round(rowers.reduce((acc, r) => acc + rowerScore(r, weights), 0));
+/** Mirrors engine.Aggregate: one stat of a crew combined by mode (median of an even count = mean of the middle two). */
+export function aggregate(mode: Aggregation | undefined, values: number[]): number {
+  if (values.length === 0) return 0;
+  const v = [...values].sort((a, b) => a - b);
+  const n = v.length;
+  const mean = v.reduce((a, x) => a + x, 0) / n;
+  const median = n % 2 === 0 ? (v[n / 2 - 1] + v[n / 2]) / 2 : v[(n - 1) / 2];
+  switch (mode) {
+    case "median":
+      return median;
+    case "meanMedian":
+      return (mean + median) / 2;
+    case "medianMax":
+      return (median + v[n - 1]) / 2;
+    default:
+      return mean;
+  }
+}
+
+/** Crew part of an entry (engine CrewValue, rounded): seats × Σ weight × aggregate. */
+export function crewScore(rowers: RowerView[], comp: Pick<CompetitionView, "weights" | "crewAggregation">): number {
+  if (rowers.length === 0) return 0;
+  let total = 0;
+  for (const [stat, w] of Object.entries(comp.weights)) {
+    if (!w) continue;
+    const values = rowers.map((r) => r.stats[stat as Stat] ?? 0);
+    total += w * aggregate(comp.crewAggregation?.[stat as Stat], values);
+  }
+  return Math.round(rowers.length * total);
 }
 
 function effectApplies(e: TrainerEffect, comp: CompetitionView): boolean {
@@ -51,7 +90,7 @@ export function trainerAgeBonus(trainer: TrainerView | undefined, comp: Competit
 
 /**
  * Trainer part of an entry (engine scoreEntry): per-seat effect × race.trainerScale plus the age
- * bonus per matching rower (× the per-seat factor, trainerScale / seats).
+ * bonus per matching rower (× the per-seat factor, trainerScale / seats), each part rounded once.
  */
 export function trainerPart(
   race: RaceSpec,
@@ -60,7 +99,10 @@ export function trainerPart(
   crew: RowerView[],
 ): number {
   const factor = race.seats > 0 ? race.trainerScale / race.seats : 1;
-  return trainerBonus(trainer, comp) * race.trainerScale + Math.round(trainerAgeBonus(trainer, comp, crew) * factor);
+  return (
+    Math.round(trainerBonus(trainer, comp) * race.trainerScale) +
+    Math.round(trainerAgeBonus(trainer, comp, crew) * factor)
+  );
 }
 
 /** Base value of a boat in this competition (städtische Boote get the Ereignis modifier). */
@@ -68,11 +110,11 @@ export function boatBaseValue(boat: BoatView, comp: CompetitionView): number {
   return Math.max(0, boat.value + (boat.city ? (comp.cityBoatMod ?? 0) : 0));
 }
 
-/** Boat part of an entry: own boat, or the loan boat / your best eight (race.fixedBoatValue), × race.boatScale. */
+/** Boat part of an entry: own boat, or the loan boat / your best eight (race.fixedBoatValue), × race.boatScale, rounded. */
 export function boatPart(race: RaceSpec, boat: BoatView | undefined, comp: CompetitionView): number {
   if (race.class === "ergo") return 0;
   const base = boat && race.class !== "8x" ? boatBaseValue(boat, comp) : (race.fixedBoatValue ?? 0);
-  return base * race.boatScale;
+  return Math.round(base * race.boatScale);
 }
 
 export function needsBoat(race: RaceSpec): boolean {

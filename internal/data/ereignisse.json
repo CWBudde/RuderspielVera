@@ -91,7 +91,7 @@
     "effect": "weight_mod",
     "weights": { "kraft": 1 },
     "value": 0,
-    "description": "Beim nächsten Ergo-Cup zählt Kraft dreifach."
+    "description": "Beim nächsten Ergo-Cup zählt Kraft einfach mehr."
   },
   {
     "id": "livestream-publikum",
@@ -101,7 +101,7 @@
     "effect": "weight_mod",
     "weights": { "motivation": 1 },
     "value": 0,
-    "description": "Der nächste Ergo-Cup wird live übertragen und alle Eltern schauen zu: Motivation zählt doppelt."
+    "description": "Der nächste Ergo-Cup wird live übertragen und alle Eltern schauen zu: Motivation zählt einfach mehr."
   },
   {
     "id": "hallenluft",
@@ -111,7 +111,7 @@
     "effect": "weight_mod",
     "weights": { "ausdauer": 1 },
     "value": 0,
-    "description": "Stickige Turnhalle: Beim nächsten Ergo-Cup zählt auch Ausdauer (einfach)."
+    "description": "Stickige Turnhalle: Beim nächsten Ergo-Cup zählt Ausdauer einfach mehr."
   },
   {
     "id": "rudermaschine-kaputt",

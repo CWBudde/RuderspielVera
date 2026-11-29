@@ -268,8 +268,8 @@ func TestFutureScoreMatchesEngine(t *testing.T) {
 	fut := b.futureComp(b.view.Current)
 	me := teamOf(b.me)
 	pr := newProblem(cur.races, me, cur.weights, nil)
-	exact := b.scorer(pr, me, cur, "", nil)
-	approx := b.scorer(pr, &team{id: me.id, rowers: me.rowers, boats: me.boats}, fut, "", nil)
+	exact := b.scorer(me, cur, "", nil)
+	approx := b.scorer(&team{id: me.id, rowers: me.rowers, boats: me.boats}, fut, "", nil)
 	checked := 0
 
 	for r := range cur.races {

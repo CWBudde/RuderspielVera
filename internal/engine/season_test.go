@@ -2,6 +2,7 @@ package engine
 
 import (
 	"maps"
+	"math"
 	"math/rand/v2"
 	"reflect"
 	"slices"
@@ -178,14 +179,15 @@ func TestCompetitionEreignisse(t *testing.T) {
 
 	t.Run("ergo modifiers wait for an Ergo-Cup", func(t *testing.T) {
 		cs := open("bremen", "neue-ergometer", "hallenluft")
-		if cs.weights[StatKraft] != 0 || cs.weights[StatAusdauer] != 0 || len(g.pending) != 2 {
+		if cs.weights[StatKraft] != 1 || cs.weights[StatAusdauer] != 1 || len(g.pending) != 2 {
 			t.Errorf("weights %v, pending %d", cs.weights, len(g.pending))
 		}
 	})
 	t.Run("ergo weight modifiers add up", func(t *testing.T) {
 		cs := open("drc", "neue-ergometer", "livestream-publikum", "hallenluft")
 
-		want := map[Stat]float64{StatKraft: 3, StatMotivation: 2, StatAusdauer: 1}
+		// drc: Kraft 2, Motivation 1, every stat +1 (baseStatWeight), then the modifiers.
+		want := map[Stat]float64{StatKraft: 4, StatMotivation: 3, StatAusdauer: 2, StatSpeed: 1, StatTechnik: 1}
 		if !reflect.DeepEqual(cs.weights, want) || len(g.pending) != 0 {
 			t.Errorf("weights %v, pending %d", cs.weights, len(g.pending))
 		}
@@ -193,7 +195,7 @@ func TestCompetitionEreignisse(t *testing.T) {
 	t.Run("water modifiers", func(t *testing.T) {
 		cs := open("kassel", "treibgut", "spiegelglatter-see", "dauerregen", "bootshaus-renovierung", "rueckenwind")
 		if cs.material != 25 || cs.krebs != 25 || cs.weather != WeatherRegen || cs.cityBoatMod != -1 ||
-			cs.weights[StatSpeed] != 2 {
+			cs.weights[StatSpeed] != 3 { // kassel 1 + baseStatWeight 1 + Rückenwind 1
 			t.Errorf("cs %+v", cs)
 		}
 	})
@@ -210,7 +212,8 @@ func TestCompetitionEreignisse(t *testing.T) {
 		cs := open("mindoor", "starke-gaeste")
 
 		got, _ := g.guestEntry(cs, race)
-		if want := int(base) + 2*3; got.Total != want { // 1 seat × (Kraft 2 + Motivation 1) × 2
+		// 1 seat × (Kraft 2 + Motivation 1 + baseStatWeight 1 for each of the 5 stats) × 2
+		if want := int(base) + 2*8; got.Total != want {
 			t.Errorf("guest total %d, want %d", got.Total, want)
 		}
 	})
@@ -402,8 +405,10 @@ func TestTrainerMood(t *testing.T) {
 		base := g.scoreEntry(cs, race, re).Trainer
 		g.mood[tr.def.ID] = -2
 
-		if got := g.scoreEntry(cs, race, re).Trainer; got != base-2*g.d.Rules.TrainerScale(4) {
-			t.Errorf("trainer part %d, want %d", got, base-2*g.d.Rules.TrainerScale(4))
+		// 2 × TrainerScale(4) is whole for the factors in rules.json, so no rounding differences.
+		want := base - int(math.Round(2*g.d.Rules.TrainerScale(4)))
+		if got := g.scoreEntry(cs, race, re).Trainer; got != want {
+			t.Errorf("trainer part %d, want %d", got, want)
 		}
 	})
 }
@@ -426,15 +431,15 @@ func TestTrainerAgeBonus(t *testing.T) {
 	}
 
 	f := g.d.Rules.TrainerAgeScale(1)
-	if got, want := ageBonus("frau-lincke"), 3*f; got != want { // one Kind
+	if got, want := ageBonus("frau-lincke"), int(math.Round(3*f)); got != want { // one Kind
 		t.Errorf("Frau Lincke: %d, want %d", got, want)
 	}
 
-	if got, want := ageBonus("herr-sack"), 3*2*f; got != want { // two A + one B junior
+	if got, want := ageBonus("herr-sack"), int(math.Round(3*2*f)); got != want { // two A + one B junior
 		t.Errorf("Herr Sack: %d, want %d", got, want)
 	}
 
-	if got, want := ageBonus("salim"), 2*3*f; got != want { // two A juniors
+	if got, want := ageBonus("salim"), int(math.Round(2*3*f)); got != want { // two A juniors
 		t.Errorf("Salim: %d, want %d", got, want)
 	}
 

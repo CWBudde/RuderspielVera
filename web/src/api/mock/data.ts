@@ -551,7 +551,32 @@ for (const cls of ["1x", "2x", "4x"]) {
   }
 }
 
+/** Mirrors rules.json: baseStatWeight, crewAggregation, boatValueFactor and trainerFactor. */
+const BASE_STAT_WEIGHT = 1;
+const CREW_AGGREGATION: CompetitionView["crewAggregation"] = {
+  kraft: "mean",
+  ausdauer: "meanMedian",
+  geschwindigkeit: "median",
+  technik: "mean",
+  motivation: "medianMax",
+};
+const BOAT_FACTOR = 2.5;
+const TRAINER_FACTOR = 2.5;
+
 export function competitionFor(name: string, kind: StationType, rotation: number): CompetitionView {
+  const c = competitionBase(name, kind, rotation);
+  const weights: CompetitionView["weights"] = {};
+  for (const s of Object.keys(CREW_AGGREGATION)) weights[s] = (c.weights[s] ?? 0) + BASE_STAT_WEIGHT;
+  const races = c.races.map((r) => ({
+    ...r,
+    boatScale: r.boatScale * BOAT_FACTOR,
+    trainerScale: r.trainerScale * TRAINER_FACTOR,
+  }));
+  return { ...c, weights, races, crewAggregation: { ...CREW_AGGREGATION } };
+}
+
+/** A competition with its own weights only and unscaled boat and trainer hints. */
+function competitionBase(name: string, kind: StationType, rotation: number): Omit<CompetitionView, "crewAggregation"> {
   const base = { id: name, name, kind, teamEvent: false, notes: [] as Msg[] };
   if (kind === "ergocup") {
     const races: RaceSpec[] = [];

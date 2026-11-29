@@ -137,14 +137,20 @@ resolves and opens the next phase.
   selection is rejected. `phase.draftTurn` is the index into `draftOrder` of the
   open pick (omitted = 0; `draftOrder` can name a player twice after a Sponsor Ereignis).
 - **Scoring hints** for lineup estimates: `competition.context` is matched against
-  `TrainerEffect.context`, `competition.cityBoatMod` is added to städtische Boote. Per race:
-  `boatScale` and `trainerScale` multiply the boat value and the per-seat trainer effect
-  (`rules.json` `boatValuePerSeat`/`boatValueFactor`, `trainerPerSeat`), `fixedBoatValue` is the base
-  value without a chosen boat (the viewer's best eight, loan boat) and `guestScore` the guest crew's total. Entry
-  total = round(Σ weight·stat) + boat·boatScale + (trainer effect + trainer.mood)·trainerScale +
-  trainer age bonus + event bonus − penalty. A `TrainerEffect` with `ages` is an age bonus: it is
-  not part of the per-seat effect but counts once per crew rower of one of those ages (×
-  `trainerScale / seats`).
+  `TrainerEffect.context`, `competition.cityBoatMod` is added to städtische Boote.
+  `competition.weights` are the effective weights (competition weight + `rules.json`
+  `baseStatWeight`, so every stat is listed, + Ereignis modifiers); `competition.crewAggregation`
+  says per stat how it is aggregated over a crew (`mean`, `median`, `meanMedian` = (mean + median)
+  / 2, `medianMax` = (median + max) / 2; the median of an even count is the mean of the middle
+  two). Per race: `boatScale` and `trainerScale` (may be fractional) multiply the boat value and
+  the per-seat trainer effect (`rules.json` `boatValuePerSeat`/`boatValueFactor`,
+  `trainerPerSeat`/`trainerFactor`), `fixedBoatValue` is the base value without a chosen boat (the
+  viewer's best eight, loan boat) and `guestScore` the guest crew's total. Entry total =
+  round(seats × Σ weight_s · aggregate_s) + round(boat·boatScale) + round((trainer effect +
+  trainer.mood)·trainerScale) + round(trainer age bonus) + event bonus − penalty. A
+  `TrainerEffect` with `ages` is an age bonus: it is not part of the per-seat effect but counts
+  once per crew rower of one of those ages (× `trainerScale / seats`). `entry.crew` is the rounded
+  crew part.
 - **Venue and distance**: calendar `StationView`s of competition stations and `phase.competition`
   carry `venue` (a proper name such as "Maschsee, Hannover", not translated) and `distance` (race
   length in metres). Both are omitted when unknown or not a competition (`competitions.json`).
@@ -173,7 +179,9 @@ resolves and opens the next phase.
   own eights Kraftwerk / Paintrain, boat values count once instead of twice per seat; 7: Hannover
   content pack; 8: premium boats Vierer mit Freunden and Blitz; 9: trainer age bonuses; 10: trainer id `frau-lincke`;
   11–14: see `SnapshotVersion` in `internal/gameservice/snapshot.go`; 15: mutual Seelenzwilling
-  cards no longer mirror training twice, a Sponsor extra pick is no longer lost when no draft opens).
+  cards no longer mirror training twice, a Sponsor extra pick is no longer lost when no draft opens;
+  16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
+  trainer factor 2.5, retuned guest crews).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

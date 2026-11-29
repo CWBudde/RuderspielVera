@@ -22,7 +22,7 @@ import {
   trainerPart,
 } from "@/lib/score";
 import { cn } from "@/lib/utils";
-import { fmtNum, t, tm } from "@/i18n";
+import { fmtNum, t, tm, type UiKey } from "@/i18n";
 import { boatName, stationName, raceName as raceLabel, rowerName, trainerName } from "@/i18n/data";
 
 type Step = "weather" | "trainer" | "lineup";
@@ -163,7 +163,9 @@ function RegattaPlanner({ comp }: { comp: CompetitionView }) {
             );
           })}
         </ul>
-        <p className="mt-3 text-sm text-muted-foreground">{t("regatta.trainerPerSeat")}</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t("regatta.trainerPerSeat", { factor: fmtNum(trainerFactor(comp)) })}
+        </p>
       </PhaseFrame>
     );
   }
@@ -182,6 +184,12 @@ function RegattaPlanner({ comp }: { comp: CompetitionView }) {
   );
 }
 
+/** rules.json trainerFactor as seen in the race hints (trainerScale per seat). */
+function trainerFactor(comp: CompetitionView): number {
+  const r = comp.races.find((x) => x.seats > 0);
+  return r ? r.trainerScale / r.seats : 1;
+}
+
 function weightsText(comp: CompetitionView): string {
   return Object.entries(comp.weights)
     .filter(([, w]) => w > 0)
@@ -190,12 +198,23 @@ function weightsText(comp: CompetitionView): string {
     .join(", ");
 }
 
+/** How each stat is aggregated over a crew (comp.crewAggregation), in display order. */
+function aggregationText(comp: CompetitionView): string {
+  return Object.entries(comp.crewAggregation ?? {})
+    .map(([s, mode]) => `${statLabel(s)} ${t(`agg.${mode}` as UiKey)}`)
+    .join(", ");
+}
+
 function CompetitionFacts({ comp }: { comp: CompetitionView }) {
+  const aggs = aggregationText(comp);
   return (
     <div className="mt-3 rounded-xl border-2 border-ink bg-white/70 p-2.5 text-sm">
       <p>
         <span className="font-bold">{t("regatta.weighted")}</span> {weightsText(comp)}
       </p>
+      {comp.races.some((r) => r.seats > 1) && aggs && (
+        <p className="mt-0.5 text-muted-foreground">{t("regatta.crewRule", { aggs })}</p>
+      )}
       {comp.notes?.map((n, i) => (
         <p key={i} className="mt-0.5 text-muted-foreground">
           {tm(n)}
@@ -253,7 +272,8 @@ function LineupBuilder({
 }) {
   const { you, view } = useGame();
   const [slot, setSlot] = useState<{ raceId: string; seat: number } | null>(null);
-  const tBonus = trainerBonus(trainer, comp);
+  // Points per seat today: card effect + mood, × rules.json trainerFactor.
+  const tBonus = trainerBonus(trainer, comp) * trainerFactor(comp);
   const rowerById = useMemo(() => new Map(you.rowers.map((r) => [r.id, r])), [you.rowers]);
 
   /** rowerId -> race name it is already entered in */
@@ -327,7 +347,7 @@ function LineupBuilder({
             )}
             <span className="inline-flex h-8 items-center gap-1 rounded-full border-2 border-ink bg-white px-2.5 font-bold">
               {trainer
-                ? `${trainerName(trainer)}: ${tBonus === 0 ? t("regatta.noBonus") : t("regatta.perSeat", { bonus: tBonus > 0 ? `+${tBonus}` : `${tBonus}` })}`
+                ? `${trainerName(trainer)}: ${tBonus === 0 ? t("regatta.noBonus") : t("regatta.perSeat", { bonus: tBonus > 0 ? `+${fmtNum(tBonus)}` : fmtNum(tBonus) })}`
                 : t("regatta.noTrainer")}
             </span>
             <span className="inline-flex h-8 items-center rounded-full border-2 border-ink bg-white px-2.5 font-semibold">
@@ -361,7 +381,7 @@ function LineupBuilder({
         {status.map(({ race, d, crew, boat, problems, complete: ok, filled }) => {
           const rowers = crew.filter((r): r is RowerView => !!r);
           const est =
-            crewScore(rowers, comp.weights) +
+            crewScore(rowers, comp) +
             boatPart(race, boat, comp) +
             (filled ? trainerPart(race, trainer, comp, rowers) : 0);
           const boats = you.boats.filter((b) => b.class === race.class).sort((a, b) => b.value - a.value);
@@ -573,7 +593,7 @@ function BoatPicker({
   return (
     <div className="mt-2">
       <p className="mb-1 text-xs font-semibold text-muted-foreground">
-        {scale > 1 ? t("regatta.boatScaled", { scale }) : t("regatta.boat")}
+        {scale !== 1 ? t("regatta.boatScaled", { scale: fmtNum(scale) }) : t("regatta.boat")}
       </p>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("regatta.boat")}>
         {loan && (
@@ -656,7 +676,11 @@ function RowerPicker({
     .map((r) => ({ r, score: rowerScore(r, comp.weights) }))
     .sort((a, b) => b.score - a.score);
   const ineligible = you.rowers.length - eligible.length;
-  const highlight = Object.keys(comp.weights);
+  // Every stat counts (baseStatWeight); highlight the ones the competition weights above that.
+  const minWeight = Math.min(...Object.values(comp.weights));
+  const highlight = Object.entries(comp.weights)
+    .filter(([, w]) => w > minWeight)
+    .map(([s]) => s);
   return (
     <>
       <SheetHeader className="pr-14 pb-0">

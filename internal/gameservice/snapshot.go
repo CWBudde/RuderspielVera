@@ -22,8 +22,10 @@ import (
 // Bundeswettbewerb station; 12: Aufholjagd, last place gets a stat boost with every event card;
 // 13: Korbwurf, Basketball Motivation depends on hits and a result phase follows; 14: ergo
 // fours at the Osnabrücker Ergo-Cup; 15: mutual Seelenzwilling cards no longer mirror training
-// twice, a Sponsor extra pick is no longer lost when no draft opens, Materialschaden 3 % → 0.7 %).
-const SnapshotVersion = 15
+// twice, a Sponsor extra pick is no longer lost when no draft opens, Materialschaden 3 % → 0.7 %;
+// 16: per-stat crew aggregation (mean, median, …) with every stat weighted +1, Krebs by the
+// weakest Technik, boat and trainer factor 2.5, retuned guest levels).
+const SnapshotVersion = 16
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

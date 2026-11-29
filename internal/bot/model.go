@@ -85,7 +85,7 @@ func (b *brain) futureComp(station int) *compModel {
 		c.races = append(c.races, raceSpec(r))
 	}
 
-	for k, v := range def.Weights {
+	for k, v := range b.d.StatWeights(def) {
 		c.weights[engine.Stat(k)] = v
 	}
 
@@ -157,7 +157,7 @@ func (b *brain) boatPoints(race engine.RaceSpec, bt *engine.BoatView) float64 {
 		val = bt.Value
 	}
 
-	return float64(val * rules.BoatScale(race.Seats))
+	return float64(rules.BoatPart(val, race.Seats))
 }
 
 // bestEight returns the team's most valuable eight (nil if none).
@@ -268,7 +268,7 @@ func (b *brain) bestTrainer(t *team, c *compModel, jitter float64) string {
 
 // scorer returns the estimated total of an entry of team t at competition c.
 func (b *brain) scorer(
-	pr *problem, tm *team, c *compModel, trainerID string, noise map[string]float64,
+	tm *team, c *compModel, trainerID string, noise map[string]float64,
 ) func(int, []int, int) float64 {
 	if c.current {
 		return func(r int, crew []int, boat int) float64 {
@@ -294,10 +294,18 @@ func (b *brain) scorer(
 	return func(r int, crew []int, boat int) float64 {
 		race := c.races[r]
 
-		s := 0.0
-		for _, x := range crew {
-			s += pr.indiv[r][x] + b.expectedEventBonus(tm.rowers[x], c)
+		// Crew part as the engine computes it (per-stat aggregation); the perception noise is
+		// added per rower like in the open competition's scorer.
+		stats := make([]engine.Stats, len(crew))
+		total := 0.0
+
+		for i, x := range crew {
+			rw := tm.rowers[x]
+			stats[i] = rw.Stats
+			total += noise[rw.ID]*weighted(rw.Stats, c.weights) + b.expectedEventBonus(rw, c)
 		}
+
+		total += math.Round(engine.CrewValue(b.d, c.weights, stats))
 
 		var bt *engine.BoatView
 		if boat >= 0 {
@@ -306,10 +314,10 @@ func (b *brain) scorer(
 			bt = bestEight(tm) // eights are not chosen: the best own eight rows
 		}
 
-		s += b.boatPoints(race, bt)
-		s += tb * float64(b.d.Rules.TrainerScale(race.Seats))
+		total += b.boatPoints(race, bt)
+		total += tb * b.d.Rules.TrainerScale(race.Seats)
 
-		return s
+		return total
 	}
 }
 
@@ -334,7 +342,7 @@ func (b *brain) estimateField(c *compModel) *field {
 			trainer = b.bestTrainer(t, c, 0)
 		}
 
-		pr.score = b.scorer(pr, t, c, trainer, nil)
+		pr.score = b.scorer(t, c, trainer, nil)
 		pr.value = func(pl *plan) float64 {
 			s := 0.0
 
@@ -444,7 +452,7 @@ func (b *brain) objective(c *compModel, fd *field) func(pl *plan) float64 {
 func (b *brain) lineup(t *team, c *compModel, f *field, trainerID string, passes int) (*problem, *plan) {
 	t = c.at(t)
 	pr := newProblem(c.races, t, c.weights, b.noise)
-	pr.score = b.scorer(pr, t, c, trainerID, b.noise)
+	pr.score = b.scorer(t, c, trainerID, b.noise)
 	pr.value = b.objective(c, f)
 
 	pl := pr.greedy()

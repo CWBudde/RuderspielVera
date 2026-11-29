@@ -68,10 +68,9 @@ func (g *Game) openCompetition() {
 		cs.races = append(cs.races, raceSpec(r))
 	}
 
-	for _, s := range AllStats {
-		if w, ok := def.Weights[string(s)]; ok {
-			cs.weights[s] = w
-		}
+	// Every stat counts: competition weight (0 if missing) + rules.json baseStatWeight.
+	for st, w := range g.d.StatWeights(def) {
+		cs.weights[Stat(st)] = w
 	}
 
 	g.applyCompetitionEreignisse(cs)
@@ -379,12 +378,7 @@ func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 		if cs.def.Water {
 			inc := g.d.Rules.Incidents
 
-			technik := 0
-			for _, r := range re.rowers {
-				technik += r.stat(StatTechnik)
-			}
-
-			krebs := krebsChance(cs.krebs, race.Seats, technik, inc.KrebsScaling)
+			krebs := krebsChance(cs.krebs, race.Seats, minTechnik(re.rowers), inc.KrebsScaling)
 			er.Incident = rollIncident(g.rng, inc.Kentern(race.Seats), cs.material, krebs)
 
 			if er.Incident == IncidentKrebs {

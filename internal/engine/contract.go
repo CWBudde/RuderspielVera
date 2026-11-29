@@ -20,6 +20,17 @@ const (
 // AllStats is the canonical display order.
 var AllStats = []Stat{StatKraft, StatAusdauer, StatSpeed, StatTechnik, StatMotivation}
 
+// Aggregation is how one stat is aggregated over the rowers of a crew (rules.json
+// crewAggregation). The median of an even count is the mean of the two middle values.
+type Aggregation string
+
+const (
+	AggMean       Aggregation = "mean"       // arithmetic mean
+	AggMedian     Aggregation = "median"     // median
+	AggMeanMedian Aggregation = "meanMedian" // (mean + median) / 2
+	AggMedianMax  Aggregation = "medianMax"  // (median + max) / 2
+)
+
 type AgeGroup string
 
 const (
@@ -240,9 +251,10 @@ type RaceSpec struct {
 
 	// Scoring hints for client-side estimates (set in competition views):
 	// boat part = (boat value [+ cityBoatMod for city boats], or FixedBoatValue) × BoatScale;
-	// trainer part = matching trainer effects × TrainerScale.
-	BoatScale    int `json:"boatScale"`
-	TrainerScale int `json:"trainerScale"`
+	// trainer part = matching trainer effects × TrainerScale. Each part is rounded once; the
+	// scales may be fractional (rules.json boatValueFactor, trainerFactor).
+	BoatScale    float64 `json:"boatScale"`
+	TrainerScale float64 `json:"trainerScale"`
 	// FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
 	// or the loan boat (loanBoat races). 0 for ergo.
 	FixedBoatValue int `json:"fixedBoatValue,omitempty"`
@@ -253,12 +265,17 @@ type RaceSpec struct {
 }
 
 type CompetitionView struct {
-	ID      string           `json:"id"`   // competitions.json key ("bremen")
-	Name    string           `json:"name"` // German fallback (the station name)
-	Kind    StationType      `json:"kind"` // regatta | ergocup | jtfo
+	ID   string      `json:"id"`   // competitions.json key ("bremen")
+	Name string      `json:"name"` // German fallback (the station name)
+	Kind StationType `json:"kind"` // regatta | ergocup | jtfo
+	// Weights are the effective stat weights: competition weight + rules.json baseStatWeight
+	// (every stat counts) + Ereignis modifiers.
 	Weights map[Stat]float64 `json:"weights"`
-	Races   []RaceSpec       `json:"races"`
-	Weather Weather          `json:"weather,omitempty"` // revealed before decisions (water only)
+	// CrewAggregation: how each stat is aggregated over a crew. Crew part of an entry =
+	// round(seats × Σ weight × aggregate).
+	CrewAggregation map[Stat]Aggregation `json:"crewAggregation"`
+	Races           []RaceSpec           `json:"races"`
+	Weather         Weather              `json:"weather,omitempty"` // revealed before decisions (water only)
 	// Context is matched against TrainerEffect.Context ("", "ergo", "sprint", "langstrecke").
 	Context string `json:"context,omitempty"`
 	// CityBoatMod is added to the value of städtische Boote (Ereignis modifier, may be negative).
@@ -344,7 +361,7 @@ type EntryResult struct {
 	RowerIDs   []string     `json:"rowerIds"`
 	BoatID     string       `json:"boatId,omitempty"`
 	TrainerID  string       `json:"trainerId,omitempty"`
-	Crew       int          `json:"crew"` // summed weighted rower score (rounded)
+	Crew       int          `json:"crew"` // round(seats × Σ weight × crew aggregate per stat)
 	BoatValue  int          `json:"boatValue"`
 	Trainer    int          `json:"trainer"`
 	EventBonus int          `json:"eventBonus"`

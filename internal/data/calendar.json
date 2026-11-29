@@ -19,7 +19,7 @@
     "type": "regatta",
     "name": "Hildesheimer Regatta",
     "competition": "hildesheim",
-    "info": "Langstrecke: Ausdauer zählt doppelt."
+    "info": "Langstrecke: Ausdauer zählt dreifach."
   },
 
   { "id": "s2-event", "section": 2, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },
@@ -43,7 +43,7 @@
     "type": "ergocup",
     "name": "Mindoor-Cup",
     "competition": "mindoor",
-    "info": "Ergo-Cup: Kraft zählt doppelt."
+    "info": "Ergo-Cup: Kraft zählt dreifach."
   },
 
   { "id": "s3-event", "section": 3, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },
@@ -75,7 +75,7 @@
     "type": "ergocup",
     "name": "DRC-Ergo-Cup",
     "competition": "drc",
-    "info": "Ergo-Cup: Kraft zählt doppelt."
+    "info": "Ergo-Cup: Kraft zählt dreifach."
   },
 
   { "id": "s4-event", "section": 4, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },
@@ -99,7 +99,7 @@
     "type": "ergocup",
     "name": "Osnabrücker Ergo-Cup",
     "competition": "osnabrueck",
-    "info": "Ergo-Cup mit Einzel und Vierer: Kraft zählt doppelt."
+    "info": "Ergo-Cup mit Einzel und Vierer: Kraft zählt dreifach."
   },
 
   { "id": "s5-event", "section": 5, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },
@@ -305,7 +305,7 @@
     "type": "regatta",
     "name": "RVH-Herbstsprintregatta",
     "competition": "rvh",
-    "info": "Sprint: Geschwindigkeit zählt doppelt, Altersklassen gemischt."
+    "info": "Sprint: Geschwindigkeit zählt dreifach, Altersklassen gemischt."
   },
 
   { "id": "s12-event", "section": 12, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },

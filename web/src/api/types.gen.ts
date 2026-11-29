@@ -17,6 +17,15 @@ export const StatAusdauer: Stat = "ausdauer";
 export const StatSpeed: Stat = "geschwindigkeit";
 export const StatTechnik: Stat = "technik";
 export const StatMotivation: Stat = "motivation";
+/**
+ * Aggregation is how one stat is aggregated over the rowers of a crew (rules.json
+ * crewAggregation). The median of an even count is the mean of the two middle values.
+ */
+export type Aggregation = string;
+export const AggMean: Aggregation = "mean"; // arithmetic mean
+export const AggMedian: Aggregation = "median"; // median
+export const AggMeanMedian: Aggregation = "meanMedian"; // (mean + median) / 2
+export const AggMedianMax: Aggregation = "medianMax"; // (median + max) / 2
 export type AgeGroup = string;
 export const AgeKinder: AgeGroup = "kinder";
 export const AgeB: AgeGroup = "b";
@@ -214,10 +223,11 @@ export interface RaceSpec {
   /**
    * Scoring hints for client-side estimates (set in competition views):
    * boat part = (boat value [+ cityBoatMod for city boats], or FixedBoatValue) × BoatScale;
-   * trainer part = matching trainer effects × TrainerScale.
+   * trainer part = matching trainer effects × TrainerScale. Each part is rounded once; the
+   * scales may be fractional (rules.json boatValueFactor, trainerFactor).
    */
-  boatScale: number /* int */;
-  trainerScale: number /* int */;
+  boatScale: number /* float64 */;
+  trainerScale: number /* float64 */;
   /**
    * FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
    * or the loan boat (loanBoat races). 0 for ergo.
@@ -232,7 +242,16 @@ export interface CompetitionView {
   id: string; // competitions.json key ("bremen")
   name: string; // German fallback (the station name)
   kind: StationType; // regatta | ergocup | jtfo
+  /**
+   * Weights are the effective stat weights: competition weight + rules.json baseStatWeight
+   * (every stat counts) + Ereignis modifiers.
+   */
   weights: { [key: Stat]: number /* float64 */};
+  /**
+   * CrewAggregation: how each stat is aggregated over a crew. Crew part of an entry =
+   * round(seats × Σ weight × aggregate).
+   */
+  crewAggregation: { [key: Stat]: Aggregation};
   races: RaceSpec[];
   weather?: Weather; // revealed before decisions (water only)
   /**
@@ -326,7 +345,7 @@ export interface EntryResult {
   rowerIds: string[];
   boatId?: string;
   trainerId?: string;
-  crew: number /* int */; // summed weighted rower score (rounded)
+  crew: number /* int */; // round(seats × Σ weight × crew aggregate per stat)
   boatValue: number /* int */;
   trainer: number /* int */;
   eventBonus: number /* int */;

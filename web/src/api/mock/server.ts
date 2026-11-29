@@ -42,7 +42,7 @@ import {
   namedBoats,
   splitStats,
 } from "./data";
-import { boatPart, crewScore, isEligible, needsBoat, trainerBonus, trainerPart } from "@/lib/score";
+import { boatPart, crewScore, isEligible, needsBoat, rowerScore, trainerBonus, trainerPart } from "@/lib/score";
 import { ALL_STATS, CORE_STATS, statLabel } from "@/lib/labels";
 
 export type Step = "main" | "swap" | "result" | "draft" | "gameover";
@@ -220,8 +220,8 @@ function currentCompetition(s: MockState): CompetitionView {
   const comp = competitionFor(st.name, st.type, competitionRotation(s));
   if (st.type === "regatta") comp.weather = s.weather;
   if (st.type === "ergocup" && s.activeEreignisse.some((t) => t.startsWith("Neue Ergometer"))) {
-    comp.weights = { ...comp.weights, kraft: 3 };
-    comp.notes.push(raw("Neue Ergometer: Kraft zählt dreifach."));
+    comp.weights = { ...comp.weights, kraft: (comp.weights.kraft ?? 0) + 1 };
+    comp.notes.push(raw(`Neue Ergometer: Kraft zählt ${comp.weights.kraft}-fach.`));
   }
   if (st.type === "regatta" && s.activeEreignisse.some((t) => t.startsWith("Maschsee-Monster"))) {
     comp.notes.push(raw("Maschsee-Monster: Krebs-Grundwahrscheinlichkeit 15 %."));
@@ -415,7 +415,7 @@ function botLineup(p: PlayerSummary, comp: CompetitionView): Lineup {
   for (const race of comp.races) {
     const pool = p.rowers
       .filter((r) => !used.has(r.id) && isEligible(r, race))
-      .sort((a, b) => crewScore([b], comp.weights) - crewScore([a], comp.weights));
+      .sort((a, b) => rowerScore(b, comp.weights) - rowerScore(a, comp.weights));
     if (pool.length < race.seats) continue;
     let crew = pool.slice(0, race.seats);
     if (race.mixed) {
@@ -488,8 +488,9 @@ function rankEntries(entries: EntryResult[]): EntryResult[] {
 // Mirrors engine krebsChance with rules.json incidents.krebsScaling.
 function krebsChance(base: number, seats: number, crew: RowerView[]): number {
   const seatPercent = ({ 1: 100, 2: 115, 4: 130, 8: 150 } as Record<number, number>)[seats] ?? 100;
-  const technik = crew.reduce((a, r) => a + r.stats.technik, 0);
-  const v = Math.round(((base * seatPercent) / 100) * ((14 * seats) / Math.max(technik, 1)));
+  // The crew's weakest Technik counts (a single sculler's own).
+  const technik = crew.length > 0 ? Math.min(...crew.map((r) => r.stats.technik)) : 0;
+  const v = Math.round(((base * seatPercent) / 100) * (14 / Math.max(technik, 1)));
   return Math.min(Math.max(v, 10), 225);
 }
 
@@ -517,13 +518,13 @@ function resolveCompetition(s: MockState, yours: Lineup) {
         const eventBonus =
           crew.some((r) => r.event?.type === "wetter") && comp.weather && comp.weather !== "normal" ? 4 : 0;
         let boatValue = boatPart(race, boat, comp);
-        if (renovation && boat?.city) boatValue -= race.boatScale;
+        if (renovation && boat?.city) boatValue -= Math.round(race.boatScale);
         const res: EntryResult = {
           playerId: p.id,
           rowerIds: e.rowerIds,
           boatId: boat?.id,
           trainerId: trainer?.id,
-          crew: crewScore(crew, comp.weights),
+          crew: crewScore(crew, comp),
           boatValue,
           trainer: trainerPart(race, trainer, comp, crew),
           eventBonus,
@@ -549,7 +550,8 @@ function resolveCompetition(s: MockState, yours: Lineup) {
         // Gastmannschaft: fixed-strength crew that takes places but never scores (rules.json guests).
         const wsum = Object.values(comp.weights).reduce((a, w) => a + w, 0);
         const total =
-          Math.round(race.seats * wsum * (19 + s.current * 0.3)) + (needsBoat(race) ? 5 * race.boatScale : 0);
+          Math.round(race.seats * wsum * (17 + s.current * 0.3)) +
+          (needsBoat(race) ? Math.round(5 * race.boatScale) : 0);
         entries.push({
           playerId: "",
           guest: "Gastmannschaft",
@@ -677,7 +679,7 @@ function botPick(s: MockState, playerId: string) {
   const p = player(s, playerId);
   const score = (c: DraftCard) =>
     c.rower
-      ? crewScore([c.rower], { kraft: 1, ausdauer: 1, geschwindigkeit: 1, technik: 1 }) / 8
+      ? rowerScore(c.rower, { kraft: 1, ausdauer: 1, geschwindigkeit: 1, technik: 1 }) / 8
       : c.boat
         ? c.boat.value
         : 6;
