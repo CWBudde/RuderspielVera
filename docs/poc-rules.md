@@ -243,10 +243,10 @@ random walk:
 
   | Boat | Kentern | Materialschaden | Krebs base | Krebs boat size |
   | ---- | ------: | --------------: | ---------: | --------------: |
-  | 1x   |     2 % |             3 % |      7.5 % |          × 1.00 |
-  | 2x   |     1 % |             3 % |      7.5 % |          × 1.15 |
-  | 4x   |   0.5 % |             3 % |      7.5 % |          × 1.30 |
-  | 8x   |   0.2 % |             3 % |      7.5 % |          × 1.50 |
+  | 1x   |     2 % |           0.7 % |      7.5 % |          × 1.00 |
+  | 2x   |     1 % |           0.7 % |      7.5 % |          × 1.15 |
+  | 4x   |   0.5 % |           0.7 % |      7.5 % |          × 1.30 |
+  | 8x   |   0.2 % |           0.7 % |      7.5 % |          × 1.50 |
 
   Krebs is scaled per crew (`rules.json` `krebsScaling`): base (or an Ereignis base) × boat-size
   factor × (14 × seats) / crew Technik sum, clamped to 1 %…22.5 %. A crew with more Technik than
@@ -421,7 +421,7 @@ everyone. Immediate effects apply at once; the others wait until the next matchi
 | Ruhige Woche                      | any   | Nothing                                                                  |
 | Maschsee-Monster                  | water | Next water regatta: Krebs probability 30 % (`value` 300 ‰)               |
 | Spiegelglatter See                | water | Next water regatta: Krebs probability 5 %                                |
-| Treibgut auf der Strecke          | water | Next water regatta: Materialschaden probability 10 %                     |
+| Treibgut auf der Strecke          | water | Next water regatta: Materialschaden probability 2.5 %                    |
 | Hitzewelle                        | water | Next water regatta: weather is Hitze                                     |
 | Sturmwarnung                      | water | Next water regatta: weather is Wind                                      |
 | Dauerregen                        | water | Next water regatta: weather is Regen                                     |

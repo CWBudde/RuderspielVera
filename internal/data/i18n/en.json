@@ -343,7 +343,7 @@
   "data.ereignis.spiegelglatter-see.name": "Glassy Lake",
   "data.ereignis.spiegelglatter-see.description": "Not a breeze, not a wave: at the next water regatta, the base chance to catch a crab is only 2.5%.",
   "data.ereignis.treibgut.name": "Debris on the Course",
-  "data.ereignis.treibgut.description": "Branches and a lost pedal boat drift in the water: at the next water regatta, the chance of equipment damage is 10%.",
+  "data.ereignis.treibgut.description": "Branches and a lost pedal boat drift in the water: at the next water regatta, the chance of equipment damage is 2.5%.",
   "data.ereignis.grippewelle.name": "Flu Season",
   "data.ereignis.grippewelle.description": "Right away: one random rower per team loses 5 Motivation.",
   "data.ereignis.vereinsfest.name": "Club Party",

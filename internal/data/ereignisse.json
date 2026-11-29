@@ -50,8 +50,8 @@
     "weight": 10,
     "scope": "water",
     "effect": "material_chance",
-    "value": 100,
-    "description": "Äste und ein verlorenes Tretboot treiben im Wasser: Bei der nächsten Wasserregatta liegt die Materialschaden-Wahrscheinlichkeit bei 10 %."
+    "value": 25,
+    "description": "Äste und ein verlorenes Tretboot treiben im Wasser: Bei der nächsten Wasserregatta liegt die Materialschaden-Wahrscheinlichkeit bei 2,5 %."
   },
   {
     "id": "grippewelle",
@@ -234,7 +234,7 @@
     "weight": 8,
     "scope": "water",
     "effect": "material_chance",
-    "value": 80,
+    "value": 20,
     "description": "Der Bootsanhänger bleibt auf der Autobahn liegen, die Boote kommen spät an und werden hastig aufgeriggt: Beim nächsten Wasserwettkampf ist Materialschaden wahrscheinlicher."
   },
   {

@@ -194,7 +194,7 @@ func report(out []gameStats, n int, mode string) {
 
 	reportWins(out, n)
 	reportPoints(out)
-	reportRaces(out)
+	reportRaces(out, n)
 	reportDraft(out)
 }
 
@@ -355,6 +355,17 @@ func (st *raceStats) addGuest(e engine.EntryResult, ca *compAgg) {
 	}
 }
 
+// reportIncidents prints the incident rates per water entry and per player season.
+func (st *raceStats) reportIncidents(seasons float64) {
+	fmt.Printf("Incidents per water entry: Kentern %s, Material %s, Krebs %s\n",
+		pct(st.kentern, st.water), pct(st.material, st.water), pct(st.krebs, st.water))
+
+	if seasons > 0 {
+		fmt.Printf("  per player and season: %.1f water entries, Kentern %.2f, Material %.2f, Krebs %.2f\n",
+			st.water/seasons, st.kentern/seasons, st.material/seasons, st.krebs/seasons)
+	}
+}
+
 func (st *raceStats) addIncident(inc engine.IncidentKind) {
 	st.water++
 
@@ -412,7 +423,7 @@ func compKind(d *data.Data, station int) string {
 	}
 }
 
-func reportRaces(out []gameStats) {
+func reportRaces(out []gameStats, players int) {
 	st := &raceStats{byCount: map[int]float64{}, comps: map[int]*compAgg{}}
 
 	d, err := data.Load()
@@ -451,8 +462,7 @@ func reportRaces(out []gameStats) {
 
 	fmt.Printf("  races between >=2 finishing players: %s; of those decided by the boat %s, by the trainer %s\n",
 		pct(st.contested, n), pct(st.byBoat, st.contested), pct(st.byTrainer, st.contested))
-	fmt.Printf("Incidents per water entry: Kentern %s, Material %s, Krebs %s\n",
-		pct(st.kentern, st.water), pct(st.material, st.water), pct(st.krebs, st.water))
+	st.reportIncidents(float64(len(out) * players))
 
 	tot := st.crew + st.boat + st.trainer + st.event
 	fmt.Printf("Score sources (all player entries): crew %s, boat %s, trainer %s, events %s; Krebs penalties %s\n\n",

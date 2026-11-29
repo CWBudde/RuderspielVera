@@ -22,7 +22,7 @@ import (
 // Bundeswettbewerb station; 12: Aufholjagd, last place gets a stat boost with every event card;
 // 13: Korbwurf, Basketball Motivation depends on hits and a result phase follows; 14: ergo
 // fours at the Osnabrücker Ergo-Cup; 15: mutual Seelenzwilling cards no longer mirror training
-// twice, a Sponsor extra pick is no longer lost when no draft opens).
+// twice, a Sponsor extra pick is no longer lost when no draft opens, Materialschaden 3 % → 0.7 %).
 const SnapshotVersion = 15
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),

@@ -20,7 +20,7 @@
   },
   "incidents": {
     "kenternBySeats": { "1": 20, "2": 10, "4": 5, "8": 2 },
-    "material": 30,
+    "material": 7,
     "krebs": 75,
     "krebsScaling": {
       "seatPercent": { "1": 100, "2": 115, "4": 130, "8": 150 },

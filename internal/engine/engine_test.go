@@ -530,8 +530,8 @@ func TestIncidentRules(t *testing.T) {
 		}
 	}
 
-	if inc.Material != 30 || inc.Krebs != 75 {
-		t.Errorf("material %d ‰, krebs %d ‰, want 30 / 75", inc.Material, inc.Krebs)
+	if inc.Material != 7 || inc.Krebs != 75 {
+		t.Errorf("material %d ‰, krebs %d ‰, want 7 / 75", inc.Material, inc.Krebs)
 	}
 
 	ks := inc.KrebsScaling
