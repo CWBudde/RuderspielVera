@@ -413,4 +413,19 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "common.close": "Close",
   "flip.revealAria": "Reveal {card}",
   "flip.tapToReveal": "Tap to reveal",
+  // River runner (waiting mini game)
+  "runner.toggle": "Mini game while you wait",
+  "runner.aria": "Mini game Skiff Sprint: a single scull rows down the river.",
+  "runner.help":
+    "Tap, Space or ↑: power stroke – hops over buoys, driftwood, swans and waves. Hold, tap the water below or ↓: lie flat – under bridges. Esc: pause.",
+  "runner.start": "Cast off!",
+  "runner.resume": "Resume",
+  "runner.restart": "Row again",
+  "runner.pause": "Pause",
+  "runner.paused": "Paused",
+  "runner.capsized": "Capsized!",
+  "runner.distance": "{m} m",
+  "runner.best": "Best {m} m",
+  "runner.result": "{m} m rowed",
+  "runner.newBest": "New best: {m} m!",
 };

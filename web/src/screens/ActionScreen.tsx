@@ -1,6 +1,7 @@
 import { Check, Loader2 } from "lucide-react";
 import { useGame } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
+import { InGameWaitingGame } from "@/components/WaitingGame";
 import type { Tab } from "@/screens/AppShell";
 import { AckPhase } from "@/screens/phases/AckPhase";
 import { EventReveal, EreignisReveal } from "@/screens/phases/RevealPhases";
@@ -56,6 +57,7 @@ function Waiting() {
           </li>
         ))}
       </ul>
+      <InGameWaitingGame className="mt-4" />
     </PhaseFrame>
   );
 }

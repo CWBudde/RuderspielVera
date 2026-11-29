@@ -415,4 +415,19 @@ export const uiDe = {
   "common.close": "Schließen",
   "flip.revealAria": "{card} aufdecken",
   "flip.tapToReveal": "Tippen zum Aufdecken",
+  // River runner (waiting mini game)
+  "runner.toggle": "Minispiel, solange du wartest",
+  "runner.aria": "Minispiel Skiff-Sprint: Ein Einer rudert den Fluss hinunter.",
+  "runner.help":
+    "Tippen, Leertaste oder ↑: Kraftschlag – hüpft über Bojen, Treibholz, Schwäne und Wellen. Gedrückt halten, unten aufs Wasser tippen oder ↓: flach ablegen – unter Brücken hindurch. Esc: Pause.",
+  "runner.start": "Ablegen!",
+  "runner.resume": "Weiter",
+  "runner.restart": "Nochmal",
+  "runner.pause": "Pause",
+  "runner.paused": "Pause",
+  "runner.capsized": "Kentern!",
+  "runner.distance": "{m} m",
+  "runner.best": "Rekord {m} m",
+  "runner.result": "{m} m gerudert",
+  "runner.newBest": "Neuer Rekord: {m} m!",
 } as const;

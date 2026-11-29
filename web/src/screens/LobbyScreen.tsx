@@ -7,6 +7,7 @@ import { FALLBACK_POLL_MS, LIVE_POLL_MS } from "@/api/useGameEvents";
 import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ResumeLink } from "@/components/ResumeLink";
+import { WaitingGame } from "@/components/WaitingGame";
 import { t } from "@/i18n";
 
 /**
@@ -158,6 +159,8 @@ export function LobbyScreen({
             )}
           </>
         )}
+
+        {lobby && <WaitingGame className="mt-5" />}
 
         {lobby && <ResumeLink session={session} className="mt-5" />}
 

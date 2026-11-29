@@ -3,6 +3,7 @@ import { Check, Hand, Loader2 } from "lucide-react";
 import type { DraftCard } from "@/api/types.gen";
 import { playerName, useGame } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
+import { InGameWaitingGame } from "@/components/WaitingGame";
 import { RowerCard } from "@/components/RowerCard";
 import { BoatCard, TrainerCard } from "@/components/GearCards";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,7 @@ export function DraftPhase() {
         )
       }
     >
+      <InGameWaitingGame className="mb-4" />
       {offer.length === 0 ? (
         <p className="rounded-xl border-2 border-ink bg-cream p-3 text-sm">{t("draft.empty")}</p>
       ) : (
