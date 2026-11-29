@@ -244,7 +244,8 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 		}
 	}
 
-	level := gc.StatLevel[string(oldest)] + gc.GrowthPerStation*float64(station) + comp.GuestOffset + mod
+	level := gc.StatLevel[string(oldest)] + gc.GrowthPerStation*float64(station) +
+		comp.GuestOffset + race.GuestOffset + mod
 
 	wsum := 0.0
 	for _, st := range data.StatNames {

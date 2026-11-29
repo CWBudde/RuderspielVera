@@ -246,6 +246,8 @@ type RaceSpec struct {
 	// FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
 	// or the loan boat (loanBoat races). 0 for ergo.
 	FixedBoatValue int `json:"fixedBoatValue,omitempty"`
+	// GuestOffset is the race's own guest level offset (competitions.json). Clients get GuestScore.
+	GuestOffset float64 `json:"-"`
 	// GuestScore is the guest crew's (Gastmannschaft) total in this race, 0 if there is none.
 	GuestScore int `json:"guestScore,omitempty"`
 }

@@ -94,6 +94,8 @@ resolves and opens the next phase.
   A `DraftCard` with `personal: true` is offered only to the player on turn (the eight Paintrain
   for human players in the last draft before the RVB-Endspurt); taking it uses up the pick and
   leaves the open offer for the others. That draft opens even when the pool is empty.
+- Ergo races (`class: "ergo"`) have 1 seat, or 4 in the ergo fours of the Osnabrücker Ergo-Cup: use
+  `seats`, not the class, for the crew size.
 - Entries: `boatId` is empty for ergo races and eights (`class: "8x"`: the player's best own
   eight rows, Kraftwerk or a bought Paintrain; the result's `boatId` names it), and may be empty
   in races with `loanBoat: true` (JTFO and Hildesheim: a loan boat is used; it is not an own boat,

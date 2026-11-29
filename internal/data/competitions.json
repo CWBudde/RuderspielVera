@@ -698,6 +698,60 @@
         "ages": ["a"],
         "genders": ["m"],
         "seats": 1
+      },
+      {
+        "id": "ergo4x-kinder-w",
+        "name": "Mädchen Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["kinder"],
+        "genders": ["w"],
+        "seats": 4,
+        "guestOffset": -12
+      },
+      {
+        "id": "ergo4x-kinder-m",
+        "name": "Jungen Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["kinder"],
+        "genders": ["m"],
+        "seats": 4,
+        "guestOffset": -12
+      },
+      {
+        "id": "ergo4x-b-w",
+        "name": "Juniorinnen B Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["b", "kinder"],
+        "genders": ["w"],
+        "seats": 4,
+        "guestOffset": -10.5
+      },
+      {
+        "id": "ergo4x-b-m",
+        "name": "Junioren B Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["b", "kinder"],
+        "genders": ["m"],
+        "seats": 4,
+        "guestOffset": -7
+      },
+      {
+        "id": "ergo4x-a-w",
+        "name": "Juniorinnen A Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["a", "b"],
+        "genders": ["w"],
+        "seats": 4,
+        "guestOffset": -11.5
+      },
+      {
+        "id": "ergo4x-a-m",
+        "name": "Junioren A Ergometer-Vierer",
+        "class": "ergo",
+        "ages": ["a", "b"],
+        "genders": ["m"],
+        "seats": 4,
+        "guestOffset": -11
       }
     ]
   },

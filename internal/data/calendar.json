@@ -99,7 +99,7 @@
     "type": "ergocup",
     "name": "Osnabrücker Ergo-Cup",
     "competition": "osnabrueck",
-    "info": "Ergo-Cup: Kraft zählt doppelt."
+    "info": "Ergo-Cup mit Einzel und Vierer: Kraft zählt doppelt."
   },
 
   { "id": "s5-event", "section": 5, "type": "event", "name": "Event", "info": "Eventkarten für einzelne Ruderer." },

@@ -35,7 +35,10 @@ func (cs *compState) race(id string) *RaceSpec {
 func (cs *compState) team() bool { return cs.def.Kind == string(StationJTFO) }
 
 func raceSpec(r data.Race) RaceSpec {
-	rs := RaceSpec{ID: r.ID, Name: r.Name, NameKey: r.TextKey, Class: BoatClass(r.Class), Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat}
+	rs := RaceSpec{
+		ID: r.ID, Name: r.Name, NameKey: r.TextKey, Class: BoatClass(r.Class),
+		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
+	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, AgeGroup(a))
 	}

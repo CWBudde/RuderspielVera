@@ -95,7 +95,8 @@ Yara (w).
 ### 2.4 Trainers (§14.4)
 
 PoC assumption: each weather or context effect applies **once per seat** (per rower
-in the boat; `trainerPerSeat`, an ergo start has one seat) when its weather and/or context matches.
+in the boat; `trainerPerSeat`, an ergo single has one seat, an ergo four has four) when its weather
+and/or context matches.
 Weather effects never apply at Ergo-Cups (no weather there). The values were doubled in the balancing
 pass (section 10) so that a trainer matters against crew scores.
 
@@ -110,7 +111,7 @@ groups for a smaller +2.
 | Herr Sack   | Sonnenanbeter        | Hitze +10, Regen −10 (Regelwerk example: "Sonne" = Hitze) | B + A +2              |
 | Hannah      | Eisbärin             | Kälte +10, Hitze −6                                       | B +3                  |
 | Caro        | Windflüsterin        | Wind +10, Kälte −6                                        | Kinder +3             |
-| Julian      | Ergo-Spezialist      | Ergo-Cups +8 per start, Hitze −6                          | A +3                  |
+| Julian      | Ergo-Spezialist      | Ergo-Cups +8, Hitze −6                                    | A +3                  |
 | Aron        | Sprintcoach          | Sprint regattas (RVH, RVB) +8, Wind −6                    | B +3                  |
 | Salim       | Langstreckenprofi    | Long distance (Hildesheim) +10, Regen −6                  | A +3                  |
 | Fridtjof    | Gewohnheitstier      | Normal weather +8, Kälte −8                               | A +3                  |
@@ -137,7 +138,7 @@ random walk:
   | +2       |   1 |   6 |   6 |   0 |   0 |
 
 - The mood is added to the trainer's per-seat effect, so it counts like an effect: once per seat
-  (a 4x with a +2 trainer gets +8, an ergo start +2), whether or not one of the trainer's weather or
+  (a 4x with a +2 trainer gets +8, an ergo single +2), whether or not one of the trainer's weather or
   context effects applies.
 - The cards show the mood and an arrow for the change since the previous section; the bots include
   it in their trainer choice.
@@ -206,8 +207,9 @@ random walk:
   starts **at most once** per competition and every boat is used **at most once** per competition.
   Races may be left empty.
 - PoC assumption: in crew boats (2x, 4x) of the A and B categories, rowers of the next younger age
-  group may row up (A races accept B, B races accept Kinder). Singles (1x) and ergos are strictly by
-  age. This keeps crew races fillable with 3 rowers per age group.
+  group may row up (A races accept B, B races accept Kinder). This includes the ergo fours (designer
+  decision). Singles (1x) and ergo singles are strictly by age. This keeps crew races fillable with
+  3 rowers per age group.
 - Ties are kept (§1). Ranking uses competition ranking (1, 1, 3): two golds → the next is third,
   no silver (PoC). A tie for second gives two silvers.
 - One medal per **race entry**, not per crew member. Gold = 2 points, silver = 1 point (§1).
@@ -258,19 +260,20 @@ random walk:
 
 ### 4.3 Weights and races
 
-| Competition                                     | Weights                              | Races                                                |
-| ----------------------------------------------- | ------------------------------------ | ---------------------------------------------------- |
-| Hildesheimer Regatta (Langstrecke)              | Ausdauer 2, Motivation 1             | 1x and 2x × A/B × Mädchen/Jungen (8), loan boats     |
-| Mindoor-Cup, DRC-Ergo-Cup, Osnabrücker Ergo-Cup | Kraft 2, Motivation 1                | Ergometer × Kinder/B/A × Mädchen/Jungen (6), no boat |
-| Regatta Bremen                                  | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)          |
-| Kasselregatta                                   | Geschw. 1, Kraft 1, Motivation 1     | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)          |
-| Verbandsregatta I                               | Technik 1.5, Geschw. 1, Motivation 1 | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)          |
-| Bundeswettbewerb (BW, Kinder only)              | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder × Mädchen/Jungen (6)               |
-| Regatta Schillerschule                          | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)          |
-| Verbandsregatta II                              | Technik 1.5, Geschw. 1, Motivation 1 | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)          |
-| JTFO                                            | Geschw. 1, Technik 1, Motivation 1   | team competition, see 4.4                            |
-| RVH-Herbstsprintregatta (Sprint)                | Geschw. 2, Kraft 1, Motivation 1     | 1x/2x/4x × Mädchen/Jungen, all ages (6)              |
-| RVB-Endspurtregatta (Sprint)                    | Geschw. 2, Technik 1, Motivation 1   | Mixed-Vierer, Mixed-Achter (own eight)               |
+| Competition                        | Weights                              | Races                                                                 |
+| ---------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
+| Hildesheimer Regatta (Langstrecke) | Ausdauer 2, Motivation 1             | 1x and 2x × A/B × Mädchen/Jungen (8), loan boats                      |
+| Mindoor-Cup, DRC-Ergo-Cup          | Kraft 2, Motivation 1                | Ergometer × Kinder/B/A × Mädchen/Jungen (6), no boat                  |
+| Osnabrücker Ergo-Cup               | Kraft 2, Motivation 1                | Ergometer single and four × Kinder/B/A × Mädchen/Jungen (12), no boat |
+| Regatta Bremen                     | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)                           |
+| Kasselregatta                      | Geschw. 1, Kraft 1, Motivation 1     | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)                           |
+| Verbandsregatta I                  | Technik 1.5, Geschw. 1, Motivation 1 | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)                           |
+| Bundeswettbewerb (BW, Kinder only) | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder × Mädchen/Jungen (6)                                |
+| Regatta Schillerschule             | Geschw. 1, Technik 1, Motivation 1   | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)                           |
+| Verbandsregatta II                 | Technik 1.5, Geschw. 1, Motivation 1 | 1x/2x/4x × Kinder/B/A × Mädchen/Jungen (18)                           |
+| JTFO                               | Geschw. 1, Technik 1, Motivation 1   | team competition, see 4.4                                             |
+| RVH-Herbstsprintregatta (Sprint)   | Geschw. 2, Kraft 1, Motivation 1     | 1x/2x/4x × Mädchen/Jungen, all ages (6)                               |
+| RVB-Endspurtregatta (Sprint)       | Geschw. 2, Technik 1, Motivation 1   | Mixed-Vierer, Mixed-Achter (own eight)                                |
 
 Motivation counts with weight 1 in **every** competition (designer rule; data validation enforces a
 Motivation weight > 0).
@@ -316,6 +319,15 @@ index + guestOffset of the competition` (Kinder 14, B 18, A 22, growth 0.2 per s
   Verbandsregatta I +2.5, Schillerschule +1, Verbandsregatta II 0, JTFO −1.25, RVH −3.5,
   RVB −3.5. They are tuned so that the guest crew wins about 28 % of the contested races of every
   competition in 3-player all-bot games (section 10.3).
+- A race can have its own `guestOffset`, added to the competition's. Only the ergo fours at the
+  Osnabrücker Ergo-Cup use it, because a four needs more than each team's best rowers: Kinder −12,
+  Juniorinnen B −10.5, Junioren B −7, Juniorinnen A −11.5, Junioren A −11. With the cup's +7 alone the
+  guests won 88–100 % of the contested fours. With the offsets they win 28–29 % with 2, 3 or 4
+  players (all-bot games, 200 per player count, seeds 5001–5200). Few teams can fill the Kinder
+  fours: 14 of 400 were contested with 3 players and none with 4.
+  In 3-player games (two independent ranges of 500), the fours raise the mean final points from
+  63.8 / 63.9 to 65.7 / 65.5. Over the whole Osnabrücker Ergo-Cup, guest wins rise from 26 / 28 % to
+  35 / 36 %: in the singles they rise too, as each rower starts only once.
 - Guest scores are deterministic, so players (and bots) can compute them in advance.
 
 ## 5. Events (§12)

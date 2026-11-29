@@ -128,7 +128,7 @@ const INFO: Record<string, string> = {
   event: "Persönliche Eventkarten werden gezogen",
   ereignis: "Ein Ereignis betrifft alle Teams",
   regatta: "Regatta auf dem Wasser",
-  ergocup: "Einzelrennen auf dem Ergometer",
+  ergocup: "Rennen auf dem Ergometer",
   jtfo: "Teamwettbewerb Jugend trainiert für Olympia",
   WR5: "Winterruder-Fünfkampf: 5 Ruderer +10 Motivation",
   Basketballturnier: "Korbwurf mit 5 Ruderern: je nach Treffern +2 bis +10 Motivation",
@@ -556,6 +556,19 @@ export function competitionFor(name: string, kind: StationType, rotation: number
     const races: RaceSpec[] = [];
     for (const age of ["kinder", "b", "a"] as AgeGroup[]) {
       for (const g of ["w", "m"] as Gender[]) races.push(race(`ergo-${age}-${g}`, "ergo", [age], [g]));
+    }
+    if (name === "Osnabrücker Ergo-Cup") {
+      // Ergo fours: like the 4x on the water, the next younger age group may row up.
+      for (const ages of [["kinder"], ["b", "kinder"], ["a", "b"]] as AgeGroup[][]) {
+        for (const g of ["w", "m"] as Gender[]) {
+          const label = `${groupName(ages[0], g)} Ergometer-Vierer`;
+          races.push({
+            ...race(`ergo4x-${ages[0]}-${g}`, "ergo", ages, [g], false, label),
+            seats: 4,
+            trainerScale: 4,
+          });
+        }
+      }
     }
     return {
       ...base,

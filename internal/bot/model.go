@@ -64,7 +64,7 @@ func (c *compModel) team() bool { return c.def.Kind == string(engine.StationJTFO
 func raceSpec(r data.Race) engine.RaceSpec {
 	rs := engine.RaceSpec{
 		ID: r.ID, Name: r.Name, Class: engine.BoatClass(r.Class),
-		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat,
+		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
 	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, engine.AgeGroup(a))

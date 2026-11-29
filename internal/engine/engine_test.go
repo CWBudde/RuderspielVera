@@ -604,16 +604,69 @@ func testPlayer(g *Game) *player {
 	return pl
 }
 
+// TestErgoFourScore checks that an ergo four scores like four ergo singles of the same crew: no
+// boat, and the trainer counts per seat. The guest crew also has four rowers and no boat.
+func TestErgoFourScore(t *testing.T) {
+	t.Parallel()
+
+	g := newGame(t, 3)
+	pl := testPlayer(g)
+	cs := compFor(g, "osnabrueck", "")
+	single, four := cs.race("ergo-a-w"), cs.race("ergo4x-a-w")
+
+	var tr *trainer
+
+	for i := range g.d.Trainers {
+		if g.d.Trainers[i].ID == "julian" {
+			tr = &trainer{def: &g.d.Trainers[i]}
+		}
+	}
+
+	if single == nil || four == nil || tr == nil {
+		t.Fatal("race or trainer missing")
+	}
+
+	crew := []*rower{pl.rower("aw1"), pl.rower("aw2"), pl.rower("bw1"), pl.rower("kw1")}
+	got := g.scoreEntry(cs, *four, raceEntry{pl: pl, rowers: crew, trainer: tr})
+	sum := 0
+
+	for _, r := range crew {
+		sum += g.scoreEntry(cs, *single, raceEntry{pl: pl, rowers: []*rower{r}, trainer: tr}).Total
+	}
+
+	// Crew: 4 × (2 × 10 + 10); Julian: 4 × 8 plus 2 A rowers × 3.
+	if got.Total != sum || got.Crew != 120 || got.Trainer != 38 || got.BoatValue != 0 {
+		t.Errorf("four = %+v, four singles = %d", got, sum)
+	}
+
+	if four.GuestOffset >= 0 {
+		t.Errorf("guest offset of the four = %v, want < 0", four.GuestOffset)
+	}
+
+	four.GuestOffset = 0 // compare at the same level as the single
+
+	guest1, ok1 := guestScore(g.d, cs.def, 10, *single, 0)
+	guest4, ok4 := guestScore(g.d, cs.def, 10, *four, 0)
+
+	if diff := guest4 - 4*guest1; !ok1 || !ok4 || diff < -2 || diff > 2 { // each total is rounded once
+		t.Errorf("guest four %.0f, guest single %.0f", guest4, guest1)
+	}
+}
+
 func TestValidateEntries(t *testing.T) {
 	t.Parallel()
 
 	g := newGame(t, 3)
 	pl := testPlayer(g)
+	pl.rowers = append(pl.rowers,
+		&rower{id: "bw2", name: "bw2", age: AgeB, gender: GenderF, stats: Stats{}, base: Stats{}})
+
 	tr := pl.trainers[0].def.ID
 	b1, b2, b4 := pl.boats[0].id, pl.boats[1].id, pl.boats[2].id
 	hild := compFor(g, "hildesheim", WeatherNormal)
 	rvb := compFor(g, "rvb", WeatherNormal)
 	ergo := compFor(g, "mindoor", "")
+	osna := compFor(g, "osnabrueck", "")
 	jtfo := compFor(g, "jtfo", WeatherNormal)
 	schiller := compFor(g, "schillerschule", WeatherNormal)
 
@@ -665,6 +718,24 @@ func TestValidateEntries(t *testing.T) {
 		{"ergo with boat", ergo, tr, []Entry{
 			{RaceID: "ergo-kinder-w", RowerIDs: []string{"kw1"}, BoatID: b1},
 		}, "err.noOwnBoat"},
+		{"ergo four, B rows up", osna, tr, []Entry{
+			{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1", "aw2", "bw1", "bw2"}},
+		}, ""},
+		{"ergo single, B may not row up", osna, tr, []Entry{{RaceID: "ergo-a-w", RowerIDs: []string{"bw1"}}}, "err.rowerAge"},
+		{"ergo four, no Kinder in A", osna, tr, []Entry{
+			{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1", "aw2", "bw1", "kw1"}},
+		}, "err.rowerAge"},
+		{"ergo four wrong seats", osna, tr, []Entry{{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1"}}}, "err.raceSeats"},
+		{"ergo four with boat", osna, tr, []Entry{
+			{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1", "aw2", "bw1", "bw2"}, BoatID: b4},
+		}, "err.noOwnBoat"},
+		{"ergo single and four", osna, tr, []Entry{
+			{RaceID: "ergo-a-w", RowerIDs: []string{"aw1"}},
+			{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1", "aw2", "bw1", "bw2"}},
+		}, "err.rowerTwice"},
+		{"no ergo fours at the Mindoor-Cup", ergo, tr, []Entry{
+			{RaceID: "ergo4x-a-w", RowerIDs: []string{"aw1", "aw2", "bw1", "bw2"}},
+		}, "err.unknownRace"},
 		{"mixed ok", rvb, tr, []Entry{
 			{RaceID: "mixed-4x", RowerIDs: []string{"aw1", "am1", "bw1", "kw1"}, BoatID: b4},
 		}, ""},
@@ -706,9 +777,6 @@ func TestValidateEntries(t *testing.T) {
 		})
 	}
 	// Mixed with two genders but a single age group.
-	pl.rowers = append(pl.rowers,
-		&rower{id: "bw2", name: "bw2", age: AgeB, gender: GenderF, stats: Stats{}, base: Stats{}})
-
 	err := g.validateEntries(pl, rvb, tr, []Entry{
 		{RaceID: "mixed-4x", RowerIDs: []string{"bw1", "bw2", "bm1", "bm2"}, BoatID: b4},
 	})

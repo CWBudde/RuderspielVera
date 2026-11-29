@@ -21,9 +21,10 @@ var (
 )
 
 const (
-	classErgo   = "ergo"    // boat class of ergometer races
-	kindErgoCup = "ergocup" // competition kind / station type of ergometer cups
-	kindJTFO    = "jtfo"    // competition kind / station type of Jugend trainiert für Olympia
+	classErgo     = "ergo"    // boat class of ergometer races
+	ergoFourSeats = 4         // crew size of an Ergometer-Vierer
+	kindErgoCup   = "ergocup" // competition kind / station type of ergometer cups
+	kindJTFO      = "jtfo"    // competition kind / station type of Jugend trainiert für Olympia
 )
 
 // rankRanges are the rank (stat sum) ranges per age group, Regelwerk §5.3 / docs/ruderspiel-basiswerte.md.
@@ -734,7 +735,8 @@ func checkRaceSpec(c *Competition, race Race) error {
 		return problemf("bad class %q", race.Class)
 	}
 
-	if race.Seats != seats {
+	// Ergo races are singles or, at the Osnabrücker Ergo-Cup, fours.
+	if race.Seats != seats && (race.Class != classErgo || race.Seats != ergoFourSeats) {
 		return problemf("seats %d != %d for class %s", race.Seats, seats, race.Class)
 	}
 

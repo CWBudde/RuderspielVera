@@ -56,7 +56,7 @@
     "name": "Julian",
     "gender": "m",
     "ability": "Ergo-Spezialist",
-    "description": "Bei Ergo-Cups +8 pro Start. Bei Hitze −6 pro Ruderplatz. Pro A-Junior/in im Boot +3.",
+    "description": "Bei Ergo-Cups +8 pro Ruderplatz. Bei Hitze −6 pro Ruderplatz. Pro A-Junior/in im Boot +3.",
     "effects": [
       { "context": "ergo", "value": 8 },
       { "weather": "hitze", "value": -6 },

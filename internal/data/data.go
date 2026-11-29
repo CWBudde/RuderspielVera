@@ -204,6 +204,9 @@ type Race struct {
 	Mixed    bool     `json:"mixed,omitempty"`
 	Seats    int      `json:"seats"`
 	LoanBoat bool     `json:"loanBoat,omitempty"` // a loan boat is provided when no own boat is given
+	// GuestOffset is added to the competition's GuestOffset in this race (ergo fours: the crew
+	// needs more than each team's best rowers).
+	GuestOffset float64 `json:"guestOffset,omitempty"`
 	// TextKey is the catalog key of the race name (see TextEntries). Race IDs repeat across JTFO
 	// variants with different names, so the key includes the competition and variant.
 	TextKey string `json:"-"`

@@ -1,6 +1,7 @@
 package data
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -107,6 +108,35 @@ func TestCompetitionStations(t *testing.T) {
 	err := d.checkRace(&c, r)
 	if err == nil || !strings.Contains(err.Error(), "not fillable") {
 		t.Errorf("expected not fillable, got %v", err)
+	}
+}
+
+// TestErgoRaces checks that only the last Ergo-Cup has fours (next to its singles) and that ergo
+// races have no other crew size.
+func TestErgoRaces(t *testing.T) {
+	t.Parallel()
+
+	d := MustLoad()
+	want := map[string]map[int]int{"mindoor": {1: 6}, "drc": {1: 6}, "osnabrueck": {1: 6, 4: 6}}
+
+	for id, seats := range want {
+		got := map[int]int{}
+		for _, r := range d.Competitions[id].Races {
+			got[r.Seats]++
+		}
+
+		if !maps.Equal(got, seats) {
+			t.Errorf("%s: races by seats %v, want %v", id, got, seats)
+		}
+	}
+
+	c := d.Competitions["osnabrueck"]
+	race := c.Races[0]
+	race.Seats = 2
+
+	err := checkRaceSpec(c, race)
+	if err == nil {
+		t.Error("ergo race with 2 seats accepted")
 	}
 }
 
