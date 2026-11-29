@@ -2,6 +2,7 @@ package bot
 
 import (
 	"maps"
+	"math"
 	"slices"
 
 	"ruderspiel/internal/engine"
@@ -221,6 +222,11 @@ func (b *brain) selection(count int) []string {
 	for _, r := range b.me.Rowers {
 		if len(sel.Ages) > 0 && !slices.Contains(sel.Ages, string(r.Age)) {
 			continue
+		}
+
+		if sel.Hoops != nil {
+			exp := sel.Hoops.ExpectedMotivation(r.Stats[engine.StatTechnik])
+			delta = engine.Stats{engine.StatMotivation: int(math.Round(exp))}
 		}
 
 		cs = append(cs, cand{r.ID, b.gain(o, r.ID, delta)})

@@ -79,7 +79,12 @@ func (g *Game) validate(pl *player, p *phase, d Decision) error {
 	case PhaseTraining:
 		return g.validateTraining(pl, p, d.Training)
 	case PhaseSelection:
-		return validateSelection(pl, p, d.RowerIDs)
+		err := validateSelection(pl, p, d.RowerIDs)
+		if err != nil {
+			return err
+		}
+
+		return validateThrows(p.selection.Hoops, d.RowerIDs, d.Throws)
 	case PhaseEventSwap:
 		return validateSwap(d.Swap)
 	case PhaseRegatta:
@@ -104,7 +109,11 @@ func (g *Game) resolve(p *phase) {
 		}
 	case PhaseSelection:
 		for _, id := range p.required {
-			g.applySelection(g.playerByID(id), p, p.decisions[id].RowerIDs)
+			if h := p.selection.Hoops; h != nil {
+				p.hoopsResults[id] = g.applyHoops(g.playerByID(id), h, p.decisions[id])
+			} else {
+				g.applySelection(g.playerByID(id), p, p.decisions[id].RowerIDs)
+			}
 		}
 	case PhaseEventSwap:
 		for _, id := range p.required {
@@ -124,6 +133,8 @@ func cloneDecision(d Decision) Decision {
 	cp.Training = slices.Clone(d.Training)
 
 	cp.RowerIDs = slices.Clone(d.RowerIDs)
+	cp.Throws = slices.Clone(d.Throws)
+
 	if d.Swap != nil {
 		s := *d.Swap
 		cp.Swap = &s

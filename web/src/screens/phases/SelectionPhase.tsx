@@ -1,27 +1,47 @@
 import { useMemo, useState } from "react";
-import { Check, Send, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Send, Sparkles } from "lucide-react";
 import type { RowerView } from "@/api/types.gen";
 import { useGame } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { RowerRow } from "@/components/RowerCard";
 import { Button } from "@/components/ui/button";
+import { loadHoops, saveHoops } from "@/lib/hoopsProgress";
 import { cn } from "@/lib/utils";
+import { HoopsGame } from "@/screens/phases/HoopsGame";
 import { sortRowers } from "@/screens/TeamScreen";
 import { t, tm } from "@/i18n";
 import { selectionEffect } from "@/i18n/data";
 
 export function SelectionPhase() {
   const { view, you, submit, submitting } = useGame();
+  const hoops = view.phase.hoops;
+  const hoopsId = `${view.gameId}/${view.you}/${view.phase.id}`;
+  const [saved] = useState(() => (hoops ? loadHoops(hoopsId) : null));
   const ages = view.phase.selectionAges ?? [];
   const allowed = (r: RowerView) => ages.length === 0 || ages.includes(r.age);
   const eligible = you.rowers.filter(allowed).length;
   const count = Math.min(view.phase.count ?? 5, eligible);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(saved?.picked ?? []);
+  const [shots, setShots] = useState<boolean[]>(saved?.shots ?? []);
+  const [playing, setPlaying] = useState(saved !== null);
   const rowers = useMemo(() => sortRowers(you.rowers), [you.rowers]);
   const full = picked.length >= count;
 
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < count ? [...p, id] : p));
+
+  if (hoops && playing) {
+    return (
+      <HoopsGame
+        rowers={picked.flatMap((id) => you.rowers.find((r) => r.id === id) ?? [])}
+        hoops={hoops}
+        shots={shots}
+        onRelease={(next) => saveHoops(hoopsId, { picked, shots: next })}
+        onLanded={setShots}
+        onBack={() => setPlaying(false)}
+      />
+    );
+  }
 
   return (
     <PhaseFrame
@@ -42,10 +62,18 @@ export function SelectionPhase() {
           </p>
           <Button
             size="lg"
-            onClick={() => submit({ rowerIds: picked })}
+            onClick={() => (hoops ? setPlaying(true) : submit({ rowerIds: picked }))}
             disabled={picked.length !== count || submitting}
           >
-            <Send /> {t("common.confirm")}
+            {hoops ? (
+              <>
+                {t("hoops.start")} <ArrowRight />
+              </>
+            ) : (
+              <>
+                <Send /> {t("common.confirm")}
+              </>
+            )}
           </Button>
         </div>
       }

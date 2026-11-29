@@ -105,11 +105,16 @@ resolves and opens the next phase.
   can take gold or silver away) but never scores points; it has no incident. At JTFO the guest
   appears only in the `team` row.
 - **Phase hints** (no client-side guessing): `phase.stage` refines ack phases (`setup`, `event`,
-  `ereignis`, `result`; on `result` the view's `lastResult` is this station's result).
+  `ereignis`, `hoops`, `result`; on `result` the view's `lastResult` is this station's result).
   `phase.newEvents` lists the viewer's event cards dealt at this event station, `phase.ereignis`
   (`{name, description}`) the drawn Ereignis. On a selection, `phase.selectionAges` (if set) lists
   the only age groups that may be picked, and `phase.count` is already capped by the viewer's
-  eligible rowers. `phase.draftTurn` is the index into `draftOrder` of the
+  eligible rowers. `phase.hoops` (`{throws, rewards}`, Basketballturnier only) means the picked
+  rowers play the Korbwurf: the decision may carry `throws` (`[{rowerId, thrown, hits}]`, at most
+  one per picked rower, `0 ≤ hits ≤ thrown ≤ phase.hoops.throws`). The engine simulates all missing
+  throws, so `rowerIds` alone is a legal decision; `rewards[hits]` is the Motivation gained. An ack
+  phase with stage `hoops` follows, whose prompt lists the viewer's results. `throws` at any other
+  selection is rejected. `phase.draftTurn` is the index into `draftOrder` of the
   open pick (omitted = 0; `draftOrder` can name a player twice after a Sponsor Ereignis).
 - **Scoring hints** for lineup estimates: `competition.context` is matched against
   `TrainerEffect.context`, `competition.cityBoatMod` is added to städtische Boote. Per race:

@@ -131,7 +131,7 @@ const INFO: Record<string, string> = {
   ergocup: "Einzelrennen auf dem Ergometer",
   jtfo: "Teamwettbewerb Jugend trainiert für Olympia",
   WR5: "Winterruder-Fünfkampf: 5 Ruderer +10 Motivation",
-  Basketballturnier: "5 Ruderer +10 Motivation",
+  Basketballturnier: "Korbwurf mit 5 Ruderern: je nach Treffern +2 bis +10 Motivation",
   Wanderfahrt: "5 Junioren (keine Kinder) +4 Ausdauer und +3 Motivation",
 };
 

@@ -109,7 +109,7 @@
     "type": "selection",
     "name": "Basketballturnier",
     "selection": "basketball",
-    "info": "Fünf Ruderer wählen: je +10 Motivation."
+    "info": "Fünf Ruderer wählen und Körbe werfen: je nach Treffern +2 bis +10 Motivation."
   },
   {
     "id": "s5-training",

@@ -16,6 +16,7 @@ const (
 	stageEventReveal
 	stageEreignisReveal
 	stageResult
+	stageHoops
 )
 
 // phase is one decision round. It is resolved when every required player has decided.
@@ -33,11 +34,13 @@ type phase struct {
 	count       int             // selection
 	selection   *data.Selection // selection effect
 	selectionID string
-	comp        *compState // regatta
-	swap        map[string]string
-	prompts     map[string]Msg      // per-player prompt override
-	newEvents   map[string][]string // event reveal: rower IDs that got a card, per player
-	ereignis    *EreignisView
+	// hoopsResults is the result prompt per player, filled when a hoops selection resolves.
+	hoopsResults map[string]Msg
+	comp         *compState // regatta
+	swap         map[string]string
+	prompts      map[string]Msg      // per-player prompt override
+	newEvents    map[string][]string // event reveal: rower IDs that got a card, per player
+	ereignis     *EreignisView
 }
 
 func (p *phase) isRequired(playerID string) bool {
@@ -99,8 +102,14 @@ func (g *Game) enterStation(i int) {
 		p.points, p.maxRowers = c.Points, c.MaxRowers
 	case StationSelection:
 		sel := g.d.Rules.Selections[st.Selection]
-		p := g.newPhase(PhaseSelection, stageNone, all, dataMsg("station", st.ID, "name"),
-			msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", st.Selection, "label")))
+		prompt := msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", st.Selection, "label"))
+
+		if h := sel.Hoops; h != nil {
+			prompt = msg("prompt.hoops", "count", sel.Count, "throws", h.Throws())
+		}
+
+		p := g.newPhase(PhaseSelection, stageNone, all, dataMsg("station", st.ID, "name"), prompt)
+		p.hoopsResults = map[string]Msg{}
 		p.count, p.selection, p.selectionID = sel.Count, &sel, st.Selection
 	case StationEvent:
 		prompts, dealt := g.runEventStation()
@@ -144,6 +153,11 @@ func (g *Game) afterPhase(p *phase) {
 			if g.openDraft() {
 				return
 			}
+		}
+	case PhaseSelection:
+		if p.selection.Hoops != nil {
+			g.openHoopsResult(p)
+			return
 		}
 	case PhaseEventSwap:
 		if g.openSwapPhase() {

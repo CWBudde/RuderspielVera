@@ -141,6 +141,7 @@ export const uiDe = {
   "dev.target.training": "Training",
   "dev.target.camp": "Trainingslager",
   "dev.target.selection": "Auswahl (WR5 / Basketball / Wanderfahrt)",
+  "dev.target.hoops": "Korbwurf (Basketball)",
   "dev.target.event": "Event-Aufdeckung",
   "dev.target.eventswap": "Tausch-Event",
   "dev.target.ereignis": "Ereignis",
@@ -292,6 +293,22 @@ export const uiDe = {
   "selection.effect": "Wirkung: {effect}",
   "selection.notAllowed": "Darf hier nicht teilnehmen",
   "selection.ofPicked": "von {count} gewählt",
+  // Korbwurf (Basketballturnier)
+  "hoops.start": "Zum Korbwurf",
+  "hoops.back": "Zurück zur Auswahl",
+  "hoops.howTo":
+    "Ziehe den Ball zurück und lass los. Je niedriger die Technik, desto stärker schwankt die Wurfbahn – warte auf den richtigen Moment. Kraft bestimmt, wie fest man werfen kann.",
+  "hoops.courtAria":
+    "Korbwurf. Pfeil hoch und runter ändern den Winkel, links und rechts die Kraft. Leertaste oder Enter wirft, Escape bricht ab.",
+  "hoops.force": "Wurfkraft",
+  "hoops.throwOf": "Wurf {n} von {total}",
+  "hoops.lastThrow": "Wurf {n}: {result}",
+  "hoops.hit": "Treffer!",
+  "hoops.miss": "Daneben!",
+  "hoops.hits": "Treffer: {hits}",
+  "hoops.rewards": "Motivation ab 0 Treffern: {rewards}",
+  "hoops.simulate": "Restliche Würfe simulieren",
+  "hoops.done": "Alle Würfe sind gemacht. Bestätige das Ergebnis.",
   // Swap phase
   "swap.skip": "Nicht tauschen",
   "swap.chooseStats": "Werte wählen",

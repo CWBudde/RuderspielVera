@@ -229,9 +229,56 @@ type Competition struct {
 
 type Selection struct {
 	Count  int            `json:"count"`
-	Effect map[string]int `json:"effect"`
+	Effect map[string]int `json:"effect,omitempty"` // fixed effect per picked rower; or Hoops
+	Hoops  *Hoops         `json:"hoops,omitempty"`  // Korbwurf mini game instead of a fixed effect
 	Label  string         `json:"label"`
 	Ages   []string       `json:"ages,omitempty"` // allowed age groups; empty = everyone
+}
+
+// Hoops is the Korbwurf mini game: every picked rower throws Throws() times and gets Motivation
+// depending on the hits.
+type Hoops struct {
+	Motivation []int `json:"motivation"` // Motivation by number of hits (index 0 = no hit)
+	// HitPercent is the hit chance of a simulated throw: base + perTechnik × Technik, clamped.
+	HitPercent struct {
+		Base       int `json:"base"`
+		PerTechnik int `json:"perTechnik"`
+		Min        int `json:"min"`
+		Max        int `json:"max"`
+	} `json:"hitPercent"`
+}
+
+// Throws is the number of throws per rower.
+func (h *Hoops) Throws() int { return len(h.Motivation) - 1 }
+
+// HitChance is the hit chance of one simulated throw in percent.
+func (h *Hoops) HitChance(technik int) int {
+	hp := h.HitPercent
+
+	return max(hp.Min, min(hp.Max, hp.Base+hp.PerTechnik*technik))
+}
+
+// ExpectedMotivation is the mean Motivation of a rower whose throws are all simulated.
+func (h *Hoops) ExpectedMotivation(technik int) float64 {
+	p := float64(h.HitChance(technik)) / 100
+	n := h.Throws()
+	dist := make([]float64, n+1) // dist[k] = probability of k hits so far
+	dist[0] = 1
+
+	for range n {
+		for k := n; k > 0; k-- {
+			dist[k] = dist[k]*(1-p) + dist[k-1]*p
+		}
+
+		dist[0] *= 1 - p
+	}
+
+	sum := 0.0
+	for k, q := range dist {
+		sum += q * float64(h.Motivation[k])
+	}
+
+	return sum
 }
 
 type Rules struct {

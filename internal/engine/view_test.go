@@ -83,7 +83,7 @@ func TestPhaseViewHints(t *testing.T) {
 		}
 	}
 
-	for _, s := range []PhaseStage{StageSetup, StageEvent, StageEreignis, StageResult} {
+	for _, s := range []PhaseStage{StageSetup, StageEvent, StageEreignis, StageHoops, StageResult} {
 		if !seen[s] {
 			t.Errorf("stage %q never seen", s)
 		}

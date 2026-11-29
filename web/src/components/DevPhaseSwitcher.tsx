@@ -11,6 +11,7 @@ const TARGETS: { id: JumpTarget; label: UiKey }[] = [
   { id: "training", label: "dev.target.training" },
   { id: "camp", label: "dev.target.camp" },
   { id: "selection", label: "dev.target.selection" },
+  { id: "hoops", label: "dev.target.hoops" },
   { id: "event", label: "dev.target.event" },
   { id: "eventswap", label: "dev.target.eventswap" },
   { id: "ereignis", label: "dev.target.ereignis" },

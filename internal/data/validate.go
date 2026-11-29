@@ -491,8 +491,12 @@ func (d *Data) checkStationRefs(p *problems, s Station) {
 		}
 	case s.Type == "selection":
 		sel, ok := d.Rules.Selections[s.Selection]
-		if !ok || sel.Count <= 0 || len(sel.Effect) == 0 {
-			p.addf("station %s: bad selection %q", s.ID, s.Selection)
+		if !ok || sel.Count <= 0 || (len(sel.Effect) == 0) == (sel.Hoops == nil) {
+			p.addf("station %s: bad selection %q (needs a count and either effect or hoops)", s.ID, s.Selection)
+		}
+
+		if sel.Hoops != nil {
+			validateHoops(p, s.Selection, sel.Hoops)
 		}
 
 		for _, a := range sel.Ages {
@@ -500,6 +504,17 @@ func (d *Data) checkStationRefs(p *problems, s Station) {
 				p.addf("station %s: selection %q has bad age %q", s.ID, s.Selection, a)
 			}
 		}
+	}
+}
+
+// validateHoops checks the rewards and the simulated hit chance of a Korbwurf selection.
+func validateHoops(p *problems, id string, h *Hoops) {
+	if len(h.Motivation) < 2 || h.Motivation[0] <= 0 || !slices.IsSorted(h.Motivation) {
+		p.addf("selection %s: hoops needs at least one throw and positive, non-decreasing motivation", id)
+	}
+
+	if hp := h.HitPercent; hp.PerTechnik < 0 || hp.Min < 0 || hp.Min > hp.Max || hp.Max > 100 {
+		p.addf("selection %s: hoops hitPercent needs perTechnik >= 0 and 0 <= min <= max <= 100", id)
 	}
 }
 

@@ -34,7 +34,7 @@
   "data.station.s5-event.name": "Event",
   "data.station.s5-event.info": "Event cards for individual rowers.",
   "data.station.s5-basketball.name": "Basketball Tournament",
-  "data.station.s5-basketball.info": "Pick five rowers: +10 Motivation each.",
+  "data.station.s5-basketball.info": "Pick five rowers and shoot hoops: +2 to +10 Motivation each, depending on hits.",
   "data.station.s5-training.name": "Training",
   "data.station.s5-training.info": "Spread training points across your own rowers.",
   "data.station.s5-ereignis.name": "Happening",
@@ -463,7 +463,7 @@
   "data.boat.blitz.name": "Lightning",
   "data.boat.kraftwerk.name": "Kraftwerk",
   "data.boat.paintrain.name": "Paintrain",
-  "data.selection.basketball.label": "+10 Motivation",
+  "data.selection.basketball.label": "+2 to +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Endurance, +3 Motivation",
   "data.selection.wr5.label": "+10 Motivation",
   "data.guest.name": "Guest crew"

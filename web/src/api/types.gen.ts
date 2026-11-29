@@ -262,6 +262,7 @@ export interface PhaseView {
   selectionEffect?: string; // German fallback, e.g. "+10 Motivation"
   selectionId?: string; // rules.json selection key; text "data.selection.<id>.label"
   selectionAges?: AgeGroup[]; // selection: only these ages may be picked (empty = all)
+  hoops?: HoopsView; // selection: Korbwurf mini game
   competition?: CompetitionView;
   draftOffer?: DraftCard[];
   draftOrder?: string[]; // player IDs
@@ -269,7 +270,8 @@ export interface PhaseView {
   waiting: boolean; // viewer already decided, waiting for others
   /**
    * Stage refines ack phases: "setup", "event" (event cards dealt), "ereignis" (global event
-   * revealed) or "result" (lastResult of this station is shown). Empty for other phases.
+   * revealed), "hoops" (Korbwurf results, in the prompt) or "result" (lastResult of this station
+   * is shown). Empty for other phases.
    */
   stage?: PhaseStage;
   /**
@@ -291,7 +293,15 @@ export const StageNone: PhaseStage = "";
 export const StageSetup: PhaseStage = "setup";
 export const StageEvent: PhaseStage = "event";
 export const StageEreignis: PhaseStage = "ereignis";
+export const StageHoops: PhaseStage = "hoops";
 export const StageResult: PhaseStage = "result";
+/**
+ * HoopsView describes the Korbwurf mini game of a selection phase.
+ */
+export interface HoopsView {
+  throws: number /* int */; // throws per rower
+  rewards: number /* int */[]; // Motivation by number of hits; len = throws + 1
+}
 export interface EreignisView {
   id: string; // ereignisse.json id; text "data.ereignis.<id>.name|description"
   name: string; // German fallback
@@ -378,6 +388,15 @@ export interface Entry {
   boatId?: string; // empty for ergo and 8x (the best own eight rows)
 }
 /**
+ * HoopThrows are the throws a player made for one picked rower (Korbwurf). The engine simulates
+ * the rower's remaining throws from their Technik.
+ */
+export interface HoopThrows {
+  rowerId: string;
+  thrown: number /* int */;
+  hits: number /* int */;
+}
+/**
  * Decision is a tagged union by Kind (must match Phase.Kind). Only the matching fields are read.
  */
 export interface Decision {
@@ -385,6 +404,7 @@ export interface Decision {
   kind: PhaseKind;
   training?: TrainingAlloc[];
   rowerIds?: string[]; // selection
+  throws?: HoopThrows[]; // hoops selection; missing throws are simulated
   swap?: Stat[]; // eventswap; nil = skip
   trainerId?: string; // regatta (ignored for ergocup if none)
   entries?: Entry[]; // regatta; omitted race = no entry

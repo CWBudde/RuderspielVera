@@ -3,7 +3,14 @@
   "camp": { "points": 30, "maxRowers": 5 },
   "selections": {
     "wr5": { "count": 5, "effect": { "motivation": 10 }, "label": "+10 Motivation" },
-    "basketball": { "count": 5, "effect": { "motivation": 10 }, "label": "+10 Motivation" },
+    "basketball": {
+      "count": 5,
+      "hoops": {
+        "motivation": [2, 5, 8, 10],
+        "hitPercent": { "base": 25, "perTechnik": 2, "min": 35, "max": 85 }
+      },
+      "label": "+2 bis +10 Motivation"
+    },
     "wanderfahrt": {
       "count": 5,
       "effect": { "ausdauer": 4, "motivation": 3 },

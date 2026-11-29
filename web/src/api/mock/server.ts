@@ -381,6 +381,9 @@ function validateTraining(s: MockState, d: Decision, p: PlayerSummary) {
   }
 }
 
+const HOOPS_STATION = "Basketballturnier";
+const HOOPS = { throws: 3, rewards: [2, 5, 8, 10] };
+
 function selectionEffect(name: string): { text: string; apply: (r: RowerView) => void } {
   if (name === "Wanderfahrt") {
     return {
@@ -390,6 +393,10 @@ function selectionEffect(name: string): { text: string; apply: (r: RowerView) =>
         addStat(r, "motivation", 3);
       },
     };
+  }
+  if (name === HOOPS_STATION) {
+    // Only used for the text and the bots' rowers; your throws are handled in "selection".
+    return { text: "+2 bis +10 Motivation", apply: (r) => addStat(r, "motivation", 6) };
   }
   return { text: "+10 Motivation", apply: (r) => addStat(r, "motivation", 10) };
 }
@@ -796,10 +803,22 @@ export function decide(s: MockState, d: Decision) {
         throw new MockError(400, "Kinder dürfen hier nicht teilnehmen.");
       }
       const eff = selectionEffect(st.name);
-      for (const id of ids) {
-        const r = you.rowers.find((x) => x.id === id);
-        if (r) eff.apply(r);
-      }
+      const hoops = view.phase.hoops;
+      withRng(s, (rng) => {
+        for (const id of ids) {
+          const r = you.rowers.find((x) => x.id === id);
+          if (!r) continue;
+          if (!hoops) {
+            eff.apply(r);
+            continue;
+          }
+          const played = d.throws?.find((x) => x.rowerId === id);
+          const chance = Math.max(35, Math.min(85, 25 + 2 * (r.stats.technik ?? 0))) / 100;
+          let hits = played?.hits ?? 0;
+          for (let k = played?.thrown ?? 0; k < hoops.throws; k++) if (rng.next() < chance) hits++;
+          addStat(r, "motivation", hoops.rewards[hits]);
+        }
+      });
       withRng(s, (rng) => {
         for (const p of s.players.filter((x) => x.isBot))
           rng.shuffle(p.rowers.filter(allowed)).slice(0, count).forEach(eff.apply);
@@ -909,6 +928,7 @@ function phaseFor(s: MockState): PhaseView {
         prompt: raw("Wähle genau 5 Ruderer aus, die mitmachen."),
         count: 5,
         selectionEffect: eff.text,
+        ...(st.name === HOOPS_STATION ? { hoops: HOOPS } : {}),
         ...(st.name === "Wanderfahrt" ? { selectionAges: ["b", "a"] as AgeGroup[] } : {}),
       };
     }
@@ -972,6 +992,7 @@ export type JumpTarget =
   | "training"
   | "camp"
   | "selection"
+  | "hoops"
   | "event"
   | "eventswap"
   | "ereignis"
@@ -987,6 +1008,7 @@ export type JumpTarget =
 /** Fast-forward (or rewind) to a station of the given kind, simulating progress on the way. */
 export function jump(s: MockState, target: JumpTarget) {
   const typeFor: Record<string, string> = {
+    hoops: "selection",
     eventswap: "event",
     result: "regatta",
     draft: "regatta",
@@ -1000,7 +1022,7 @@ export function jump(s: MockState, target: JumpTarget) {
   else {
     for (let k = 1; k <= s.calendar.length; k++) {
       const i = (s.current + k) % s.calendar.length;
-      if (s.calendar[i].type === wantType) {
+      if (s.calendar[i].type === wantType && (target !== "hoops" || s.calendar[i].name === HOOPS_STATION)) {
         idx = i;
         break;
       }

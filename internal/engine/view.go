@@ -85,6 +85,10 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 		pv.SelectionEffect = p.selection.Label
 		pv.SelectionID = p.selectionID
 
+		if h := p.selection.Hoops; h != nil {
+			pv.Hoops = &HoopsView{Throws: h.Throws(), Rewards: slices.Clone(h.Motivation)}
+		}
+
 		for _, a := range p.selection.Ages {
 			pv.SelectionAges = append(pv.SelectionAges, AgeGroup(a))
 		}
@@ -143,6 +147,7 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 
 var stageNames = map[stage]PhaseStage{
 	stageSetup: StageSetup, stageEventReveal: StageEvent, stageEreignisReveal: StageEreignis, stageResult: StageResult,
+	stageHoops: StageHoops,
 }
 
 // raceViews returns the open competition's races with the scoring hints for client estimates.

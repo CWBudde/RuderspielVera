@@ -171,3 +171,66 @@ func TestValidateIncidentsAndMotivation(t *testing.T) {
 		}
 	}
 }
+
+func TestHoopsOdds(t *testing.T) {
+	t.Parallel()
+
+	d, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	h := d.Rules.Selections["basketball"].Hoops
+	if h.Throws() != 3 {
+		t.Errorf("%d throws, want 3", h.Throws())
+	}
+
+	for technik := range 60 {
+		c, next := h.HitChance(technik), h.HitChance(technik+1)
+		if c < h.HitPercent.Min || c > h.HitPercent.Max || next < c {
+			t.Errorf("Technik %d: chance %d, next %d", technik, c, next)
+		}
+
+		e := h.ExpectedMotivation(technik)
+		if e < 2 || e > 10 || h.ExpectedMotivation(technik+1) < e {
+			t.Errorf("Technik %d: expected Motivation %.2f", technik, e)
+		}
+	}
+
+	// 1/8, 3/8, 3/8, 1/8 of 2, 5, 8, 10.
+	even := &Hoops{Motivation: []int{2, 5, 8, 10}}
+	even.HitPercent.Min, even.HitPercent.Max = 50, 50
+
+	if e := even.ExpectedMotivation(0); e != 6.375 {
+		t.Errorf("expected Motivation at 50 %%: %v, want 6.375", e)
+	}
+}
+
+func TestValidateHoops(t *testing.T) {
+	t.Parallel()
+
+	d, err := parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bad := &Hoops{Motivation: []int{0, 5, 3}}
+	bad.HitPercent.Min, bad.HitPercent.Max = 90, 120
+	d.Rules.Selections["basketball"] = Selection{Count: 5, Hoops: bad}
+	d.Rules.Selections["wr5"] = Selection{Count: 5, Hoops: bad, Effect: map[string]int{"motivation": 10}}
+
+	err = d.Validate()
+	if err == nil {
+		t.Fatal("broken hoops accepted")
+	}
+
+	for _, want := range []string{
+		"positive, non-decreasing motivation",
+		"0 <= min <= max <= 100",
+		`bad selection "wr5"`,
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing problem %q in:\n%v", want, err)
+		}
+	}
+}

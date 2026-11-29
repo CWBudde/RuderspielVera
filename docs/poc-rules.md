@@ -169,7 +169,23 @@ random walk:
   Siegesmotivation (4.1), events (Motivations-Event, Phönix, Verdopplung, Seelenzwilling, Livestream-Liebling,
   Maschseelauf, mission rewards; Nachtschicht im Kraftraum and Liebeskummer cost Motivation) and
   Ereignisse.
-- WR5 and Basketballturnier (§9.3/9.4): choose exactly 5 rowers, each +10 Motivation.
+- WR5 (§9.3): choose exactly 5 rowers, each +10 Motivation.
+- Basketballturnier (§9.4, changed): choose exactly 5 rowers, who play the **Korbwurf** mini game
+  (`rules.json` `selections.basketball.hoops`).
+  - Each rower throws 3 times; 0 / 1 / 2 / 3 hits give +2 / +5 / +8 / +10 Motivation.
+  - Drag and release (or keyboard). The lower the Technik (8 to 32), the more the aim drifts and
+    shakes, the shorter the preview and the narrower the hoop (`web/src/lib/hoops.ts`).
+  - Kraft limits the throwing force: 50 % at Kraft 7 and below, 100 % at 25 and above. The same pull
+    always gives the same force. Younger rowers start closer (Kinder, then B, then A), and every near
+    spot needs at most 37 %, so even the weakest rower can score from there. Very weak A-Junioren
+    (only after losing Kraft) may not reach the far spot. Simulated throws do not depend on Kraft.
+  - Throws that were not made (simulate button, bots, turn timeout) are simulated with the game RNG:
+    hit chance 25 % + 2 % per Technik, at least 35 % and at most 85 %. Everybody then sees their
+    results.
+  - The client reports the played throws. The server only checks that the numbers are possible.
+  - Sim, all throws simulated, 500 games each from seed 1001 / 5001 (before → after): final points
+    64.7 → 63.8 / 64.8 → 63.9, Taktiker win rate 40.3 → 40.9 % / 39.6 → 38.3 %, guest crew 1st at
+    water regattas 43.0 → 45.6 % / 42.9 → 45.4 %, at JTFO 22.2 → 36.2 % / 23.0 → 36.6 %.
 - Wanderfahrt: choose exactly 5 Junioren (A or B; Kinder may not take part), each +4 Ausdauer and
   +3 Motivation (PoC assumption). With fewer than 5 Junioren, all of them go.
 

@@ -142,6 +142,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "dev.target.training": "Training",
   "dev.target.camp": "Training camp",
   "dev.target.selection": "Selection (WR5 / basketball / rowing tour)",
+  "dev.target.hoops": "Hoops (basketball)",
   "dev.target.event": "Event reveal",
   "dev.target.eventswap": "Swap event",
   "dev.target.ereignis": "Happening",
@@ -293,6 +294,22 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "selection.effect": "Effect: {effect}",
   "selection.notAllowed": "May not take part here",
   "selection.ofPicked": "of {count} picked",
+  // Korbwurf (basketball tournament)
+  "hoops.start": "Start shooting",
+  "hoops.back": "Back to the selection",
+  "hoops.howTo":
+    "Pull the ball back and let go. The lower the Technique, the more the aim sways – wait for the right moment. Strength limits how hard a rower can throw.",
+  "hoops.courtAria":
+    "Basketball court. Up and down arrows change the angle, left and right the power. Space or Enter throws, Escape cancels.",
+  "hoops.force": "Force",
+  "hoops.throwOf": "Shot {n} of {total}",
+  "hoops.lastThrow": "Shot {n}: {result}",
+  "hoops.hit": "It's in!",
+  "hoops.miss": "Missed!",
+  "hoops.hits": "Hits: {hits}",
+  "hoops.rewards": "Motivation from 0 hits up: {rewards}",
+  "hoops.simulate": "Simulate remaining shots",
+  "hoops.done": "All shots are taken. Confirm the result.",
   // Swap phase
   "swap.skip": "Don't swap",
   "swap.chooseStats": "Choose stats",

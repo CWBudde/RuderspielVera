@@ -279,6 +279,7 @@ type PhaseView struct {
 	SelectionEffect string           `json:"selectionEffect,omitempty"` // German fallback, e.g. "+10 Motivation"
 	SelectionID     string           `json:"selectionId,omitempty"`     // rules.json selection key; text "data.selection.<id>.label"
 	SelectionAges   []AgeGroup       `json:"selectionAges,omitempty"`   // selection: only these ages may be picked (empty = all)
+	Hoops           *HoopsView       `json:"hoops,omitempty"`           // selection: Korbwurf mini game
 	Competition     *CompetitionView `json:"competition,omitempty"`
 	DraftOffer      []DraftCard      `json:"draftOffer,omitempty"`
 	DraftOrder      []string         `json:"draftOrder,omitempty"` // player IDs
@@ -286,7 +287,8 @@ type PhaseView struct {
 	Waiting         bool             `json:"waiting"` // viewer already decided, waiting for others
 
 	// Stage refines ack phases: "setup", "event" (event cards dealt), "ereignis" (global event
-	// revealed) or "result" (lastResult of this station is shown). Empty for other phases.
+	// revealed), "hoops" (Korbwurf results, in the prompt) or "result" (lastResult of this station
+	// is shown). Empty for other phases.
 	Stage PhaseStage `json:"stage,omitempty"`
 	// NewEvents: the viewer's event cards dealt at this event station (stage "event").
 	NewEvents []EventCardView `json:"newEvents,omitempty"`
@@ -304,8 +306,15 @@ const (
 	StageSetup    PhaseStage = "setup"
 	StageEvent    PhaseStage = "event"
 	StageEreignis PhaseStage = "ereignis"
+	StageHoops    PhaseStage = "hoops"
 	StageResult   PhaseStage = "result"
 )
+
+// HoopsView describes the Korbwurf mini game of a selection phase.
+type HoopsView struct {
+	Throws  int   `json:"throws"`  // throws per rower
+	Rewards []int `json:"rewards"` // Motivation by number of hits; len = throws + 1
+}
 
 type EreignisView struct {
 	ID          string `json:"id"`          // ereignisse.json id; text "data.ereignis.<id>.name|description"
@@ -407,12 +416,21 @@ type Entry struct {
 	BoatID   string   `json:"boatId,omitempty"` // empty for ergo and 8x (the best own eight rows)
 }
 
+// HoopThrows are the throws a player made for one picked rower (Korbwurf). The engine simulates
+// the rower's remaining throws from their Technik.
+type HoopThrows struct {
+	RowerID string `json:"rowerId"`
+	Thrown  int    `json:"thrown"`
+	Hits    int    `json:"hits"`
+}
+
 // Decision is a tagged union by Kind (must match Phase.Kind). Only the matching fields are read.
 type Decision struct {
 	PhaseID     string          `json:"phaseId"`
 	Kind        PhaseKind       `json:"kind"`
 	Training    []TrainingAlloc `json:"training,omitempty"`
 	RowerIDs    []string        `json:"rowerIds,omitempty"`  // selection
+	Throws      []HoopThrows    `json:"throws,omitempty"`    // hoops selection; missing throws are simulated
 	Swap        *[2]Stat        `json:"swap,omitempty"`      // eventswap; nil = skip
 	TrainerID   string          `json:"trainerId,omitempty"` // regatta (ignored for ergocup if none)
 	Entries     []Entry         `json:"entries,omitempty"`   // regatta; omitted race = no entry
