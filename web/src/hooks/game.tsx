@@ -46,6 +46,10 @@ export function GameProvider({
 
   const mutation = useMutation({
     mutationFn: (d: Decision) => submitDecision(session, d),
+    // A game refetch that started before the POST could land after it and overwrite the fresh view.
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: key });
+    },
     onSuccess: (v) => {
       setView(v);
       void qc.invalidateQueries({ queryKey: ["log", session.gameId] });

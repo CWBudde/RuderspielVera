@@ -132,10 +132,19 @@ export function AppShell() {
           ref={mainRef}
           className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-[calc(var(--safe-bottom)+6rem)] md:px-6 md:pb-10"
         >
-          {tab === "saison" && <SeasonScreen />}
-          {tab === "team" && <TeamScreen />}
-          {tab === "aktion" && <ActionScreen onShowTab={setTab} />}
-          {tab === "wertung" && <StandingsScreen />}
+          {/* All tabs stay mounted so half-built drafts (lineups, training plans) survive a tab switch. */}
+          <div hidden={tab !== "saison"}>
+            <SeasonScreen active={tab === "saison"} />
+          </div>
+          <div hidden={tab !== "team"}>
+            <TeamScreen />
+          </div>
+          <div hidden={tab !== "aktion"}>
+            <ActionScreen onShowTab={setTab} />
+          </div>
+          <div hidden={tab !== "wertung"}>
+            <StandingsScreen />
+          </div>
         </main>
       </div>
 
@@ -193,7 +202,7 @@ export function AppShell() {
 
 function PendingDot({ className }: { className?: string }) {
   return (
-    <span className={cn("relative flex size-3", className)} aria-label={t("shell.decisionPending")}>
+    <span className={cn("relative flex size-3", className)} role="img" aria-label={t("shell.decisionPending")}>
       <span className="absolute inline-flex size-full rounded-full bg-[#e0475f] opacity-70 motion-safe:animate-ping" />
       <span className="relative inline-flex size-3 rounded-full border-2 border-ink bg-[#e0475f]" />
     </span>

@@ -62,7 +62,7 @@ function StationDot({
   );
 }
 
-export function SeasonScreen() {
+export function SeasonScreen({ active = true }: { active?: boolean }) {
   const { view, you } = useGame();
   const log = useGameLog();
   const [selected, setSelected] = useState<StationView | null>(null);
@@ -76,9 +76,13 @@ export function SeasonScreen() {
   }, [log.data, view.lastResult]);
   const selectedResult = selected ? results.find((r) => r.stationIndex === selected.index) : undefined;
 
+  // Centre the current station whenever the tab becomes visible. The frame delay lets the panel
+  // unhide and runs after AppShell's scroll-to-top on tab change.
   useEffect(() => {
-    currentRef.current?.scrollIntoView({ block: "center" });
-  }, []);
+    if (!active) return;
+    const raf = requestAnimationFrame(() => currentRef.current?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(raf);
+  }, [active]);
 
   const sections = useMemo(() => {
     const out: StationView[][] = [];

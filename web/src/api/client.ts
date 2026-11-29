@@ -73,17 +73,25 @@ export function saveSession(s: Session | null): void {
   writeStorage(SESSION_KEY, s ? JSON.stringify(s) : null);
 }
 
+/** Upper bound for one API request, including reading the body. */
+const REQUEST_TIMEOUT_MS = 20_000;
+
 async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  // A hanging server must not leave the UI waiting forever (e.g. a submit spinner).
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let res: Response;
+  let text: string;
   try {
-    res = await fetch(path, { ...init, headers });
+    res = await fetch(path, { ...init, headers, signal });
+    text = await res.text();
   } catch {
+    // Network failure, TimeoutError or AbortError: all mean no usable answer from the server.
     throw new ApiError(0, t("api.noConnection"));
   }
-  const text = await res.text();
   let body: unknown = null;
   if (text) {
     try {

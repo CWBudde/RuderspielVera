@@ -70,6 +70,8 @@ export function App() {
     setCreating(true);
     try {
       const { session: s, view } = await createGame(name, seed, mockRequested);
+      // A leftover invite link (?join=CODE) would otherwise block auto-resume on reload.
+      if (joinCode) window.history.replaceState(null, "", window.location.pathname);
       qc.setQueryData(["game", s.gameId], view);
       setStored(s);
       setSession(s);

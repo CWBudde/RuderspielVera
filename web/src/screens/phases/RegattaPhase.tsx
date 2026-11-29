@@ -33,8 +33,15 @@ interface Draft {
 }
 
 export function RegattaPhase() {
+  const { view } = useGame();
+  const comp = view.phase.competition;
+  // The contract marks competition optional; without it there is nothing to line up for.
+  if (!comp) return null;
+  return <RegattaPlanner comp={comp} />;
+}
+
+function RegattaPlanner({ comp }: { comp: CompetitionView }) {
   const { view, you, submit, submitting } = useGame();
-  const comp = view.phase.competition as CompetitionView;
   const hasWeather = !!comp.weather;
   const [step, setStep] = useState<Step>(hasWeather ? "weather" : "trainer");
   const [trainerId, setTrainerId] = useState<string | undefined>(() => {
