@@ -33,9 +33,11 @@ const (
 
 // CreateLobbyRequest is the body of "open a multiplayer lobby".
 type CreateLobbyRequest struct {
-	PlayerName string  `json:"playerName"`
-	Seats      int     `json:"seats"`
-	Seed       *uint64 `json:"seed,omitempty"`
+	PlayerName string `json:"playerName"`
+	Seats      int    `json:"seats"`
+	// Seed is ignored: a lobby always gets a random server seed, because a host who knew the
+	// seed could predict every hidden draw of the other players. Kept so old clients still decode.
+	Seed *uint64 `json:"seed,omitempty"`
 }
 
 // JoinLobbyRequest is the body of "join a lobby".
@@ -75,11 +77,7 @@ func (s *Service) CreateLobby(req CreateLobbyRequest) (LobbyResponse, error) {
 		return LobbyResponse{}, newError(StatusBadRequest, "err.seatCount", "min", minSeats, "max", maxSeats)
 	}
 
-	seed := mrand.Uint64()
-	if req.Seed != nil {
-		seed = *req.Seed
-	}
-
+	seed := mrand.Uint64() // req.Seed is ignored on purpose, see CreateLobbyRequest
 	id := randomHex(8)
 	token := randomHex(16)
 
@@ -158,6 +156,8 @@ func (s *Service) JoinLobby(code string, req JoinLobbyRequest) (LobbyResponse, e
 		return LobbyResponse{}, err
 	}
 
+	e.lastActive = s.now()
+
 	s.log.Info("lobby joined", "game", e.id, "player", pid)
 
 	return LobbyResponse{GameID: e.id, PlayerID: pid, Token: token, Lobby: lobbyView(e, pid)}, nil
@@ -215,15 +215,24 @@ func (s *Service) StartLobby(gameID, token string) (engine.GameView, error) {
 		return engine.GameView{}, newError(StatusInternal, "err.createFailed")
 	}
 
+	waitPhase, waitSince := e.waitPhase, e.waitSince
 	e.game = g
 	e.lobby.Started = true
 
-	botErr := s.runBots(e)
+	_, botErr := s.runBots(e)
 
 	err = s.save(e)
 	if err != nil {
+		// Roll back to the open lobby that is on disk; the host can start again.
+		e.game = nil
+		e.lobby.Started = false
+		e.rngs = map[int]*mrand.Rand{}
+		e.waitPhase, e.waitSince = waitPhase, waitSince
+
 		return engine.GameView{}, err
 	}
+
+	e.lastActive = s.now()
 
 	if botErr != nil {
 		return engine.GameView{}, botErr

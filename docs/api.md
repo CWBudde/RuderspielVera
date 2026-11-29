@@ -25,7 +25,7 @@ trainer `id`).
 
 | Method | Path                       | Body                                               | Response                                             |
 | ------ | -------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4, "seed" (optional)}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
+| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4}`                    | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
 | POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                   | 201 same shape, next seat (`p2`, `p3`, …)            |
 | GET    | `/api/games/{id}/lobby`    | bearer token                                       | `LobbyView` (also after the start, then incl. bots)  |
 | POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                    | `GameView`; free seats are filled with bots          |
@@ -35,7 +35,9 @@ trainer `id`).
 `gameservice.LobbyView`, TS: `web/src/api/client.ts`). Join codes are 6 characters without
 look-alikes; case, spaces and dashes are ignored. Until the start, `GET /api/games/{id}` answers 409
 `err.gameNotStarted` (the UI shows the lobby). Errors: `err.seatCount` 400, `err.lobbyNotFound` 404,
-`err.lobbyFull` / `err.lobbyStarted` 409, `err.notHost` 403. Every human seat decides itself; the
+`err.lobbyFull` / `err.lobbyStarted` 409, `err.notHost` 403. A lobby always gets a random server
+seed: a `seed` in the create body is ignored (the host could otherwise predict every hidden draw;
+only solo games honour `seed`). Every human seat decides itself; the
 phase resolves when all humans have decided (bots answer at once), so `phase.waiting` +
 `players[].decided` drive the "waiting for …" screen.
 
@@ -58,10 +60,25 @@ connection; versions in between may be skipped). The payload carries no state: t
 15 s while the stream is connected, every 2 s otherwise.
 
 Turn timeout (server flag `-turn-timeout`, default 10m, 0 = off): when a started multiplayer game
-has waited on the same phase for longer than the timeout, the server makes a bot decision (same
+with at least two human seats has waited on the same phase for longer than the timeout, the server makes a bot decision (same
 bot as the bot seats) for every human who has not decided, lets the bots continue and saves. The
 clock starts when the phase begins and lives in memory, so a server restart restarts it. Solo
-games are never affected. The player keeps the seat; the next phase waits on them again.
+games and lobby games with a single human are never affected. The player keeps the seat; the next
+phase waits on them again.
+
+Stuck bots: if a bot fails during a request, the game is saved waiting on that bot and the request
+answers 500 `err.botFailed`. The server janitor runs the bots of such games again on every sweep
+(every 30 s) and saves when they moved; loading a game file (or `importGame` in the wasm build)
+also lets the bots catch up.
+
+Old games (flags `-finished-max-age`, default 168h, and `-idle-max-age`, default 720h, 0 = off): a
+finished game without activity for `-finished-max-age`, and any game or lobby without activity for
+`-idle-max-age`, is dropped with its game file. Activity is creating, joining, starting and human
+decisions; after a restart the clock continues from the file's `updatedAt`. Afterwards the tokens
+answer 404 `err.gameNotFound`.
+
+A failed save (500 `err.saveFailed`) leaves the game as it was before the request, so the client
+can send the same decision again.
 
 Stale lobbies (flag `-lobby-max-age`, default 24h, 0 = off): a lobby that was not started within
 that age is dropped together with its join code and game file; afterwards join answers 404
@@ -69,7 +86,8 @@ that age is dropped together with its join code and game file; afterwards join a
 
 Errors: HTTP 4xx/5xx with `{"error": "<message key>", "msg": Msg}` (the wasm transport returns the
 same in its envelope). A decision with a stale
-`phaseId` returns 409.
+`phaseId` returns 409. A request body over 64 KiB returns 413 `err.bodyTooLarge`, an unreadable
+one 400 `err.badRequestBody`.
 
 Rate limit (HTTP server only): `POST /api/games`, `POST /api/lobbies` and
 `POST /api/lobbies/{code}/join` share a token bucket per client IP (flags `-create-rate`, requests
@@ -153,7 +171,9 @@ resolves and opens the next phase.
   5: Krebs chance scaled by boat size and crew Technik, Seelenzwilling links a teammate, Wanderfahrt
   for Junioren only; 6: named city boats dealt at random with values 1/2/4, loan boats worth 0,
   own eights Kraftwerk / Paintrain, boat values count once instead of twice per seat; 7: Hannover
-  content pack; 8: premium boats Vierer mit Freunden and Blitz; 9: trainer age bonuses; 10: trainer id `frau-lincke`).
+  content pack; 8: premium boats Vierer mit Freunden and Blitz; 9: trainer age bonuses; 10: trainer id `frau-lincke`;
+  11–14: see `SnapshotVersion` in `internal/gameservice/snapshot.go`; 15: mutual Seelenzwilling
+  cards no longer mirror training twice, a Sponsor extra pick is no longer lost when no draft opens).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

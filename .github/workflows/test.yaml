@@ -24,3 +24,42 @@ jobs:
 
       - name: Unit tests
         run: go test -race -count=1 ./...
+
+  wasm-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - uses: extractions/setup-just@v4
+
+      - name: Play a full game against the wasm build in Node
+        run: just wasm-smoke
+
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+
+      - uses: extractions/setup-just@v4
+
+      - name: Regenerate TS types and data texts
+        run: |
+          just gen-types
+          just gen-i18n
+
+      - name: Check generated files are up to date
+        run: git diff --exit-code -- web/src/api/types.gen.ts web/src/i18n/data.gen.ts

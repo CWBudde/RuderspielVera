@@ -6,12 +6,13 @@
 // strings. Every result is an envelope:
 //
 //	{"status": 200|201, "data": <payload>}   on success
-//	{"status": 400|401|404|409|500, "error": "<German message>"}   on failure
+//	{"status": 400|401|404|409|500, "error": "<message key>", "msg": {"key": …, "args": …}}   on failure
 //
-// so the frontend can treat it exactly like an HTTP response. Persistence is the caller's job:
-// after every change it stores exportGame(gameId) (seed + decision log; data is a JSON *string*,
-// because the uint64 seed does not survive JS number parsing) and re-imports it with importGame
-// on the next page load (engine.Replay).
+// so the frontend can treat it exactly like an HTTP response (the UI translates msg).
+// Persistence is the caller's job: after every change it stores exportGame(gameId) (seed +
+// decision log; data is a JSON *string*, because the uint64 seed does not survive JS number
+// parsing) and re-imports it with importGame on the next page load (engine.Replay; importGame
+// also lets bots catch up that a failed earlier call left on turn).
 package main
 
 import (
@@ -139,7 +140,7 @@ func envelope(status int, data any, err error) string {
 	}
 	b, mErr := json.Marshal(v)
 	if mErr != nil {
-		return `{"status":500,"error":"Interner Fehler."}`
+		return `{"status":500,"error":"err.internal","msg":{"key":"err.internal"}}`
 	}
 	return string(b)
 }

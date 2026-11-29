@@ -100,6 +100,7 @@ export const messagesDe = {
   "err.internal": "Interner Fehler.",
   "err.unknownEndpoint": "Unbekannter Endpunkt.",
   "err.badRequestBody": "Ungültige Anfrage: Die Daten konnten nicht gelesen werden.",
+  "err.bodyTooLarge": "Ungültige Anfrage: Die Daten sind zu groß.",
   "err.badRequestArgs": "Ungültige Anfrage: Parameter fehlen oder sind keine Zeichenketten.",
   "err.gameNotStarted": "Das Spiel hat noch nicht begonnen.",
   "err.seatCount": "Es sind {min} bis {max} Plätze möglich.",

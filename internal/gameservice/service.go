@@ -77,6 +77,12 @@ type Options struct {
 	// LobbyMaxAge (> 0) lets the janitor drop lobbies that were not started within this age.
 	// 0 disables it.
 	LobbyMaxAge time.Duration
+	// FinishedMaxAge (> 0) lets the janitor drop finished games whose last activity is older
+	// than this. 0 disables it.
+	FinishedMaxAge time.Duration
+	// IdleMaxAge (> 0) lets the janitor drop any game or lobby without activity for this long.
+	// 0 disables it.
+	IdleMaxAge time.Duration
 }
 
 // Service holds all games. The maps are guarded by mu; each game has its own mutex.
@@ -90,8 +96,10 @@ type Service struct {
 	now    func() time.Time
 	events *notifier
 
-	turnTimeout time.Duration
-	lobbyMaxAge time.Duration
+	turnTimeout    time.Duration
+	lobbyMaxAge    time.Duration
+	finishedMaxAge time.Duration
+	idleMaxAge     time.Duration
 
 	janitorMu sync.Mutex
 	stop      chan struct{} // closed by Close; nil while the janitor is not running
@@ -136,8 +144,10 @@ func New(opts Options) (*Service, error) {
 		now:    opts.Now,
 		events: newNotifier(),
 
-		turnTimeout: opts.TurnTimeout,
-		lobbyMaxAge: opts.LobbyMaxAge,
+		turnTimeout:    opts.TurnTimeout,
+		lobbyMaxAge:    opts.LobbyMaxAge,
+		finishedMaxAge: opts.FinishedMaxAge,
+		idleMaxAge:     opts.IdleMaxAge,
 	}, nil
 }
 
@@ -171,8 +181,11 @@ type gameEntry struct {
 	lobby     *Lobby        // nil for solo games
 	cfg       engine.Config // lobby only: seed and the humans who joined so far
 	createdAt time.Time
-	rngs      map[int]*mrand.Rand // bot RNG per seat
-	removed   bool                // dropped by the janitor; callers holding a stale pointer must not use it
+	// lastActive is the time of the last create, join, start or human decision (on load: the
+	// snapshot's UpdatedAt). The janitor drops finished and idle games by it.
+	lastActive time.Time
+	rngs       map[int]*mrand.Rand // bot RNG per seat
+	removed    bool                // dropped by the janitor; callers holding a stale pointer must not use it
 
 	// Turn clock for the turn timeout (memory only): the phase the game last waited in and since when.
 	waitPhase string
@@ -183,7 +196,10 @@ type gameEntry struct {
 }
 
 func newGameEntry(id string, g *engine.Game, tokens map[string]string, createdAt time.Time) *gameEntry {
-	return &gameEntry{id: id, game: g, tokens: tokens, createdAt: createdAt, rngs: map[int]*mrand.Rand{}}
+	return &gameEntry{
+		id: id, game: g, tokens: tokens, createdAt: createdAt, lastActive: createdAt,
+		rngs: map[int]*mrand.Rand{},
+	}
 }
 
 // playerFor returns the player ID behind token.
@@ -196,8 +212,13 @@ func (e *gameEntry) playerFor(token string) (string, bool) {
 	return pid, ok
 }
 
-// started reports an error unless the game is running (a lobby has no game yet). Caller holds e.mu.
+// started reports an error unless the game is running (a lobby has no game yet) and still
+// registered. Caller holds e.mu.
 func (e *gameEntry) started() error {
+	if e.removed {
+		return newError(StatusNotFound, "err.gameNotFound")
+	}
+
 	if e.game == nil {
 		return newError(StatusConflict, "err.gameNotStarted")
 	}
@@ -259,7 +280,7 @@ func (s *Service) Create(req CreateRequest) (CreateResponse, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	botErr := s.runBots(e)
+	_, botErr := s.runBots(e)
 
 	err = s.save(e)
 	if err != nil {
@@ -298,7 +319,7 @@ func (s *Service) View(gameID, token string) (engine.GameView, error) {
 }
 
 // Submit records the human's decision, lets the bots catch up, persists and returns the new view.
-func (s *Service) Submit(gameID, token string, d engine.Decision) (engine.GameView, error) {
+func (s *Service) Submit(gameID, token string, dec engine.Decision) (engine.GameView, error) {
 	e, pid, err := s.authorize(gameID, token)
 	if err != nil {
 		return engine.GameView{}, err
@@ -312,7 +333,11 @@ func (s *Service) Submit(gameID, token string, d engine.Decision) (engine.GameVi
 		return engine.GameView{}, err
 	}
 
-	err = e.game.Submit(pid, d)
+	// Kept to roll back if the save fails, so memory never runs ahead of the store.
+	before := e.game.Decisions()
+	waitPhase, waitSince := e.waitPhase, e.waitSince
+
+	err = e.game.Submit(pid, dec)
 	if err != nil {
 		var ve *engine.ValidationError
 		switch {
@@ -326,12 +351,17 @@ func (s *Service) Submit(gameID, token string, d engine.Decision) (engine.GameVi
 		}
 	}
 
-	botErr := s.runBots(e)
+	_, botErr := s.runBots(e)
 
 	err = s.save(e)
 	if err != nil {
+		s.rollback(e, before)
+		e.waitPhase, e.waitSince = waitPhase, waitSince
+
 		return engine.GameView{}, err
 	}
+
+	e.lastActive = s.now()
 
 	if botErr != nil {
 		return engine.GameView{}, botErr
@@ -402,30 +432,35 @@ func (s *Service) CheckToken(gameID, token string) error {
 	return err
 }
 
+// rollback rebuilds the game from its config and an earlier decision log (after a failed save).
+// Caller holds e.mu.
+func (s *Service) rollback(e *gameEntry, decisions []engine.SubmittedDecision) {
+	g, err := engine.Replay(e.game.Config(), decisions)
+	if err != nil {
+		// Cannot happen: the log was accepted move by move. Keep the newer game rather than none.
+		s.log.Error("rollback replay failed", "game", e.id, "err", err)
+		return
+	}
+
+	e.game = g
+}
+
 // runBots lets bots decide while the game is running and a pending player is a bot, so the view
-// returned afterwards always waits on a human (or shows game over). Caller holds e.mu.
-func (s *Service) runBots(e *gameEntry) error {
+// returned afterwards always waits on a human (or shows game over). It returns the number of bot
+// decisions made. Caller holds e.mu.
+func (s *Service) runBots(e *gameEntry) (int, error) {
 	defer s.markWaiting(e)
 
 	cfg := e.game.Config()
-	for steps := 0; !e.game.Over(); steps++ {
-		if steps > maxBotSteps {
-			s.log.Error("bots did not hand back control", "game", e.id, "steps", maxBotSteps)
-			return newError(StatusInternal, "err.botFailed")
-		}
-
-		seat := -1
-
-		for _, pid := range e.game.Pending() {
-			i := slices.IndexFunc(cfg.Players, func(p engine.PlayerConfig) bool { return p.ID == pid })
-			if i >= 0 && cfg.Players[i].IsBot {
-				seat = i
-				break
-			}
-		}
-
+	for steps := 0; ; steps++ {
+		seat := pendingBotSeat(e.game)
 		if seat < 0 {
-			return nil
+			return steps, nil
+		}
+
+		if steps >= maxBotSteps {
+			s.log.Error("bots did not hand back control", "game", e.id, "steps", maxBotSteps)
+			return steps, newError(StatusInternal, "err.botFailed")
 		}
 
 		pid := cfg.Players[seat].ID
@@ -437,11 +472,27 @@ func (s *Service) runBots(e *gameEntry) error {
 
 		if err != nil {
 			s.log.Error("bot failed", "game", e.id, "player", pid, "phase", e.game.PhaseID(), "err", err)
-			return newError(StatusInternal, "err.botFailed")
+			return steps, newError(StatusInternal, "err.botFailed")
+		}
+	}
+}
+
+// pendingBotSeat returns the seat of a bot the running game waits on, or -1 (also when the game
+// is over or not started).
+func pendingBotSeat(g *engine.Game) int {
+	if g == nil || g.Over() {
+		return -1
+	}
+
+	players := g.Config().Players
+	for _, pid := range g.Pending() {
+		i := slices.IndexFunc(players, func(p engine.PlayerConfig) bool { return p.ID == pid })
+		if i >= 0 && players[i].IsBot {
+			return i
 		}
 	}
 
-	return nil
+	return -1
 }
 
 func (s *Service) lookup(gameID string) *gameEntry {

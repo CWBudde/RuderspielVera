@@ -29,22 +29,26 @@ type config struct {
 
 // parseFlags reads the command line: listen address, SPA directory and the API options.
 func parseFlags() config {
-	var c config
+	var conf config
 
-	flag.StringVar(&c.addr, "addr", ":8080", "listen address")
-	flag.StringVar(&c.opts.DataDir, "data", "./data/games", "directory for persisted games (empty = in-memory only)")
-	flag.StringVar(&c.webDir, "web", "web/dist", "directory of the built SPA (served if it exists)")
-	flag.DurationVar(&c.opts.TurnTimeout, "turn-timeout", 10*time.Minute,
+	flag.StringVar(&conf.addr, "addr", ":8080", "listen address")
+	flag.StringVar(&conf.opts.DataDir, "data", "./data/games", "directory for persisted games (empty = in-memory only)")
+	flag.StringVar(&conf.webDir, "web", "web/dist", "directory of the built SPA (served if it exists)")
+	flag.DurationVar(&conf.opts.TurnTimeout, "turn-timeout", 10*time.Minute,
 		"multiplayer: a bot decides for a human who keeps the game waiting this long (0 = off)")
-	flag.DurationVar(&c.opts.LobbyMaxAge, "lobby-max-age", 24*time.Hour,
+	flag.DurationVar(&conf.opts.LobbyMaxAge, "lobby-max-age", 24*time.Hour,
 		"drop lobbies not started within this age (0 = off)")
-	flag.Float64Var(&c.opts.CreateRate, "create-rate", 10,
+	flag.DurationVar(&conf.opts.FinishedMaxAge, "finished-max-age", 7*24*time.Hour,
+		"drop finished games without activity for this long (0 = off)")
+	flag.DurationVar(&conf.opts.IdleMaxAge, "idle-max-age", 30*24*time.Hour,
+		"drop any game without activity for this long (0 = off)")
+	flag.Float64Var(&conf.opts.CreateRate, "create-rate", 10,
 		"per-IP limit for creating and joining games, requests per minute (0 = off)")
-	flag.IntVar(&c.opts.CreateBurst, "create-burst", 10, "burst size for -create-rate")
+	flag.IntVar(&conf.opts.CreateBurst, "create-burst", 10, "burst size for -create-rate")
 
 	flag.Parse()
 
-	return c
+	return conf
 }
 
 func main() {

@@ -289,3 +289,47 @@ func TestPersistenceRoundTrip(t *testing.T) {
 		t.Fatalf("view differs after reload (phase %s vs %s)", before.Phase.ID, after.Phase.ID)
 	}
 }
+
+// TestBodyTooLarge: a body over the size limit is a 413 with its own key, not a 400.
+func TestBodyTooLarge(t *testing.T) {
+	t.Parallel()
+
+	_, cl := newTestServer(t, "")
+
+	var er ErrorBody
+
+	body := map[string]any{"playerName": strings.Repeat("x", maxBodySize)}
+	if st := cl.do("POST", "/api/games", "", body, &er); st != http.StatusRequestEntityTooLarge ||
+		er.Error != "err.bodyTooLarge" {
+		t.Fatalf("oversized body: status %d, %q", st, er.Error)
+	}
+}
+
+// TestLoadRemovesTempFiles: temp files of an interrupted save are deleted on load; other files
+// stay.
+func TestLoadRemovesTempFiles(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	tmp := filepath.Join(dir, ".0123abcd-998877.tmp")
+	other := filepath.Join(dir, ".keep.tmp")
+
+	for _, p := range []string{tmp, other} {
+		err := os.WriteFile(p, []byte("{"), 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	newTestServer(t, dir)
+
+	_, err := os.Stat(tmp)
+	if !os.IsNotExist(err) {
+		t.Fatalf("temp file not removed: %v", err)
+	}
+
+	_, err = os.Stat(other)
+	if err != nil {
+		t.Fatalf("unrelated file removed: %v", err)
+	}
+}

@@ -30,10 +30,12 @@ type Options struct {
 	Decider Decider      // bot brain (required)
 	Logger  *slog.Logger // defaults to slog.Default()
 
-	// TurnTimeout and LobbyMaxAge configure the service janitor (see gameservice.Options); the
-	// janitor runs only if one of them is > 0. Close stops it.
-	TurnTimeout time.Duration
-	LobbyMaxAge time.Duration
+	// TurnTimeout, LobbyMaxAge, FinishedMaxAge and IdleMaxAge configure the service janitor (see
+	// gameservice.Options). The janitor runs only if one of them is > 0. Close stops it.
+	TurnTimeout    time.Duration
+	LobbyMaxAge    time.Duration
+	FinishedMaxAge time.Duration
+	IdleMaxAge     time.Duration
 
 	// CreateRate limits POST /api/games, /api/lobbies and /api/lobbies/{code}/join per client IP
 	// to CreateRate requests per minute with bursts of CreateBurst (default: CreateRate).
@@ -72,6 +74,7 @@ func New(opts Options) (*Server, error) {
 	svc, err := gameservice.New(gameservice.Options{
 		Decider: opts.Decider, Store: store, Logger: opts.Logger,
 		TurnTimeout: opts.TurnTimeout, LobbyMaxAge: opts.LobbyMaxAge,
+		FinishedMaxAge: opts.FinishedMaxAge, IdleMaxAge: opts.IdleMaxAge,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("api: %w", err)
@@ -93,7 +96,7 @@ func New(opts Options) (*Server, error) {
 		return nil, err
 	}
 
-	if opts.TurnTimeout > 0 || opts.LobbyMaxAge > 0 {
+	if opts.TurnTimeout > 0 || opts.LobbyMaxAge > 0 || opts.FinishedMaxAge > 0 || opts.IdleMaxAge > 0 {
 		svc.StartJanitor(0)
 	}
 
@@ -239,7 +242,13 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 
 	err := json.NewDecoder(r.Body).Decode(v)
 	if err != nil {
+		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+			writeError(w, gameservice.NewError(http.StatusRequestEntityTooLarge, "err.bodyTooLarge"))
+			return false
+		}
+
 		writeError(w, gameservice.NewError(http.StatusBadRequest, "err.badRequestBody"))
+
 		return false
 	}
 

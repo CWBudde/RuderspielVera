@@ -36,7 +36,7 @@ gendata:
     go run ./cmd/gendata -out internal/data/rowers.json
 
 gen-types:
-    go run github.com/gzuidhof/tygo@latest generate
+    go tool tygo generate
 
 # Data texts (German from internal/data, English from internal/data/i18n/en.json) for the web UI
 gen-i18n:

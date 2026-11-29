@@ -85,6 +85,7 @@ export const messagesEn: Record<keyof typeof messagesDe, string> = {
   "err.internal": "Internal error.",
   "err.unknownEndpoint": "Unknown endpoint.",
   "err.badRequestBody": "Invalid request: the data could not be read.",
+  "err.bodyTooLarge": "Invalid request: the data is too large.",
   "err.badRequestArgs": "Invalid request: parameters are missing or not strings.",
   "err.gameNotStarted": "The game has not started yet.",
   "err.seatCount": "{min} to {max} seats are possible.",

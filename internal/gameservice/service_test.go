@@ -253,3 +253,150 @@ func TestCleanName(t *testing.T) {
 		}
 	}
 }
+
+// failStore is a memStore whose Save fails while fail is set.
+type failStore struct {
+	memStore
+
+	fail bool
+}
+
+func (f *failStore) Save(s Snapshot) error {
+	if f.fail {
+		return errBoom
+	}
+
+	return f.memStore.Save(s)
+}
+
+// TestSubmitRollsBackOnSaveFailure: when the save fails, the game in memory is the saved one
+// again, and the same decision can be sent once the store works.
+func TestSubmitRollsBackOnSaveFailure(t *testing.T) {
+	t.Parallel()
+
+	store := &failStore{}
+	store.saved = map[string]Snapshot{}
+	s := newService(t, store)
+	cr := create(t, s, 8)
+
+	before, err := s.View(cr.GameID, cr.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saved := len(store.saved[cr.GameID].Decisions)
+	dec := humanDecision(t, s, cr.GameID, mrand.New(mrand.NewPCG(8, 1)))
+
+	store.fail = true
+	_, err = s.Submit(cr.GameID, cr.Token, dec)
+
+	if AsError(err).Msg.Key != "err.saveFailed" {
+		t.Fatalf("submit with failing store: %v", err)
+	}
+
+	after, err := s.View(cr.GameID, cr.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("game moved without being saved (phase %s -> %s)", before.Phase.ID, after.Phase.ID)
+	}
+
+	snap, err := s.Export(cr.GameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(snap.Decisions) != saved {
+		t.Fatalf("memory has %d decisions, store %d", len(snap.Decisions), saved)
+	}
+
+	store.fail = false
+
+	_, err = s.Submit(cr.GameID, cr.Token, dec)
+	if err != nil {
+		t.Fatalf("retry after the store recovered: %v", err)
+	}
+}
+
+// TestStartLobbyRollsBackOnSaveFailure: a failed save leaves the lobby open and startable.
+func TestStartLobbyRollsBackOnSaveFailure(t *testing.T) {
+	t.Parallel()
+
+	store := &failStore{}
+	store.saved = map[string]Snapshot{}
+	s := newService(t, store)
+
+	host, err := s.CreateLobby(CreateLobbyRequest{PlayerName: "Vera", Seats: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	store.fail = true
+	_, err = s.StartLobby(host.GameID, host.Token)
+
+	if AsError(err).Msg.Key != "err.saveFailed" {
+		t.Fatalf("start with failing store: %v", err)
+	}
+
+	lv, err := s.Lobby(host.GameID, host.Token)
+	if err != nil || lv.Started || len(lv.Players) != 1 {
+		t.Fatalf("lobby after failed start: %+v, %v", lv, err)
+	}
+
+	_, err = s.View(host.GameID, host.Token)
+	if AsError(err).Msg.Key != "err.gameNotStarted" {
+		t.Fatalf("view after failed start: %v", err)
+	}
+
+	store.fail = false
+
+	_, err = s.StartLobby(host.GameID, host.Token)
+	if err != nil {
+		t.Fatalf("start after the store recovered: %v", err)
+	}
+}
+
+// TestLobbyIgnoresSeed: a lobby never uses the client's seed (the host could predict every
+// hidden draw); a solo game does.
+func TestLobbyIgnoresSeed(t *testing.T) {
+	t.Parallel()
+
+	s := newService(t, nil)
+	seed := uint64(42)
+
+	host, err := s.CreateLobby(CreateLobbyRequest{PlayerName: "Vera", Seats: 2, Seed: &seed})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s.StartLobby(host.GameID, host.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	solo := create(t, s, seed)
+
+	seedOf := func(id string) uint64 {
+		var got uint64
+
+		err := s.WithGame(id, func(g *engine.Game) error {
+			got = g.Config().Seed
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return got
+	}
+
+	if seedOf(host.GameID) == seed {
+		t.Fatal("lobby used the client seed")
+	}
+
+	if seedOf(solo.GameID) != seed {
+		t.Fatal("solo game ignored the client seed")
+	}
+}

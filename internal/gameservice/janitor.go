@@ -9,12 +9,15 @@ import (
 
 // Background maintenance ("janitor") for the HTTP server:
 //
-//   - Turn timeout: in a started multiplayer game that waits only on humans, a player who has not
-//     decided within TurnTimeout of the phase starting gets a bot decision (same Decider as the
-//     bot seats). The clock starts when a phase begins waiting on humans; it lives in memory only,
-//     so a restart restarts it.
-//   - Stale lobbies: lobbies that were never started are dropped after LobbyMaxAge, together with
-//     their join code and (if the store supports it) their snapshot.
+//   - Turn timeout: in a started multiplayer game with more than one human seat that waits only
+//     on humans, a player who has not decided within TurnTimeout of the phase starting gets a bot
+//     decision (same Decider as the bot seats). The clock starts when a phase begins waiting on
+//     humans; it lives in memory only, so a restart restarts it.
+//   - Stuck bots: a running game that waits on a bot (a bot failed during an earlier request) gets
+//     its bots run again and is saved if they moved.
+//   - Removal: lobbies that were never started are dropped after LobbyMaxAge, finished games after
+//     FinishedMaxAge without activity and any game after IdleMaxAge without activity, together
+//     with their join code, change counter and (if the store supports it) their snapshot.
 //
 // The WebAssembly build never starts the janitor.
 
@@ -24,7 +27,7 @@ type Deleter interface {
 	Delete(gameID string) error
 }
 
-// DefaultJanitorInterval is how often StartJanitor checks timeouts and stale lobbies.
+// DefaultJanitorInterval is how often StartJanitor checks timeouts, stuck bots and old games.
 const DefaultJanitorInterval = 30 * time.Second
 
 // markWaiting restarts the turn clock when the game entered a new phase. Caller holds e.mu.
@@ -90,60 +93,96 @@ func (s *Service) Close() {
 // SweepResult counts what one Sweep did.
 type SweepResult struct {
 	Takeovers      int // bot decisions made for timed-out humans
-	LobbiesRemoved int
+	LobbiesRemoved int // open lobbies dropped (stale or idle)
+	GamesRemoved   int // started games dropped (finished or idle)
+	BotsResumed    int // games whose stuck bots were run again
 }
 
-// Sweep makes bot decisions for humans past the turn timeout and removes stale lobbies.
+func (r *SweepResult) add(o SweepResult) {
+	r.Takeovers += o.Takeovers
+	r.LobbiesRemoved += o.LobbiesRemoved
+	r.GamesRemoved += o.GamesRemoved
+	r.BotsResumed += o.BotsResumed
+}
+
+// Sweep drops old lobbies and games, re-runs stuck bots and makes bot decisions for humans past
+// the turn timeout.
 func (s *Service) Sweep() SweepResult {
 	s.mu.RLock()
 	entries := make([]*gameEntry, 0, len(s.games))
 
 	for _, e := range s.games {
-		if e.lobby != nil { // solo games are never touched
-			entries = append(entries, e)
-		}
+		entries = append(entries, e)
 	}
 
 	s.mu.RUnlock()
 
 	var res SweepResult
-
 	for _, e := range entries {
-		n, removed := s.sweepEntry(e)
-		res.Takeovers += n
-
-		if removed {
-			res.LobbiesRemoved++
-		}
+		res.add(s.sweepEntry(e))
 	}
 
 	return res
 }
 
-func (s *Service) sweepEntry(e *gameEntry) (int, bool) {
+func (s *Service) sweepEntry(e *gameEntry) SweepResult {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
+	var res SweepResult
+
 	switch {
 	case e.removed:
-		return 0, false
-	case !e.lobby.Started:
-		return 0, s.removeStaleLobby(e)
+	case e.game == nil: // open lobby
+		if s.staleLobby(e) || s.idle(e) {
+			if s.remove(e, "stale lobby") {
+				res.LobbiesRemoved++
+			}
+		}
+	case s.idle(e) || s.finishedExpired(e):
+		reason := "idle game"
+		if e.game.Over() {
+			reason = "finished game"
+		}
+
+		if s.remove(e, reason) {
+			res.GamesRemoved++
+		}
 	default:
-		return s.takeOver(e), false
+		if s.resumeBots(e) {
+			res.BotsResumed++
+		}
+
+		res.Takeovers = s.takeOver(e)
 	}
+
+	return res
 }
 
-// removeStaleLobby drops an open lobby older than lobbyMaxAge. Caller holds e.mu.
-func (s *Service) removeStaleLobby(e *gameEntry) bool {
-	if s.lobbyMaxAge <= 0 || s.now().Sub(e.createdAt) < s.lobbyMaxAge {
-		return false
-	}
+// staleLobby reports an open lobby older than lobbyMaxAge. Caller holds e.mu.
+func (s *Service) staleLobby(e *gameEntry) bool {
+	return s.lobbyMaxAge > 0 && s.now().Sub(e.createdAt) >= s.lobbyMaxAge
+}
 
+// idle reports a game or lobby without activity for idleMaxAge. Caller holds e.mu.
+func (s *Service) idle(e *gameEntry) bool {
+	return s.idleMaxAge > 0 && s.now().Sub(e.lastActive) >= s.idleMaxAge
+}
+
+// finishedExpired reports a finished game without activity for finishedMaxAge. Caller holds e.mu.
+func (s *Service) finishedExpired(e *gameEntry) bool {
+	return s.finishedMaxAge > 0 && e.game != nil && e.game.Over() &&
+		s.now().Sub(e.lastActive) >= s.finishedMaxAge
+}
+
+// remove drops the game from the store (if it supports Delete), the registry, the join codes and
+// the notifier. On a store error the game stays and the next sweep retries. Caller holds e.mu;
+// lock order is e.mu before s.mu.
+func (s *Service) remove(e *gameEntry, reason string) bool {
 	if d, ok := s.store.(Deleter); ok {
 		err := d.Delete(e.id)
 		if err != nil {
-			s.log.Error("delete stale lobby failed", "game", e.id, "err", err)
+			s.log.Error("delete game failed", "game", e.id, "reason", reason, "err", err)
 			return false
 		}
 	}
@@ -151,29 +190,57 @@ func (s *Service) removeStaleLobby(e *gameEntry) bool {
 	e.removed = true
 
 	s.mu.Lock()
-	delete(s.games, e.id)
+	if s.games[e.id] == e {
+		delete(s.games, e.id)
+	}
 
-	if s.codes[e.lobby.Code] == e.id {
+	if e.lobby != nil && s.codes[e.lobby.Code] == e.id {
 		delete(s.codes, e.lobby.Code)
 	}
 	s.mu.Unlock()
 
-	s.log.Info("stale lobby removed", "game", e.id, "code", e.lobby.Code,
-		"age", s.now().Sub(e.createdAt).Round(time.Second))
+	s.events.forget(e.id)
+
+	s.log.Info(reason+" removed", "game", e.id,
+		"age", s.now().Sub(e.createdAt).Round(time.Second),
+		"idle", s.now().Sub(e.lastActive).Round(time.Second))
+
+	return true
+}
+
+// resumeBots runs the bots of a game that waits on a bot seat (a bot failed in an earlier
+// request) and saves if they moved. Caller holds e.mu.
+func (s *Service) resumeBots(e *gameEntry) bool {
+	if pendingBotSeat(e.game) < 0 {
+		return false
+	}
+
+	n, err := s.runBots(e)
+	if err != nil {
+		s.log.Error("janitor: bots failed again", "game", e.id, "err", err)
+	}
+
+	if n == 0 {
+		return false
+	}
+
+	// save logs its own errors; there is nobody to report them to.
+	_ = s.save(e)
 
 	return true
 }
 
 // takeOver lets the bot decide for every human the current phase has waited on for longer than
-// the turn timeout, then runs the bots and saves. Caller holds e.mu.
+// the turn timeout, then runs the bots and saves. Only multiplayer games with at least two human
+// seats are affected: a single human keeps nobody waiting. Caller holds e.mu.
 func (s *Service) takeOver(e *gameEntry) int {
-	g := e.game
-	if s.turnTimeout <= 0 || g == nil || g.Over() || g.PhaseID() != e.waitPhase ||
-		s.now().Sub(e.waitSince) < s.turnTimeout {
+	if !s.turnTimedOut(e) {
 		return 0
 	}
 
+	g := e.game
 	players := g.Config().Players
+
 	phase := g.PhaseID()
 	taken := 0
 
@@ -207,7 +274,7 @@ func (s *Service) takeOver(e *gameEntry) int {
 		return 0
 	}
 
-	err := s.runBots(e)
+	_, err := s.runBots(e)
 	if err != nil {
 		s.log.Error("turn timeout: bots failed", "game", e.id, "err", err)
 	}
@@ -216,4 +283,27 @@ func (s *Service) takeOver(e *gameEntry) int {
 	_ = s.save(e)
 
 	return taken
+}
+
+// turnTimedOut reports a running multiplayer game with at least two humans that has waited in
+// the same phase for longer than the turn timeout. Caller holds e.mu.
+func (s *Service) turnTimedOut(e *gameEntry) bool {
+	g := e.game
+
+	return s.turnTimeout > 0 && g != nil && e.lobby != nil && !g.Over() &&
+		g.PhaseID() == e.waitPhase && s.now().Sub(e.waitSince) >= s.turnTimeout &&
+		humanSeats(g.Config().Players) >= 2
+}
+
+// humanSeats counts the seats not played by a bot.
+func humanSeats(players []engine.PlayerConfig) int {
+	n := 0
+
+	for _, p := range players {
+		if !p.IsBot {
+			n++
+		}
+	}
+
+	return n
 }

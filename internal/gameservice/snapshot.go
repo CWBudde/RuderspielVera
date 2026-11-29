@@ -21,8 +21,9 @@ import (
 // id frau-linke renamed to frau-lincke; 11: all 18 boat classes at the five regular regattas, new
 // Bundeswettbewerb station; 12: Aufholjagd, last place gets a stat boost with every event card;
 // 13: Korbwurf, Basketball Motivation depends on hits and a result phase follows; 14: ergo
-// fours at the Osnabrücker Ergo-Cup).
-const SnapshotVersion = 14
+// fours at the Osnabrücker Ergo-Cup; 15: mutual Seelenzwilling cards no longer mirror training
+// twice, a Sponsor extra pick is no longer lost when no draft opens).
+const SnapshotVersion = 15
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage
@@ -98,8 +99,10 @@ func (s *Service) Export(gameID string) (Snapshot, error) {
 }
 
 // Import replays a snapshot and registers the game, replacing a game with the same ID.
-// It does not call the store. Bots are not run: a snapshot is always saved after the bots
-// handed control back, so replaying it yields a game that waits on a human (or is over).
+// A snapshot is normally saved after the bots handed control back, but not when a bot failed
+// (the game was saved waiting on that bot). So Import runs the bots; it calls the store only if
+// they made a move. A bot error is logged, not returned: the game is still registered and the
+// janitor retries.
 func (s *Service) Import(snap Snapshot) (string, error) {
 	if snap.Version > 0 && snap.Version < SnapshotVersion {
 		return "", newError(StatusBadRequest, "err.snapshotOld")
@@ -144,6 +147,14 @@ func (s *Service) Import(snap Snapshot) (string, error) {
 		e.lobby = &l
 	}
 
+	// Activity clock: the last saved change, or now if the snapshot has no (sane) timestamp.
+	e.lastActive = s.now()
+	if !snap.UpdatedAt.IsZero() && snap.UpdatedAt.Before(e.lastActive) {
+		e.lastActive = snap.UpdatedAt
+	}
+
+	s.catchUpBots(e)
+
 	s.mu.Lock()
 	s.games[id] = e
 
@@ -153,6 +164,26 @@ func (s *Service) Import(snap Snapshot) (string, error) {
 	s.mu.Unlock()
 
 	return id, nil
+}
+
+// catchUpBots runs the bots of a freshly imported game that waits on a bot and saves if they
+// moved. e is not registered yet, but runBots and save expect the lock, so it is taken here.
+func (s *Service) catchUpBots(e *gameEntry) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if pendingBotSeat(e.game) < 0 {
+		return
+	}
+
+	n, err := s.runBots(e)
+	if err != nil {
+		s.log.Error("import: bots failed", "game", e.id, "err", err)
+	}
+
+	if n > 0 {
+		_ = s.save(e) // logs its own error; the next change saves again
+	}
 }
 
 // Count returns the number of registered games.

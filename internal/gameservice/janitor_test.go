@@ -1,6 +1,7 @@
 package gameservice
 
 import (
+	mrand "math/rand/v2"
 	"slices"
 	"sync"
 	"testing"
@@ -247,4 +248,289 @@ func TestJanitorStartClose(t *testing.T) {
 	time.Sleep(5 * time.Millisecond) // let a few ticks run
 	s.Close()
 	s.Close()
+}
+
+// playToEnd submits human decisions until the game is over.
+func playToEnd(t *testing.T, s *Service, cr CreateResponse, seed uint64) {
+	t.Helper()
+
+	rng := mrand.New(mrand.NewPCG(seed, 1))
+
+	view := cr.View
+	for steps := 0; view.Phase.Kind != engine.PhaseGameOver; steps++ {
+		if steps > 2000 {
+			t.Fatalf("no game over after %d decisions", steps)
+		}
+
+		next, err := s.Submit(cr.GameID, cr.Token, humanDecision(t, s, cr.GameID, rng))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		view = next
+	}
+}
+
+// TestFinishedAndIdleGamesRemoved: a finished game goes after FinishedMaxAge without activity, an
+// unfinished one only after IdleMaxAge; a decision restarts the idle clock. Removal clears the
+// registry, the store and the change counter.
+func TestFinishedAndIdleGamesRemoved(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	store := &delStore{saved: map[string]Snapshot{}}
+
+	s, err := New(Options{
+		Decider: SimpleDecider, Store: store, Now: clk.now,
+		FinishedMaxAge: 7 * 24 * time.Hour, IdleMaxAge: 30 * 24 * time.Hour,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := create(t, s, 5)
+	playToEnd(t, s, done, 5)
+
+	open := create(t, s, 6)
+
+	clk.advance(7*24*time.Hour - time.Minute)
+
+	if res := s.Sweep(); res != (SweepResult{}) {
+		t.Fatalf("removed too early: %+v", res)
+	}
+
+	clk.advance(2 * time.Minute)
+
+	if res := s.Sweep(); res.GamesRemoved != 1 {
+		t.Fatalf("GamesRemoved = %d, want 1", res.GamesRemoved)
+	}
+
+	if !slices.Equal(store.deleted, []string{done.GameID}) {
+		t.Fatalf("deleted = %v", store.deleted)
+	}
+
+	_, err = s.View(done.GameID, done.Token)
+	wantStatus(t, err, StatusNotFound)
+
+	s.events.mu.Lock()
+	_, versionLeft := s.events.versions[done.GameID]
+	s.events.mu.Unlock()
+
+	if versionLeft {
+		t.Fatal("change counter of the removed game left behind")
+	}
+
+	// A decision on day 20 keeps the open game alive past day 30.
+	clk.advance(13 * 24 * time.Hour)
+
+	_, err = s.Submit(open.GameID, open.Token, humanDecision(t, s, open.GameID, mrand.New(mrand.NewPCG(6, 1))))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clk.advance(29 * 24 * time.Hour)
+
+	if res := s.Sweep(); res.GamesRemoved != 0 {
+		t.Fatalf("active game removed: %+v", res)
+	}
+
+	clk.advance(2 * 24 * time.Hour)
+
+	if res := s.Sweep(); res.GamesRemoved != 1 {
+		t.Fatalf("idle game not removed: %+v", res)
+	}
+
+	if s.Count() != 0 {
+		t.Fatalf("Count = %d after removing both games", s.Count())
+	}
+}
+
+// TestIdleAgeFromSnapshot: a loaded game's idle clock starts at the snapshot's UpdatedAt.
+func TestIdleAgeFromSnapshot(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+
+	s1 := newService(t, nil)
+	cr := create(t, s1, 9)
+
+	snap, err := s1.Export(cr.GameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	snap.UpdatedAt = clk.now().Add(-31 * 24 * time.Hour)
+
+	s2, err := New(Options{Decider: SimpleDecider, Now: clk.now, IdleMaxAge: 30 * 24 * time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s2.Import(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if res := s2.Sweep(); res.GamesRemoved != 1 {
+		t.Fatalf("GamesRemoved = %d, want 1", res.GamesRemoved)
+	}
+}
+
+// flakyDecider is SimpleDecider that fails while fail is set.
+type flakyDecider struct {
+	mu   sync.Mutex
+	fail bool
+}
+
+func (f *flakyDecider) set(fail bool) {
+	f.mu.Lock()
+	f.fail = fail
+	f.mu.Unlock()
+}
+
+func (f *flakyDecider) decide(g *engine.Game, pid string, seat int, rng *mrand.Rand) (engine.Decision, error) {
+	f.mu.Lock()
+	fail := f.fail
+	f.mu.Unlock()
+
+	if fail {
+		return engine.Decision{}, errBoom
+	}
+
+	return SimpleDecider(g, pid, seat, rng)
+}
+
+// waitsOnBot reports whether the live game waits on a bot seat.
+func waitsOnBot(t *testing.T, s *Service, id string) bool {
+	t.Helper()
+
+	var stuck bool
+
+	err := s.WithGame(id, func(g *engine.Game) error {
+		stuck = pendingBotSeat(g) >= 0
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return stuck
+}
+
+// TestStuckBotsResumed: a bot error leaves the game saved while waiting on a bot. The janitor
+// runs the bots again and saves; importing the stuck snapshot also lets the bots catch up.
+func TestStuckBotsResumed(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	store := &delStore{saved: map[string]Snapshot{}}
+	dec := &flakyDecider{}
+
+	s, err := New(Options{Decider: dec.decide, Store: store, Now: clk.now})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cr := create(t, s, 4)
+	rng := mrand.New(mrand.NewPCG(4, 1))
+
+	// submit sends a human decision while every bot decision fails.
+	submit := func(d engine.Decision) error {
+		dec.set(true)
+		defer dec.set(false)
+
+		_, err := s.Submit(cr.GameID, cr.Token, d)
+
+		return err
+	}
+
+	for steps := 0; ; steps++ {
+		if steps > 200 {
+			t.Fatal("no bot was ever asked after a human decision")
+		}
+
+		err = submit(humanDecision(t, s, cr.GameID, rng))
+		if err != nil {
+			if AsError(err).Msg.Key != "err.botFailed" {
+				t.Fatalf("submit: %v", err)
+			}
+
+			break
+		}
+	}
+
+	if !waitsOnBot(t, s, cr.GameID) {
+		t.Fatal("game does not wait on the failed bot")
+	}
+
+	stuck := store.saved[cr.GameID]
+
+	// Import into a fresh service: the bots catch up and the result is saved.
+	store2 := &memStore{saved: map[string]Snapshot{}}
+
+	s2, err := New(Options{Decider: SimpleDecider, Store: store2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s2.Import(stuck)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if waitsOnBot(t, s2, cr.GameID) {
+		t.Fatal("imported game still waits on a bot")
+	}
+
+	if got := len(store2.saved[cr.GameID].Decisions); got <= len(stuck.Decisions) {
+		t.Fatalf("import did not save the bot moves: %d decisions, stuck at %d", got, len(stuck.Decisions))
+	}
+
+	// The janitor resumes the original game.
+	if res := s.Sweep(); res.BotsResumed != 1 {
+		t.Fatalf("BotsResumed = %d, want 1", res.BotsResumed)
+	}
+
+	if waitsOnBot(t, s, cr.GameID) {
+		t.Fatal("game still waits on a bot after the sweep")
+	}
+
+	if got := len(store.saved[cr.GameID].Decisions); got <= len(stuck.Decisions) {
+		t.Fatalf("sweep did not save the bot moves: %d decisions, stuck at %d", got, len(stuck.Decisions))
+	}
+
+	if res := s.Sweep(); res.BotsResumed != 0 {
+		t.Fatalf("second sweep resumed again: %+v", res)
+	}
+}
+
+// TestTurnTimeoutNeedsTwoHumans: a lobby game started by the host alone (one human, bots for the
+// rest) is never taken over.
+func TestTurnTimeoutNeedsTwoHumans(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	s := newJanitorService(t, nil, clk)
+
+	host, err := s.CreateLobby(CreateLobbyRequest{PlayerName: "Vera", Seats: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s.StartLobby(host.GameID, host.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	phase0, _ := phaseState(t, s, host.GameID)
+
+	clk.advance(time.Hour)
+
+	if res := s.Sweep(); res.Takeovers != 0 {
+		t.Fatalf("single-human game taken over: %+v", res)
+	}
+
+	if phase, _ := phaseState(t, s, host.GameID); phase != phase0 {
+		t.Fatalf("phase moved: %s -> %s", phase0, phase)
+	}
 }

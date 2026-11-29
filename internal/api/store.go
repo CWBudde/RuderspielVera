@@ -89,6 +89,16 @@ func (s *Server) loadAll(dir string) error {
 
 	for _, de := range entries {
 		name := de.Name()
+		if !de.IsDir() && isTempFile(name) {
+			// Left over from a save that crashed between create and rename.
+			err := os.Remove(filepath.Join(dir, name))
+			if err != nil {
+				s.log.Warn("removing temp file failed", "file", name, "err", err)
+			}
+
+			continue
+		}
+
 		if de.IsDir() || !strings.HasSuffix(name, ".json") {
 			continue
 		}
@@ -102,6 +112,18 @@ func (s *Server) loadAll(dir string) error {
 	s.log.Info("games loaded", "count", s.svc.Count(), "dir", dir)
 
 	return nil
+}
+
+// isTempFile matches the temp files of fileStore.Save (".<gameID>-<random>.tmp").
+func isTempFile(name string) bool {
+	rest, ok := strings.CutPrefix(name, ".")
+	if !ok || !strings.HasSuffix(rest, ".tmp") {
+		return false
+	}
+
+	id, _, ok := strings.Cut(rest, "-")
+
+	return ok && gameservice.ValidGameID(id)
 }
 
 func (s *Server) loadFile(id, path string) error {

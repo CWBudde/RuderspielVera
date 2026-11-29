@@ -77,3 +77,12 @@ func (s *Service) Subscribe(gameID, token string) (<-chan uint64, func(), error)
 
 	return ch, unsubscribe, nil
 }
+
+// forget drops the change counter of a removed game. Open subscriptions stay valid until they
+// unsubscribe; they just never fire again.
+func (n *notifier) forget(gameID string) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	delete(n.versions, gameID)
+}
