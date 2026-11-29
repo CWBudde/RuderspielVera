@@ -60,7 +60,10 @@ func (g *Game) runEreignisStation() (*data.Ereignis, []Msg) {
 	return ev, details
 }
 
-// nextCompetition returns the first competition after the current station (or nil).
+// season is the season of the year of the current station (rules.json sectionSeasons).
+func (g *Game) season() string { return g.d.Season(g.d.Calendar[g.station].Section) }
+
+// nextCompetition returns the next competition after the current station, or nil.
 func (g *Game) nextCompetition() *data.Competition {
 	for i := g.station + 1; i < len(g.d.Calendar); i++ {
 		if c := g.d.Competitions[g.d.Calendar[i].Competition]; c != nil {
@@ -75,6 +78,10 @@ func (g *Game) nextCompetition() *data.Competition {
 // ergo card only when the next competition is of that kind (no Maschsee-Monster in the Ergo-Cup
 // winter), and a modifier only when a later station would still consume it.
 func (g *Game) ereignisDrawable(e *data.Ereignis) bool {
+	if slices.Contains(e.NotInSeasons, g.season()) {
+		return false
+	}
+
 	if e.Scope != data.ScopeAny {
 		next := g.nextCompetition()
 		if next == nil || !data.ScopeMatches(e.Scope, next) {

@@ -6,6 +6,20 @@
     "distance": 1500,
     "water": true,
     "guestOffset": 0.5,
+    "weatherTable": [
+      "regen",
+      "regen",
+      "hitze",
+      "wind",
+      "wind",
+      "kaelte",
+      "kaelte",
+      "kaelte",
+      "kaelte",
+      "normal",
+      "normal",
+      "normal"
+    ],
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -229,6 +243,20 @@
     "context": "langstrecke",
     "water": true,
     "guestOffset": -2.5,
+    "weatherTable": [
+      "regen",
+      "regen",
+      "regen",
+      "hitze",
+      "wind",
+      "wind",
+      "kaelte",
+      "kaelte",
+      "kaelte",
+      "normal",
+      "normal",
+      "normal"
+    ],
     "weights": {
       "ausdauer": 2,
       "motivation": 1

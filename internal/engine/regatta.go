@@ -114,7 +114,8 @@ func (g *Game) applyCompetitionEreignisse(cs *compState) {
 			cs.weather = Weather(forced.Weather)
 			cs.notes = append(cs.notes, msg("note.weatherFixed", "name", dataMsg("ereignis", forced.ID, "name")))
 		} else {
-			cs.weather = Weather(g.d.Rules.WeatherTable[rollD(g.rng, 6)-1])
+			table := g.d.WeatherTable(cs.def)
+			cs.weather = Weather(table[rollD(g.rng, len(table))-1])
 		}
 
 		g.addLog("info", "", msg("log.weather", "competition", dataMsg("station", g.d.Calendar[cs.station].ID, "name"),

@@ -183,7 +183,7 @@ func (b *brain) expectedTrainer(tm *team, c *compModel) float64 {
 	weathers := []engine.Weather{""}
 	if c.def.Water {
 		weathers = weathers[:0]
-		for _, w := range b.d.Rules.WeatherTable {
+		for _, w := range b.d.WeatherTable(c.def) {
 			weathers = append(weathers, engine.Weather(w))
 		}
 	}
@@ -232,7 +232,7 @@ func (b *brain) expectedEventBonus(r engine.RowerView, c *compModel) float64 {
 		return float64(def.Bonus)
 	}
 
-	table := b.d.Rules.WeatherTable
+	table := b.d.WeatherTable(c.def)
 	if !c.def.Water || len(table) == 0 {
 		return 0
 	}

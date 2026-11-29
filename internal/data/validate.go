@@ -11,6 +11,7 @@ var (
 	validAges     = []string{"kinder", "b", "a"}
 	validGenders  = []string{"w", "m"}
 	validWeather  = []string{"regen", "hitze", "wind", "kaelte", "normal"}
+	validSeasons  = []string{"fruehling", "sommer", "herbst", "winter"}
 	validContexts = []string{"", "ergo", "sprint", "langstrecke"}
 	validScopes   = []string{ScopeWater, ScopeErgo, ScopeAny}
 	stationTypes  = []string{
@@ -588,6 +589,14 @@ func validateHoops(p *problems, id string, h *Hoops) {
 // validateCompetitions checks every competition and its races.
 func (d *Data) validateCompetitions(p *problems) {
 	for id, comp := range d.Competitions {
+		if len(comp.WeatherTable) > 0 {
+			if !comp.Water {
+				p.addf("competition %s: weatherTable without water", id)
+			}
+
+			validWeatherTable(p, "competition "+id, comp.WeatherTable)
+		}
+
 		if len(comp.Weights) == 0 {
 			p.addf("competition %s: no weights", id)
 		}
@@ -662,15 +671,8 @@ func (d *Data) validateRules(p *problems) {
 
 	d.validateIncidents(p)
 
-	if len(rules.WeatherTable) != 6 {
-		p.addf("rules: weatherTable needs 6 faces")
-	}
-
-	for _, w := range rules.WeatherTable {
-		if !slices.Contains(validWeather, w) {
-			p.addf("rules: bad weather %q", w)
-		}
-	}
+	validWeatherTable(p, "rules", rules.WeatherTable)
+	d.validateSeasons(p)
 
 	if rules.Deal.Trainers <= 0 {
 		p.addf("rules: bad deal sizes")
@@ -881,4 +883,43 @@ func (d *Data) checkRaceFillable(race Race) error {
 // problemf formats a single validation finding.
 func problemf(format string, args ...any) error {
 	return dataError(fmt.Sprintf(format, args...))
+}
+
+// validWeatherTable checks a weather table: at least one entry, all known weathers.
+func validWeatherTable(p *problems, where string, table []string) {
+	if len(table) == 0 {
+		p.addf("%s: empty weatherTable", where)
+	}
+
+	for _, w := range table {
+		if !slices.Contains(validWeather, w) {
+			p.addf("%s: bad weather %q", where, w)
+		}
+	}
+}
+
+// validateSeasons checks that every calendar section has a season and that cards only exclude
+// known seasons.
+func (d *Data) validateSeasons(p *problems) {
+	for _, st := range d.Calendar {
+		if s := d.Season(st.Section); !slices.Contains(validSeasons, s) {
+			p.addf("rules: sectionSeasons: section %d has bad season %q", st.Section, s)
+		}
+	}
+
+	for _, e := range d.Events {
+		for _, s := range e.NotInSeasons {
+			if !slices.Contains(validSeasons, s) {
+				p.addf("event %s: bad season %q", e.Type, s)
+			}
+		}
+	}
+
+	for _, e := range d.Ereignisse {
+		for _, s := range e.NotInSeasons {
+			if !slices.Contains(validSeasons, s) {
+				p.addf("ereignis %s: bad season %q", e.ID, s)
+			}
+		}
+	}
 }

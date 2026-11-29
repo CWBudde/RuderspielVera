@@ -31,6 +31,20 @@
   },
   "krebsPenalty": 10,
   "weatherTable": ["regen", "hitze", "wind", "kaelte", "normal", "normal"],
+  "sectionSeasons": {
+    "1": "herbst",
+    "2": "winter",
+    "3": "winter",
+    "4": "winter",
+    "5": "fruehling",
+    "6": "fruehling",
+    "7": "sommer",
+    "8": "sommer",
+    "9": "sommer",
+    "10": "sommer",
+    "11": "herbst",
+    "12": "herbst"
+  },
   "eventCardsPerStation": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2],
   "comebackBoost": 3,
   "deal": {

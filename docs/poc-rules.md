@@ -200,6 +200,14 @@ random walk:
 - PoC assumption: the weather (d6, §8: 1 Regen, 2 Hitze, 3 Wind, 4 Kälte, 5–6 Normal) is rolled and
   shown **before** trainer choice and lineup, so the trainer is the reaction to the weather.
   Ergo-Cups have no weather.
+- Designer rule: a competition can have its own weather table (`weatherTable` in
+  `competitions.json`). Hildesheim (autumn, long distance): Regen 3/12, Hitze 1/12, Wind 2/12,
+  Kälte 3/12, Normal 3/12. Bremen (early spring): Regen 2/12, Hitze 1/12, Wind 2/12, Kälte 4/12,
+  Normal 3/12. All other water regattas use the d6.
+- Designer rule: every calendar section has a season of the year (`sectionSeasons` in
+  `rules.json`): section 1 autumn, 2–4 winter, 5–6 spring, 7–10 summer, 11–12 autumn. Event cards
+  and Ereignisse can be excluded by season (`notInSeasons`): Eisbaden im Maschsee and
+  Nikolausrudern are never drawn in summer.
 - Each player picks one trainer for the whole competition (§7.1); required as soon as the player
   enters at least one race.
 - Score per entry (§10.1 working model, PoC weights; designer rule 10.4):

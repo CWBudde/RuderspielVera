@@ -140,6 +140,7 @@
     "value": 0,
     "bonus": 8,
     "weathers": ["kaelte"],
+    "notInSeasons": ["sommer"],
     "description": "Wer im Januar im Maschsee badet, friert nie: Bei Wasserregatten mit Kälte bekommt das Boot dieser Person +8."
   },
   {

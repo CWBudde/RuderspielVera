@@ -282,6 +282,7 @@
     "effect": "all_stat",
     "stat": "technik",
     "value": 1,
+    "notInSeasons": ["sommer"],
     "description": "Verkleidet und in gemischten Booten wird ruhig und sauber gerudert: Alle Ruderer +1 Technik."
   },
   {

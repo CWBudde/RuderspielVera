@@ -100,6 +100,8 @@ type EventType struct {
 	Bonus    int            `json:"bonus,omitempty"`    // per-rower entry bonus at matching competitions
 	Weathers []string       `json:"weathers,omitempty"` // bonus only in one of these weathers
 	Context  string         `json:"context,omitempty"`  // bonus only at competitions with this context
+	// NotInSeasons lists the seasons (rules.json sectionSeasons) in which the card is never dealt.
+	NotInSeasons []string `json:"notInSeasons,omitempty"`
 }
 
 // Ereignis is a global modifier card.
@@ -117,6 +119,8 @@ type Ereignis struct {
 	Stat    string             `json:"stat,omitempty"`    // all_stat, random_rower_stat
 	Weights map[string]float64 `json:"weights,omitempty"` // weight_mod: added to the competition weights
 	Value   int                `json:"value"`
+	// NotInSeasons lists the seasons (rules.json sectionSeasons) in which the card is never drawn.
+	NotInSeasons []string `json:"notInSeasons,omitempty"`
 }
 
 // Ereignis effect kinds.
@@ -241,6 +245,9 @@ type Competition struct {
 	Distance int    `json:"distance,omitempty"`
 	// GuestOffset is added to the guest crews' stat level at this competition.
 	GuestOffset float64 `json:"guestOffset,omitempty"`
+	// WeatherTable replaces rules.json weatherTable at this water competition (equally likely
+	// entries, repeat a weather to make it likelier).
+	WeatherTable []string `json:"weatherTable,omitempty"`
 }
 
 type Selection struct {
@@ -303,11 +310,14 @@ type Rules struct {
 		Points    int `json:"points"`
 		MaxRowers int `json:"maxRowers"`
 	} `json:"camp"`
-	Selections           map[string]Selection `json:"selections"`
-	Incidents            Incidents            `json:"incidents"`
-	KrebsPenalty         int                  `json:"krebsPenalty"`
-	WeatherTable         []string             `json:"weatherTable"` // d6 faces
-	EventCardsPerStation []int                `json:"eventCardsPerStation"`
+	Selections   map[string]Selection `json:"selections"`
+	Incidents    Incidents            `json:"incidents"`
+	KrebsPenalty int                  `json:"krebsPenalty"`
+	WeatherTable []string             `json:"weatherTable"` // default, equally likely entries
+	// SectionSeasons maps a calendar section ("1".."12") to its season of the year
+	// (fruehling, sommer, herbst, winter); cards can be excluded by season (notInSeasons).
+	SectionSeasons       map[string]string `json:"sectionSeasons"`
+	EventCardsPerStation []int             `json:"eventCardsPerStation"`
 	// ComebackBoost: at an event station, a player in sole or shared last place (not everyone tied)
 	// also gets this much on the weakest trainable stat of every rower dealt a card (Aufholjagd).
 	ComebackBoost int `json:"comebackBoost"`
@@ -560,6 +570,20 @@ func (d *Data) StarterBoat(class string) *Boat {
 	}
 
 	return nil
+}
+
+// WeatherTable returns the weather table of a water competition: its own one or the default.
+func (d *Data) WeatherTable(c *Competition) []string {
+	if c != nil && len(c.WeatherTable) > 0 {
+		return c.WeatherTable
+	}
+
+	return d.Rules.WeatherTable
+}
+
+// Season returns the season of the year of a calendar section (rules.json sectionSeasons).
+func (d *Data) Season(section int) string {
+	return d.Rules.SectionSeasons[strconv.Itoa(section)]
 }
 
 // EventType returns the event type definition or nil.

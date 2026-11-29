@@ -250,6 +250,8 @@ func TestEventScopeAndBonus(t *testing.T) {
 		{"sprint card before RVB", stationIndex(t, g, StationEvent, 10), "spurtstark", true},
 		{"water card in the winter", stationIndex(t, g, StationEvent, 1), "regenjacke", true},
 		{"stat card any time", stationIndex(t, g, StationEvent, 10), "kraftraum", true},
+		{"Eisbaden in the winter", stationIndex(t, g, StationEvent, 1), "eisbaden", true},
+		{"no Eisbaden in the summer", stationIndex(t, g, StationEvent, 6), "eisbaden", false},
 	}
 	t.Run("seelenzwilling needs a second rower", func(t *testing.T) {
 		lone := &player{rowers: g.players[0].rowers[:1]}
@@ -464,4 +466,50 @@ func abs(x int) int {
 	}
 
 	return x
+}
+
+func TestSeasonsAndWeatherTables(t *testing.T) {
+	t.Parallel()
+
+	g := newGame(t, 3)
+
+	nikolaus := g.d.Ereignisse[slices.IndexFunc(g.d.Ereignisse, func(e data.Ereignis) bool {
+		return e.ID == "nikolausrudern"
+	})]
+
+	g.station = stationIndex(t, g, StationEreignis, 0) // section 2, winter
+	if !g.ereignisDrawable(&nikolaus) {
+		t.Errorf("Nikolausrudern not drawable in the winter")
+	}
+
+	g.station = stationIndex(t, g, StationEreignis, 6) // section 8, summer
+	if g.season() != "sommer" || g.ereignisDrawable(&nikolaus) {
+		t.Errorf("Nikolausrudern drawable in season %q", g.season())
+	}
+
+	share := func(comp string, w Weather) float64 {
+		table := g.d.WeatherTable(g.d.Competitions[comp])
+		n := 0
+
+		for _, x := range table {
+			if Weather(x) == w {
+				n++
+			}
+		}
+
+		return float64(n) / float64(len(table))
+	}
+
+	def := float64(1) / 6
+	if share("hildesheim", WeatherHitze) >= def {
+		t.Errorf("Hildesheim Hitze share %.2f, want below %.2f", share("hildesheim", WeatherHitze), def)
+	}
+
+	if share("bremen", WeatherKaelte) <= def {
+		t.Errorf("Bremen Kälte share %.2f, want above %.2f", share("bremen", WeatherKaelte), def)
+	}
+
+	if share("kassel", WeatherHitze) != def {
+		t.Errorf("Kassel should use the default table")
+	}
 }

@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"slices"
+
 	"ruderspiel/internal/data"
 )
 
@@ -123,22 +125,26 @@ func (g *Game) drawEventType(pl *player) *data.EventType {
 // eventDrawable reports whether an event card type may be dealt to pl now: a mission only while
 // one is achievable, a Seelenzwilling only to a team with a second rower to link, a water / ergo /
 // context card only while a matching competition is still ahead (no Ergo-Bestzeit-Fieber after
-// the last Ergo-Cup).
-func (g *Game) eventDrawable(pl *player, e *data.EventType) bool {
-	switch e.Type {
+// the last Ergo-Cup), and never in a season the card excludes (notInSeasons).
+func (g *Game) eventDrawable(pl *player, card *data.EventType) bool {
+	if slices.Contains(card.NotInSeasons, g.season()) {
+		return false
+	}
+
+	switch card.Type {
 	case "mission":
 		return len(g.possibleMissions()) > 0
 	case eventTwin:
 		return len(pl.rowers) > 1
 	}
 
-	if e.Scope == data.ScopeAny && e.Context == "" {
+	if card.Scope == data.ScopeAny && card.Context == "" {
 		return true
 	}
 
 	for j := g.station + 1; j < len(g.d.Calendar); j++ {
 		c := g.d.Competitions[g.d.Calendar[j].Competition]
-		if c != nil && data.ScopeMatches(e.Scope, c) && (e.Context == "" || e.Context == c.Context) {
+		if c != nil && data.ScopeMatches(card.Scope, c) && (card.Context == "" || card.Context == c.Context) {
 			return true
 		}
 	}
