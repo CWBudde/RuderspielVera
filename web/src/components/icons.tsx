@@ -163,7 +163,8 @@ export function Emblem({ className }: { className?: string }) {
   );
 }
 
-export function StationIcon({ type, name, className }: { type: StationType; name?: string; className?: string }) {
+/** id is the calendar.json station id; it tells the selection stations apart. */
+export function StationIcon({ type, id, className }: { type: StationType; id?: string; className?: string }) {
   const cls = cn("size-5", className);
   if (type === "training") return <OarsIcon className={cls} />;
   if (type === "regatta") return <ShellIcon className={cls} />;
@@ -173,8 +174,8 @@ export function StationIcon({ type, name, className }: { type: StationType; name
   if (type === "ergocup" || type === "jtfo") return <Trophy className={cls} strokeWidth={2} />;
   if (type === "setup") return <ClipboardList className={cls} strokeWidth={2} />;
   if (type === "selection") {
-    if (name === "Wanderfahrt") return <Mountain className={cls} strokeWidth={2} />;
-    if (name === "WR5") return <Snowflake className={cls} strokeWidth={2} />;
+    if (id === "s8-wanderfahrt") return <Mountain className={cls} strokeWidth={2} />;
+    if (id === "s3-wr5") return <Snowflake className={cls} strokeWidth={2} />;
     return <BasketballIcon className={cls} />;
   }
   return <Anchor className={cls} />;

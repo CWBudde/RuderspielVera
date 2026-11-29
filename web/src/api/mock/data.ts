@@ -40,6 +40,7 @@ export class Rng {
 
 // ---------- calendar (Regelwerk §2.2, 52 stations) ----------
 
+/** Type, name and, where the UI depends on it, the real calendar.json id. */
 type StationDef = [StationType, string, string?];
 
 const SECTIONS: StationDef[][] = [
@@ -56,7 +57,7 @@ const SECTIONS: StationDef[][] = [
   ],
   [
     ["event", "Event"],
-    ["selection", "WR5"],
+    ["selection", "WR5", "s3-wr5"],
     ["training", "Training"],
     ["ereignis", "Ereignis"],
     ["ergocup", "DRC-Ergo-Cup"],
@@ -69,7 +70,7 @@ const SECTIONS: StationDef[][] = [
   ],
   [
     ["event", "Event"],
-    ["selection", "Basketballturnier"],
+    ["selection", "Basketballturnier", "s5-basketball"],
     ["training", "Training"],
     ["ereignis", "Ereignis"],
     ["camp", "Hankensbüttel"],
@@ -90,7 +91,7 @@ const SECTIONS: StationDef[][] = [
   ],
   [
     ["event", "Event"],
-    ["selection", "Wanderfahrt"],
+    ["selection", "Wanderfahrt", "s8-wanderfahrt"],
     ["training", "Training"],
     ["ereignis", "Ereignis"],
     ["regatta", "Regatta Schillerschule"],
@@ -138,9 +139,9 @@ const INFO: Record<string, string> = {
 export function buildCalendar(): StationView[] {
   const out: StationView[] = [];
   SECTIONS.forEach((sec, si) => {
-    for (const [type, name] of sec) {
+    for (const [type, name, id] of sec) {
       out.push({
-        id: `mock-${out.length}`,
+        id: id ?? `mock-${out.length}`,
         index: out.length,
         section: si + 1,
         type,

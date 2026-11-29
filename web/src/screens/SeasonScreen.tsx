@@ -56,7 +56,7 @@ function StationDot({
     >
       <span className={cn("flex flex-col items-center leading-none", size === "board" && "scale-[0.9]")}>
         <span className={cn("num", size === "board" ? "text-[1.5cqw]" : "text-base")}>{st.index + 1}</span>
-        <StationIcon type={st.type} name={st.name} className={size === "board" ? "size-[1.8cqw]" : "size-5"} />
+        <StationIcon type={st.type} id={st.id} className={size === "board" ? "size-[1.8cqw]" : "size-5"} />
       </span>
     </button>
   );
@@ -167,7 +167,7 @@ export function SeasonScreen() {
                     className="grid size-9 place-items-center rounded-full border-2 border-ink"
                     style={{ background: stationColor(selected.type).bg }}
                   >
-                    <StationIcon type={selected.type} name={selected.name} className="size-4" />
+                    <StationIcon type={selected.type} id={selected.id} className="size-4" />
                   </span>
                   {selected.index + 1}. {stationName(selected)}
                 </SheetTitle>

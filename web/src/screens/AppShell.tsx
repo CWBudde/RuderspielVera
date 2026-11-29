@@ -94,7 +94,7 @@ export function AppShell() {
               className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink"
               style={{ background: col.bg, color: col.text }}
             >
-              <StationIcon type={station?.type ?? "setup"} name={station?.name} className="size-5" />
+              <StationIcon type={station?.type ?? "setup"} id={station?.id} className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-white/75">
