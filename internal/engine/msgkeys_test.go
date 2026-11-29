@@ -71,16 +71,7 @@ func collectKeys(t *testing.T, dir string, keys map[string]string) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.CallExpr:
-				if !funcs[funcName(n.Fun)] {
-					return true
-				}
-
-				for _, a := range n.Args {
-					if s, ok := stringLit(a); ok {
-						addKey(fset, a, s, keys)
-						break
-					}
-				}
+				collectCall(fset, n, funcs, keys)
 			case *ast.KeyValueExpr:
 				if id, ok := n.Key.(*ast.Ident); ok && (id.Name == "Key" || id.Name == "NameKey") {
 					if s, ok := stringLit(n.Value); ok {
@@ -91,6 +82,31 @@ func collectKeys(t *testing.T, dir string, keys map[string]string) {
 
 			return true
 		})
+	}
+}
+
+// collectCall adds the message key of a msg-like call: its first string literal, or the first two
+// for miniGameMsg (Korbwurf and ergo key).
+func collectCall(fset *token.FileSet, call *ast.CallExpr, funcs map[string]bool, keys map[string]string) {
+	want := 0
+
+	switch name := funcName(call.Fun); {
+	case name == "miniGameMsg":
+		want = 2
+	case funcs[name]:
+		want = 1
+	}
+
+	for _, a := range call.Args {
+		if want == 0 {
+			return
+		}
+
+		if s, ok := stringLit(a); ok {
+			addKey(fset, a, s, keys)
+
+			want--
+		}
 	}
 }
 

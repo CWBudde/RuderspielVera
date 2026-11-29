@@ -1,31 +1,72 @@
 import { useState } from "react";
 import { ArrowLeft, Dice5, Send } from "lucide-react";
-import type { HoopsView, HoopThrows, RowerView } from "@/api/types.gen";
+import type { HoopThrows, MiniGameView, RowerView } from "@/api/types.gen";
 import { useGame } from "@/hooks/game";
 import { Art } from "@/components/Art";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Button } from "@/components/ui/button";
 import { statLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { ErgoMachine } from "@/screens/phases/ErgoMachine";
 import { HoopsCourt } from "@/screens/phases/HoopsCourt";
 import { rowerName } from "@/i18n/data";
-import { t, tm } from "@/i18n";
+import { t, tm, type UiKey } from "@/i18n";
+
+type TextKey =
+  | "howTo"
+  | "back"
+  | "simulate"
+  | "done"
+  | "tryOf"
+  | "lastTry"
+  | "success"
+  | "fail"
+  | "successes"
+  | "rewards";
+
+/** UI texts per mini game. */
+const TEXT: Record<"hoops" | "ergo", Record<TextKey, UiKey>> = {
+  hoops: {
+    howTo: "hoops.howTo",
+    back: "hoops.back",
+    simulate: "hoops.simulate",
+    done: "hoops.done",
+    tryOf: "hoops.throwOf",
+    lastTry: "hoops.lastThrow",
+    success: "hoops.hit",
+    fail: "hoops.miss",
+    successes: "hoops.hits",
+    rewards: "hoops.rewards",
+  },
+  ergo: {
+    howTo: "ergo.howTo",
+    back: "hoops.back",
+    simulate: "ergo.simulate",
+    done: "ergo.done",
+    tryOf: "ergo.strokeOf",
+    lastTry: "ergo.lastStroke",
+    success: "ergo.good",
+    fail: "ergo.bad",
+    successes: "ergo.goods",
+    rewards: "ergo.rewards",
+  },
+};
 
 /**
- * Korbwurf: every rower throws hoops.throws times, one rower after the other. `shots` are all
- * results so far in that order. onRelease must save the results right away: the throw counts even
- * if the page is reloaded during the flight.
+ * A selection mini game (Korbwurf or Ergo-Sprint): every rower makes game.tries tries, one rower
+ * after the other. `shots` are all results so far in that order. onRelease must save the results
+ * right away: the try counts even if the page is reloaded before its animation ends.
  */
-export function HoopsGame({
+export function MiniGamePlay({
   rowers,
-  hoops,
+  game,
   shots,
   onRelease,
   onLanded,
   onBack,
 }: {
   rowers: RowerView[];
-  hoops: HoopsView;
+  game: MiniGameView;
   shots: boolean[];
   onRelease: (shots: boolean[]) => void;
   onLanded: (shots: boolean[]) => void;
@@ -33,12 +74,23 @@ export function HoopsGame({
 }) {
   const { view, submit, submitting } = useGame();
   const [flying, setFlying] = useState(false);
-  const total = rowers.length * hoops.throws;
+  const text = TEXT[game.game === "ergo" ? "ergo" : "hoops"];
+  const tries = game.tries;
+  const total = rowers.length * tries;
   const done = shots.length >= total;
-  const current = done ? undefined : rowers[Math.floor(shots.length / hoops.throws)];
-  const shotsOf = (i: number) => shots.slice(i * hoops.throws, (i + 1) * hoops.throws);
+  const current = done ? undefined : rowers[Math.floor(shots.length / tries)];
+  const shotsOf = (i: number) => shots.slice(i * tries, (i + 1) * tries);
   const hitsOf = (i: number) => shotsOf(i).filter(Boolean).length;
   const last = shots.at(-1);
+
+  const release = (hit: boolean) => {
+    setFlying(true);
+    onRelease([...shots, hit]);
+  };
+  const land = (hit: boolean) => {
+    setFlying(false);
+    onLanded([...shots, hit]);
+  };
 
   const send = () => {
     const throws: HoopThrows[] = rowers
@@ -50,7 +102,7 @@ export function HoopsGame({
   return (
     <PhaseFrame
       title={tm(view.phase.title)}
-      prompt={done ? t("hoops.done") : t("hoops.howTo")}
+      prompt={done ? t(text.done) : t(text.howTo)}
       footer={
         <div className="flex items-center gap-2">
           {shots.length === 0 && (
@@ -60,7 +112,7 @@ export function HoopsGame({
               className="size-12"
               onClick={onBack}
               disabled={flying || submitting}
-              aria-label={t("hoops.back")}
+              aria-label={t(text.back)}
             >
               <ArrowLeft />
             </Button>
@@ -72,7 +124,7 @@ export function HoopsGame({
             onClick={send}
             disabled={flying || submitting}
           >
-            {done ? <Send /> : <Dice5 />} {done ? t("common.confirm") : t("hoops.simulate")}
+            {done ? <Send /> : <Dice5 />} {done ? t("common.confirm") : t(text.simulate)}
           </Button>
         </div>
       }
@@ -87,33 +139,39 @@ export function HoopsGame({
               <div className="min-w-0 flex-1">
                 <p className="truncate num text-2xl leading-none text-navy">{rowerName(current)}</p>
                 <p className="text-sm font-semibold">
-                  {statLabel("kraft")} {current.stats.kraft ?? 0} · {statLabel("technik")} {current.stats.technik ?? 0}{" "}
-                  · {t("hoops.throwOf", { n: (shots.length % hoops.throws) + 1, total: hoops.throws })}
+                  {statLabel("kraft")} {current.stats.kraft ?? 0}
+                  {game.game !== "ergo" && ` · ${statLabel("technik")} ${current.stats.technik ?? 0}`} ·{" "}
+                  {t(text.tryOf, { n: (shots.length % tries) + 1, total: tries })}
                 </p>
               </div>
             </div>
-            <HoopsCourt
-              age={current.age}
-              kraft={current.stats.kraft ?? 0}
-              technik={current.stats.technik ?? 0}
-              throwIndex={shots.length % hoops.throws}
-              disabled={submitting}
-              onRelease={(hit) => {
-                setFlying(true);
-                onRelease([...shots, hit]);
-              }}
-              onLanded={(hit) => {
-                setFlying(false);
-                onLanded([...shots, hit]);
-              }}
-            />
+            {game.game === "ergo" ? (
+              <ErgoMachine
+                key={current.id}
+                kraft={current.stats.kraft ?? 0}
+                strokes={shotsOf(rowers.indexOf(current))}
+                disabled={submitting}
+                onRelease={release}
+                onLanded={land}
+              />
+            ) : (
+              <HoopsCourt
+                age={current.age}
+                kraft={current.stats.kraft ?? 0}
+                technik={current.stats.technik ?? 0}
+                throwIndex={shots.length % tries}
+                disabled={submitting}
+                onRelease={release}
+                onLanded={land}
+              />
+            )}
           </section>
         )}
         <section>
           <p className="mb-2 min-h-6 font-bold" role="status">
             {last !== undefined && !flying && (
               <span key={shots.length} className={last ? "text-leaf" : "text-destructive"}>
-                {t("hoops.lastThrow", { n: shots.length, result: last ? t("hoops.hit") : t("hoops.miss") })}
+                {t(text.lastTry, { n: shots.length, result: last ? t(text.success) : t(text.fail) })}
               </span>
             )}
           </p>
@@ -129,8 +187,8 @@ export function HoopsGame({
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate font-bold">{rowerName(r)}</span>
-                  <span className="flex gap-1" role="img" aria-label={t("hoops.hits", { hits: hitsOf(i) })}>
-                    {Array.from({ length: hoops.throws }, (_, k) => (
+                  <span className="flex gap-1" role="img" aria-label={t(text.successes, { hits: hitsOf(i) })}>
+                    {Array.from({ length: tries }, (_, k) => (
                       <span
                         key={k}
                         className={cn(
@@ -143,13 +201,13 @@ export function HoopsGame({
                     ))}
                   </span>
                   <span className="w-10 text-right num text-xl" title={statLabel("motivation")}>
-                    {mine.length > 0 ? `+${hoops.rewards[hitsOf(i)]}` : "–"}
+                    {mine.length > 0 ? `+${game.rewards[hitsOf(i)]}` : "–"}
                   </span>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 text-sm text-ink/75">{t("hoops.rewards", { rewards: hoops.rewards.join(" / ") })}</p>
+          <p className="mt-2 text-sm text-ink/75">{t(text.rewards, { rewards: game.rewards.join(" / ") })}</p>
         </section>
       </div>
     </PhaseFrame>

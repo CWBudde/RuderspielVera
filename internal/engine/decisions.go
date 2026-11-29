@@ -84,7 +84,9 @@ func (g *Game) validate(pl *player, p *phase, dec Decision) error {
 			return err
 		}
 
-		return validateThrows(p.selection.Hoops, dec.RowerIDs, dec.Throws)
+		mg, _ := p.selection.MiniGame()
+
+		return validateThrows(mg, dec.RowerIDs, dec.Throws)
 	case PhaseEventSwap:
 		return validateSwap(dec.Swap)
 	case PhaseRegatta:
@@ -109,8 +111,8 @@ func (g *Game) resolve(p *phase) {
 		}
 	case PhaseSelection:
 		for _, id := range p.required {
-			if h := p.selection.Hoops; h != nil {
-				p.hoopsResults[id] = g.applyHoops(g.playerByID(id), h, p.decisions[id])
+			if mg, kind := p.selection.MiniGame(); mg != nil {
+				p.miniGameResults[id] = g.applyMiniGame(g.playerByID(id), mg, kind, p.decisions[id])
 			} else {
 				g.applySelection(g.playerByID(id), p, p.decisions[id].RowerIDs)
 			}

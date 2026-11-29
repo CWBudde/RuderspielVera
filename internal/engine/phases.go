@@ -16,7 +16,7 @@ const (
 	stageEventReveal
 	stageEreignisReveal
 	stageResult
-	stageHoops
+	stageMiniGame
 )
 
 // phase is one decision round. It is resolved when every required player has decided.
@@ -34,13 +34,13 @@ type phase struct {
 	count       int             // selection
 	selection   *data.Selection // selection effect
 	selectionID string
-	// hoopsResults is the result prompt per player, filled when a hoops selection resolves.
-	hoopsResults map[string]Msg
-	comp         *compState // regatta
-	swap         map[string]string
-	prompts      map[string]Msg      // per-player prompt override
-	newEvents    map[string][]string // event reveal: rower IDs that got a card, per player
-	ereignis     *EreignisView
+	// miniGameResults is the result prompt per player, filled when a mini game selection resolves.
+	miniGameResults map[string]Msg
+	comp            *compState // regatta
+	swap            map[string]string
+	prompts         map[string]Msg      // per-player prompt override
+	newEvents       map[string][]string // event reveal: rower IDs that got a card, per player
+	ereignis        *EreignisView
 }
 
 func (p *phase) isRequired(playerID string) bool {
@@ -104,12 +104,12 @@ func (g *Game) enterStation(i int) {
 		sel := g.d.Rules.Selections[st.Selection]
 		prompt := msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", st.Selection, "label"))
 
-		if h := sel.Hoops; h != nil {
-			prompt = msg("prompt.hoops", "count", sel.Count, "throws", h.Throws())
+		if mg, kind := sel.MiniGame(); mg != nil {
+			prompt = miniGameMsg(kind, "prompt.hoops", "prompt.ergo", "count", sel.Count, "throws", mg.Tries())
 		}
 
 		p := g.newPhase(PhaseSelection, stageNone, all, dataMsg("station", st.ID, "name"), prompt)
-		p.hoopsResults = map[string]Msg{}
+		p.miniGameResults = map[string]Msg{}
 		p.count, p.selection, p.selectionID = sel.Count, &sel, st.Selection
 	case StationEvent:
 		prompts, dealt := g.runEventStation()
@@ -155,8 +155,8 @@ func (g *Game) afterPhase(p *phase) {
 			}
 		}
 	case PhaseSelection:
-		if p.selection.Hoops != nil {
-			g.openHoopsResult(p)
+		if mg, kind := p.selection.MiniGame(); mg != nil {
+			g.openMiniGameResult(p, kind)
 			return
 		}
 	case PhaseEventSwap:

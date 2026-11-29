@@ -552,37 +552,55 @@ func (d *Data) checkStationRefs(p *problems, station Station) {
 			p.addf("station %s: competition kind %q != station type %q", station.ID, c.Kind, station.Type)
 		}
 	case station.Type == "selection":
-		sel, ok := d.Rules.Selections[station.Selection]
-		if !ok || sel.Count <= 0 || (len(sel.Effect) == 0) == (sel.Hoops == nil) {
-			p.addf("station %s: bad selection %q (needs a count and either effect or hoops)", station.ID, station.Selection)
-		}
+		d.checkSelection(p, station)
+	}
+}
 
-		if sel.Hoops != nil {
-			validateHoops(p, station.Selection, sel.Hoops)
-		}
+// checkSelection checks the selection of a selection station: a count and either a fixed effect
+// or exactly one mini game, valid stats and ages.
+func (d *Data) checkSelection(p *problems, station Station) {
+	sel, ok := d.Rules.Selections[station.Selection]
 
-		for st := range sel.Effect {
-			if !slices.Contains(StatNames, st) {
-				p.addf("station %s: selection %q has bad effect stat %q", station.ID, station.Selection, st)
-			}
-		}
+	games := 0
+	if sel.Hoops != nil {
+		games++
+	}
 
-		for _, a := range sel.Ages {
-			if !slices.Contains(validAges, a) {
-				p.addf("station %s: selection %q has bad age %q", station.ID, station.Selection, a)
-			}
+	if sel.Ergo != nil {
+		games++
+	}
+
+	if !ok || sel.Count <= 0 || games > 1 || (len(sel.Effect) == 0) == (games == 0) {
+		p.addf("station %s: bad selection %q (needs a count and either effect or one mini game)",
+			station.ID, station.Selection)
+	}
+
+	if mg, kind := sel.MiniGame(); mg != nil {
+		validateMiniGame(p, station.Selection, kind, mg)
+	}
+
+	for st := range sel.Effect {
+		if !slices.Contains(StatNames, st) {
+			p.addf("station %s: selection %q has bad effect stat %q", station.ID, station.Selection, st)
+		}
+	}
+
+	for _, a := range sel.Ages {
+		if !slices.Contains(validAges, a) {
+			p.addf("station %s: selection %q has bad age %q", station.ID, station.Selection, a)
 		}
 	}
 }
 
-// validateHoops checks the rewards and the simulated hit chance of a Korbwurf selection.
-func validateHoops(p *problems, id string, h *Hoops) {
-	if len(h.Motivation) < 2 || h.Motivation[0] <= 0 || !slices.IsSorted(h.Motivation) {
-		p.addf("selection %s: hoops needs at least one throw and positive, non-decreasing motivation", id)
+// validateMiniGame checks the rewards and the simulated success chance of a selection mini game.
+func validateMiniGame(p *problems, id, kind string, mg *MiniGame) {
+	if len(mg.Motivation) < 2 || mg.Motivation[0] <= 0 || !slices.IsSorted(mg.Motivation) {
+		p.addf("selection %s: %s needs at least one try and positive, non-decreasing motivation", id, kind)
 	}
 
-	if hp := h.HitPercent; hp.PerTechnik < 0 || hp.Min < 0 || hp.Min > hp.Max || hp.Max > 100 {
-		p.addf("selection %s: hoops hitPercent needs perTechnik >= 0 and 0 <= min <= max <= 100", id)
+	c := mg.Chance
+	if !slices.Contains(StatNames, c.Stat) || c.PerStat < 0 || c.Min < 0 || c.Min > c.Max || c.Max > 100 {
+		p.addf("selection %s: %s chance needs a stat, perStat >= 0 and 0 <= min <= max <= 100", id, kind)
 	}
 }
 

@@ -281,7 +281,7 @@ export interface PhaseView {
   selectionEffect?: string; // German fallback, e.g. "+10 Motivation"
   selectionId?: string; // rules.json key; text "data.selection.<id>.label"
   selectionAges?: AgeGroup[]; // selection: pickable ages (empty = all)
-  hoops?: HoopsView; // selection: Korbwurf mini game
+  miniGame?: MiniGameView; // selection: Korbwurf or ergo mini game
   competition?: CompetitionView;
   draftOffer?: DraftCard[];
   draftOrder?: string[]; // player IDs
@@ -289,7 +289,7 @@ export interface PhaseView {
   waiting: boolean; // viewer already decided, waiting for others
   /**
    * Stage refines ack phases: "setup", "event" (event cards dealt), "ereignis" (global event
-   * revealed), "hoops" (Korbwurf results, in the prompt) or "result" (lastResult of this station
+   * revealed), "minigame" (Korbwurf or ergo results, in the prompt) or "result" (lastResult of this station
    * is shown). Empty for other phases.
    */
   stage?: PhaseStage;
@@ -312,14 +312,16 @@ export const StageNone: PhaseStage = "";
 export const StageSetup: PhaseStage = "setup";
 export const StageEvent: PhaseStage = "event";
 export const StageEreignis: PhaseStage = "ereignis";
-export const StageHoops: PhaseStage = "hoops";
+export const StageMiniGame: PhaseStage = "minigame";
 export const StageResult: PhaseStage = "result";
 /**
- * HoopsView describes the Korbwurf mini game of a selection phase.
+ * MiniGameView describes the mini game of a selection phase.
  */
-export interface HoopsView {
-  throws: number /* int */; // throws per rower
-  rewards: number /* int */[]; // Motivation by number of hits; len = throws + 1
+export interface MiniGameView {
+  game: string; // "hoops" (Korbwurf: throws, hits) | "ergo" (strokes, good strokes)
+  tries: number /* int */; // throws or strokes per rower
+  rewards: number /* int */[]; // Motivation by number of successes; len = tries + 1
+  stat: Stat; // the stat that makes it easier (technik for hoops, kraft for ergo)
 }
 export interface EreignisView {
   id: string; // ereignisse.json id; text "data.ereignis.<id>.name|description"
@@ -408,8 +410,9 @@ export interface Entry {
   boatId?: string; // empty for ergo and 8x (the best own eight rows)
 }
 /**
- * HoopThrows are the throws a player made for one picked rower (Korbwurf). The engine simulates
- * the rower's remaining throws from their Technik.
+ * HoopThrows are the tries a player made for one picked rower in a selection mini game: Korbwurf
+ * throws and hits, or ergo strokes and good strokes. The engine simulates the rower's remaining
+ * tries from the mini game's stat (Technik, Kraft).
  */
 export interface HoopThrows {
   rowerId: string;
@@ -424,7 +427,7 @@ export interface Decision {
   kind: PhaseKind;
   training?: TrainingAlloc[];
   rowerIds?: string[]; // selection
-  throws?: HoopThrows[]; // hoops selection; missing throws are simulated
+  throws?: HoopThrows[]; // mini game selection; missing tries are simulated
   swap?: Stat[]; // eventswap; nil = skip
   trainerId?: string; // regatta (ignored for ergocup if none)
   entries?: Entry[]; // regatta; omitted race = no entry

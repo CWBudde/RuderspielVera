@@ -1,7 +1,7 @@
 import { readStorage, writeStorage } from "@/lib/storage";
 
 /**
- * Saved Korbwurf progress, so that a reload can neither undo a miss nor lose a hit. There is only
+ * Saved mini game progress (Korbwurf throws, ergo strokes), so that a reload can neither undo a miss nor lose a hit. There is only
  * one record; it is ignored unless `id` (game, player and phase) matches.
  */
 export interface HoopsProgress {

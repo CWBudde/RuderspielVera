@@ -174,7 +174,24 @@ random walk:
   Siegesmotivation (4.1), events (Motivations-Event, Phönix, Verdopplung, Seelenzwilling, Livestream-Liebling,
   Maschseelauf, mission rewards; Nachtschicht im Kraftraum and Liebeskummer cost Motivation) and
   Ereignisse.
-- WR5 (§9.3): choose exactly 5 rowers, each +10 Motivation.
+- WR5 (§9.3, changed): choose exactly 5 rowers, who play the **Ergo-Sprint** mini game
+  (`rules.json` `selections.wr5.ergo`). The real Winter-Ruder-5-Kampf has five disciplines
+  (Ruderergometer, Unterarmstütz, Basketball free throws, Let's Dance, Krökel); the game uses the
+  ergometer only.
+  - Each rower rows 7 strokes; 0 to 7 clean strokes give +6 / +7 / +8 / +9 / +10 / +11 / +12 / +14
+    Motivation.
+  - A pointer sweeps over a timing bar and the rower slides with it; pulling (tap, click, Space)
+    while the pointer is in the green catch zone is a clean stroke. Kraft widens the zone (13 % of
+    the bar at Kraft 2, 27 % from Kraft 30), and the stroke rate rises with every stroke
+    (`web/src/lib/ergo.ts`). Split, meters and stroke rate on the monitor are cosmetic.
+  - Strokes that were not rowed (simulate button, bots, turn timeout) are simulated with the game
+    RNG: clean chance 10 % + 3 % per Kraft, at least 35 % and at most 85 %. Everybody then sees
+    their results.
+  - The client reports the rowed strokes (in `throws`, like the Korbwurf). The server only checks
+    that the numbers are possible.
+  - Sim, all strokes simulated, 500 games each from seed 1001 / 5001 (before → after): final points
+    66.9 → 67.8 / 66.9 → 67.3, Taktiker win rate 43.6 → 44.3 % / 42.9 → 39.6 %, guest crew 1st at
+    Ergo-Cups 29.1 → 27.2 % / 30.0 → 28.6 %, at JTFO 32.4 → 23.4 % / 33.0 → 27.6 %.
 - Basketballturnier (§9.4, changed): choose exactly 5 rowers, who play the **Korbwurf** mini game
   (`rules.json` `selections.basketball.hoops`).
   - Each rower throws 3 times; 0 / 1 / 2 / 3 hits give +2 / +5 / +8 / +10 Motivation.

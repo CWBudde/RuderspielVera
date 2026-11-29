@@ -17,6 +17,7 @@ import type {
   GameView,
   Gender,
   LogEntry,
+  MiniGameView,
   PhaseView,
   PlayerSummary,
   RaceResult,
@@ -382,7 +383,20 @@ function validateTraining(s: MockState, d: Decision, p: PlayerSummary) {
 }
 
 const HOOPS_STATION = "Basketballturnier";
-const HOOPS = { throws: 3, rewards: [2, 5, 8, 10] };
+const HOOPS: MiniGameView = { game: "hoops", tries: 3, rewards: [2, 5, 8, 10], stat: "technik" };
+const ERGO_STATION = "WR5";
+const ERGO: MiniGameView = { game: "ergo", tries: 7, rewards: [6, 7, 8, 9, 10, 11, 12, 14], stat: "kraft" };
+/** Success chance of a simulated try in percent (rules.json chance). */
+const MINI_CHANCE = {
+  hoops: { base: 25, perStat: 2, min: 35, max: 85 },
+  ergo: { base: 10, perStat: 3, min: 35, max: 85 },
+} as const;
+
+function miniGameFor(name: string): MiniGameView | undefined {
+  if (name === HOOPS_STATION) return HOOPS;
+  if (name === ERGO_STATION) return ERGO;
+  return undefined;
+}
 
 function selectionEffect(name: string): { text: string; apply: (r: RowerView) => void } {
   if (name === "Wanderfahrt") {
@@ -397,6 +411,10 @@ function selectionEffect(name: string): { text: string; apply: (r: RowerView) =>
   if (name === HOOPS_STATION) {
     // Only used for the text and the bots' rowers; your throws are handled in "selection".
     return { text: "+2 bis +10 Motivation", apply: (r) => addStat(r, "motivation", 6) };
+  }
+  if (name === ERGO_STATION) {
+    // Only used for the text and the bots' rowers; your strokes are handled in "selection".
+    return { text: "+6 bis +14 Motivation", apply: (r) => addStat(r, "motivation", 10) };
   }
   return { text: "+10 Motivation", apply: (r) => addStat(r, "motivation", 10) };
 }
@@ -805,20 +823,21 @@ export function decide(s: MockState, d: Decision) {
         throw new MockError(400, "Kinder dürfen hier nicht teilnehmen.");
       }
       const eff = selectionEffect(st.name);
-      const hoops = view.phase.hoops;
+      const mini = view.phase.miniGame;
       withRng(s, (rng) => {
         for (const id of ids) {
           const r = you.rowers.find((x) => x.id === id);
           if (!r) continue;
-          if (!hoops) {
+          if (!mini) {
             eff.apply(r);
             continue;
           }
           const played = d.throws?.find((x) => x.rowerId === id);
-          const chance = Math.max(35, Math.min(85, 25 + 2 * (r.stats.technik ?? 0))) / 100;
+          const c = MINI_CHANCE[mini.game as keyof typeof MINI_CHANCE];
+          const chance = Math.max(c.min, Math.min(c.max, c.base + c.perStat * (r.stats[mini.stat] ?? 0))) / 100;
           let hits = played?.hits ?? 0;
-          for (let k = played?.thrown ?? 0; k < hoops.throws; k++) if (rng.next() < chance) hits++;
-          addStat(r, "motivation", hoops.rewards[hits]);
+          for (let k = played?.thrown ?? 0; k < mini.tries; k++) if (rng.next() < chance) hits++;
+          addStat(r, "motivation", mini.rewards[hits]);
         }
       });
       withRng(s, (rng) => {
@@ -930,7 +949,7 @@ function phaseFor(s: MockState): PhaseView {
         prompt: raw("Wähle genau 5 Ruderer aus, die mitmachen."),
         count: 5,
         selectionEffect: eff.text,
-        ...(st.name === HOOPS_STATION ? { hoops: HOOPS } : {}),
+        ...(miniGameFor(st.name) ? { miniGame: miniGameFor(st.name) } : {}),
         ...(st.name === "Wanderfahrt" ? { selectionAges: ["b", "a"] as AgeGroup[] } : {}),
       };
     }
@@ -995,6 +1014,7 @@ export type JumpTarget =
   | "camp"
   | "selection"
   | "hoops"
+  | "ergo"
   | "event"
   | "eventswap"
   | "ereignis"
@@ -1011,6 +1031,7 @@ export type JumpTarget =
 export function jump(s: MockState, target: JumpTarget) {
   const typeFor: Record<string, string> = {
     hoops: "selection",
+    ergo: "selection",
     eventswap: "event",
     result: "regatta",
     draft: "regatta",
@@ -1024,7 +1045,8 @@ export function jump(s: MockState, target: JumpTarget) {
   else {
     for (let k = 1; k <= s.calendar.length; k++) {
       const i = (s.current + k) % s.calendar.length;
-      if (s.calendar[i].type === wantType && (target !== "hoops" || s.calendar[i].name === HOOPS_STATION)) {
+      const station = { hoops: HOOPS_STATION, ergo: ERGO_STATION }[target as string];
+      if (s.calendar[i].type === wantType && (!station || s.calendar[i].name === station)) {
         idx = i;
         break;
       }

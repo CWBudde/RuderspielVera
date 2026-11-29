@@ -114,15 +114,17 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	return pv
 }
 
-// fillSelectionView adds the open selection station's effect, age filter, Korbwurf data and the
+// fillSelectionView adds the open selection station's effect, age filter, mini game and the
 // number of rowers the player has to pick.
 func (g *Game) fillSelectionView(pv *PhaseView, playerID string) {
 	p := g.phase
 	pv.SelectionEffect = p.selection.Label
 	pv.SelectionID = p.selectionID
 
-	if h := p.selection.Hoops; h != nil {
-		pv.Hoops = &HoopsView{Throws: h.Throws(), Rewards: slices.Clone(h.Motivation)}
+	if mg, kind := p.selection.MiniGame(); mg != nil {
+		pv.MiniGame = &MiniGameView{
+			Game: kind, Tries: mg.Tries(), Rewards: slices.Clone(mg.Motivation), Stat: Stat(mg.Chance.Stat),
+		}
 	}
 
 	for _, a := range p.selection.Ages {
@@ -173,7 +175,7 @@ func (g *Game) newEventViews(playerID string) []EventCardView {
 
 var stageNames = map[stage]PhaseStage{
 	stageSetup: StageSetup, stageEventReveal: StageEvent, stageEreignisReveal: StageEreignis, stageResult: StageResult,
-	stageHoops: StageHoops,
+	stageMiniGame: StageMiniGame,
 }
 
 // raceViews returns the open competition's races with the scoring hints for client estimates.

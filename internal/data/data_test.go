@@ -211,13 +211,13 @@ func TestHoopsOdds(t *testing.T) {
 	}
 
 	h := d.Rules.Selections["basketball"].Hoops
-	if h.Throws() != 3 {
-		t.Errorf("%d throws, want 3", h.Throws())
+	if h.Tries() != 3 {
+		t.Errorf("%d throws, want 3", h.Tries())
 	}
 
 	for technik := range 60 {
-		c, next := h.HitChance(technik), h.HitChance(technik+1)
-		if c < h.HitPercent.Min || c > h.HitPercent.Max || next < c {
+		c, next := h.SuccessChance(technik), h.SuccessChance(technik+1)
+		if c < h.Chance.Min || c > h.Chance.Max || next < c {
 			t.Errorf("Technik %d: chance %d, next %d", technik, c, next)
 		}
 
@@ -228,8 +228,8 @@ func TestHoopsOdds(t *testing.T) {
 	}
 
 	// 1/8, 3/8, 3/8, 1/8 of 2, 5, 8, 10.
-	even := &Hoops{Motivation: []int{2, 5, 8, 10}}
-	even.HitPercent.Min, even.HitPercent.Max = 50, 50
+	even := &MiniGame{Motivation: []int{2, 5, 8, 10}}
+	even.Chance.Min, even.Chance.Max = 50, 50
 
 	if e := even.ExpectedMotivation(0); e != 6.375 {
 		t.Errorf("expected Motivation at 50 %%: %v, want 6.375", e)
@@ -244,10 +244,11 @@ func TestValidateHoops(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	bad := &Hoops{Motivation: []int{0, 5, 3}}
-	bad.HitPercent.Min, bad.HitPercent.Max = 90, 120
+	bad := &MiniGame{Motivation: []int{0, 5, 3}}
+	bad.Chance.Min, bad.Chance.Max = 90, 120
 	d.Rules.Selections["basketball"] = Selection{Count: 5, Hoops: bad}
 	d.Rules.Selections["wr5"] = Selection{Count: 5, Hoops: bad, Effect: map[string]int{"motivation": 10}}
+	d.Rules.Selections["wanderfahrt"] = Selection{Count: 5, Hoops: bad, Ergo: bad}
 
 	err = d.Validate()
 	if err == nil {
@@ -258,6 +259,8 @@ func TestValidateHoops(t *testing.T) {
 		"positive, non-decreasing motivation",
 		"0 <= min <= max <= 100",
 		`bad selection "wr5"`,
+		`bad selection "wanderfahrt"`,
+		"chance needs a stat",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing problem %q in:\n%v", want, err)

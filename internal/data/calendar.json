@@ -53,7 +53,7 @@
     "type": "selection",
     "name": "Winterruder-Fünfkampf (WR5)",
     "selection": "wr5",
-    "info": "Fünf Ruderer wählen: je +10 Motivation."
+    "info": "Fünf Ruderer wählen, jeder rudert 7 Schläge auf dem Ergo: +6 bis +14 Motivation."
   },
   {
     "id": "s3-training",

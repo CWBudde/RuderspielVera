@@ -241,8 +241,8 @@ func (b *brain) selection(count int) []string {
 			continue
 		}
 
-		if sel.Hoops != nil {
-			exp := sel.Hoops.ExpectedMotivation(r.Stats[engine.StatTechnik])
+		if mg, _ := sel.MiniGame(); mg != nil {
+			exp := mg.ExpectedMotivation(r.Stats[engine.Stat(mg.Chance.Stat)])
 			delta = engine.Stats{engine.StatMotivation: int(math.Round(exp))}
 		}
 

@@ -18,7 +18,7 @@ export const dataDe: Record<string, string> = {
   "data.station.s3-event.name": "Event",
   "data.station.s3-event.info": "Eventkarten für einzelne Ruderer.",
   "data.station.s3-wr5.name": "Winterruder-Fünfkampf (WR5)",
-  "data.station.s3-wr5.info": "Fünf Ruderer wählen: je +10 Motivation.",
+  "data.station.s3-wr5.info": "Fünf Ruderer wählen, jeder rudert 7 Schläge auf dem Ergo: +6 bis +14 Motivation.",
   "data.station.s3-training.name": "Training",
   "data.station.s3-training.info": "Trainingspunkte auf die eigenen Ruderer verteilen.",
   "data.station.s3-ereignis.name": "Ereignis",
@@ -474,7 +474,7 @@ export const dataDe: Record<string, string> = {
   "data.boat.pizza-express.name": "Pizza-Express",
   "data.selection.basketball.label": "+2 bis +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Ausdauer, +3 Motivation",
-  "data.selection.wr5.label": "+10 Motivation",
+  "data.selection.wr5.label": "+6 bis +14 Motivation",
   "data.guest.name": "Gastmannschaft",
 };
 
@@ -496,7 +496,7 @@ export const dataEn: Record<string, string> = {
   "data.station.s3-event.name": "Event",
   "data.station.s3-event.info": "Event cards for individual rowers.",
   "data.station.s3-wr5.name": "Winter Rowing Pentathlon (WR5)",
-  "data.station.s3-wr5.info": "Pick five rowers: +10 Motivation each.",
+  "data.station.s3-wr5.info": "Pick five rowers, each rows 7 strokes on the ergo: +6 to +14 Motivation.",
   "data.station.s3-training.name": "Training",
   "data.station.s3-training.info": "Spread training points across your own rowers.",
   "data.station.s3-ereignis.name": "Happening",
@@ -952,6 +952,6 @@ export const dataEn: Record<string, string> = {
   "data.boat.pizza-express.name": "Pizza-Express",
   "data.selection.basketball.label": "+2 to +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Endurance, +3 Motivation",
-  "data.selection.wr5.label": "+10 Motivation",
+  "data.selection.wr5.label": "+6 to +14 Motivation",
   "data.guest.name": "Guest crew",
 };

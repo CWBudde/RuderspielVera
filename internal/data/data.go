@@ -252,39 +252,60 @@ type Competition struct {
 
 type Selection struct {
 	Count  int            `json:"count"`
-	Effect map[string]int `json:"effect,omitempty"` // fixed effect per picked rower; or Hoops
-	Hoops  *Hoops         `json:"hoops,omitempty"`  // Korbwurf mini game instead of a fixed effect
+	Effect map[string]int `json:"effect,omitempty"` // fixed effect per picked rower; or a mini game
+	Hoops  *MiniGame      `json:"hoops,omitempty"`  // Korbwurf mini game instead of a fixed effect
+	Ergo   *MiniGame      `json:"ergo,omitempty"`   // ergometer mini game instead of a fixed effect
 	Label  string         `json:"label"`
 	Ages   []string       `json:"ages,omitempty"` // allowed age groups; empty = everyone
 }
 
-// Hoops is the Korbwurf mini game: every picked rower throws Throws() times and gets Motivation
-// depending on the hits.
-type Hoops struct {
-	Motivation []int `json:"motivation"` // Motivation by number of hits (index 0 = no hit)
-	// HitPercent is the hit chance of a simulated throw: base + perTechnik × Technik, clamped.
-	HitPercent struct {
-		Base       int `json:"base"`
-		PerTechnik int `json:"perTechnik"`
-		Min        int `json:"min"`
-		Max        int `json:"max"`
-	} `json:"hitPercent"`
+// Mini game kinds of a selection.
+const (
+	MiniGameHoops = "hoops"
+	MiniGameErgo  = "ergo"
+)
+
+// MiniGame returns the selection's mini game and its kind (MiniGameHoops, MiniGameErgo), or nil.
+func (s Selection) MiniGame() (*MiniGame, string) {
+	switch {
+	case s.Hoops != nil:
+		return s.Hoops, MiniGameHoops
+	case s.Ergo != nil:
+		return s.Ergo, MiniGameErgo
+	}
+
+	return nil, ""
 }
 
-// Throws is the number of throws per rower.
-func (h *Hoops) Throws() int { return len(h.Motivation) - 1 }
+// MiniGame is a selection mini game: every picked rower makes Tries() tries (Korbwurf throws,
+// ergometer strokes) and gets Motivation depending on the successes.
+type MiniGame struct {
+	Motivation []int `json:"motivation"` // Motivation by number of successes (index 0 = none)
+	// Chance is the success chance of a simulated try: base + perStat × the rower's Stat, clamped.
+	Chance struct {
+		Stat    string `json:"stat"`
+		Base    int    `json:"base"`
+		PerStat int    `json:"perStat"`
+		Min     int    `json:"min"`
+		Max     int    `json:"max"`
+	} `json:"chance"`
+}
 
-// HitChance is the hit chance of one simulated throw in percent.
-func (h *Hoops) HitChance(technik int) int {
-	hp := h.HitPercent
+// Tries is the number of tries per rower.
+func (h *MiniGame) Tries() int { return len(h.Motivation) - 1 }
 
-	return max(hp.Min, min(hp.Max, hp.Base+hp.PerTechnik*technik))
+// SuccessChance is the success chance of one simulated try in percent for a rower whose
+// Chance.Stat is stat.
+func (h *MiniGame) SuccessChance(stat int) int {
+	c := h.Chance
+
+	return max(c.Min, min(c.Max, c.Base+c.PerStat*stat))
 }
 
 // ExpectedMotivation is the mean Motivation of a rower whose throws are all simulated.
-func (h *Hoops) ExpectedMotivation(technik int) float64 {
-	p := float64(h.HitChance(technik)) / 100
-	n := h.Throws()
+func (h *MiniGame) ExpectedMotivation(stat int) float64 {
+	p := float64(h.SuccessChance(stat)) / 100
+	n := h.Tries()
 	dist := make([]float64, n+1) // dist[k] = probability of k hits so far
 	dist[0] = 1
 
