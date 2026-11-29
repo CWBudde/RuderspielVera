@@ -1,13 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1f3a5f"/>
-  <g stroke-linecap="round">
-    <g transform="rotate(45 32 32)">
-      <path d="M32 9v34" stroke="#fdf6e3" stroke-width="4.5"/>
-      <path d="M32 40c-5 0-6.5 3-6.5 7.5S28 57 32 57s6.5-5 6.5-9.5S37 40 32 40z" fill="#f3c431" stroke="#fdf6e3" stroke-width="2.5"/>
+  <linearGradient id="bg" x2="0" y2="1">
+    <stop stop-color="#1f3a5f"/>
+    <stop offset="1" stop-color="#1c5690"/>
+  </linearGradient>
+  <clipPath id="clip"><rect x="4" y="4" width="56" height="56" rx="11"/></clipPath>
+  <rect width="64" height="64" rx="15" fill="#1b2a41"/>
+  <rect x=".8" y=".8" width="62.4" height="62.4" rx="14.2" fill="#fdf6e3"/>
+  <g clip-path="url(#clip)">
+    <rect width="64" height="64" fill="url(#bg)"/>
+    <path d="M-2 51q5-4 10 0t10 0 10 0 10 0 10 0 10 0 10 0v17H-2z" fill="#2b78bb"/>
+    <path d="M-2 51q5-4 10 0t10 0 10 0 10 0 10 0 10 0 10 0M6 57.5q4-2.6 8 0t8 0M42 57.5q4-2.6 8 0t8 0" fill="none" stroke="#e3eff6" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(32 32) scale(.9) translate(-32 -32)">
+  <defs>
+    <g id="oar" stroke="#1b2a41" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 16v47" stroke-width="5"/>
+      <path d="M32 16v47" stroke="#fdf6e3" stroke-width="2.6"/>
+      <path d="M32 57.5v5.5" stroke="#c8643c" stroke-width="2.8"/>
+      <path d="M30.1 44.5h3.8v6.5h-3.8z" fill="#2b78bb" stroke-width="1.1"/>
+      <path d="M28.9 43.4h6.2v2.4h-6.2z" fill="#f3c431" stroke-width="1.1"/>
+      <g transform="translate(0 -2.5)">
+        <path d="M30.6 23.5C30.2 20 27.6 18.6 27.2 15L26.2 4.6Q26.2 3.2 27.6 3.1L38.8 4.4Q40.2 4.6 40.2 6L39.6 15.4C39.2 19 34.4 20 33.4 23.5z" fill="#fdf6e3" stroke-width="1.5"/>
+        <path d="M27.4 9.6 39.3 10.6 39 15 27.9 14z" fill="#2b78bb" stroke="none"/>
+        <path d="M32 22.5Q32.2 15 33.2 8" fill="none" stroke-width=".8" opacity=".5"/>
+      </g>
     </g>
-    <g transform="rotate(-45 32 32)">
-      <path d="M32 9v34" stroke="#fdf6e3" stroke-width="4.5"/>
-      <path d="M32 40c-5 0-6.5 3-6.5 7.5S28 57 32 57s6.5-5 6.5-9.5S37 40 32 40z" fill="#f3c431" stroke="#fdf6e3" stroke-width="2.5"/>
-    </g>
+    <g id="laurel" fill="#f3c431" stroke="#1b2a41" stroke-width=".6"><path d="M13.6 45.4A22.5 22.5 0 0 1 10.7 25.2" fill="none" stroke="#f3c431" stroke-width="1.1" stroke-linecap="round"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(12.9 44.4) rotate(202)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(12.9 44.4) rotate(274)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(10.5 39.1) rotate(217)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(10.5 39.1) rotate(289)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(9.5 33.3) rotate(232)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(9.5 33.3) rotate(304)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(10.1 27.4) rotate(247)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(10.1 27.4) rotate(319)"/><path d="M0 0Q2.6-3 7 0 2.6 3 0 0z" transform="translate(10.7 25.2) rotate(289)"/></g>
+  </defs>
+  <use href="#laurel"/>
+  <use href="#laurel" transform="matrix(-1 0 0 1 64 0)"/>
+  <use href="#oar" transform="rotate(41 32 33)"/>
+  <use href="#oar" transform="matrix(-1 0 0 1 64 0) rotate(41 32 33)"/>
   </g>
 </svg>
