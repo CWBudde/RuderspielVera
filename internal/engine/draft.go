@@ -57,8 +57,6 @@ func (g *Game) openDraft() bool {
 		eligible = append(eligible, i)
 	}
 
-	extra := g.sponsorPicks()
-
 	var offer []poolCard
 
 	switch {
@@ -68,6 +66,10 @@ func (g *Game) openDraft() bool {
 	case !slices.ContainsFunc(g.players, func(p *player) bool { return len(g.personalOffer(p)) > 0 }):
 		return false
 	}
+
+	// Consume pending Sponsor picks only once the draft really opens; a skipped draft keeps
+	// them for the next one.
+	extra := g.sponsorPicks()
 
 	ps := g.draftOrder()
 

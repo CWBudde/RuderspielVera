@@ -8,6 +8,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -805,7 +806,14 @@ func TestValidateTraining(t *testing.T) {
 		}, ""},
 		{"too few", training, []TrainingAlloc{alloc("aw1", StatKraft, 9)}, "err.trainTotal{points=10"},
 		{"too many", training, []TrainingAlloc{alloc("aw1", StatKraft, 11)}, "err.trainTotal{points=10"},
-		{"negative", training, []TrainingAlloc{alloc("aw1", StatKraft, 12), alloc("aw2", StatKraft, -2)}, "err.trainPositive"},
+		{"negative", training, []TrainingAlloc{
+			alloc("aw1", StatKraft, 8), alloc("am1", StatKraft, 4), alloc("aw2", StatKraft, -2),
+		}, "err.trainPositive"},
+		// 2 × 6148914691236517206 + 6148914691236517214 wraps around to exactly 10.
+		{"overflow wrap", training, []TrainingAlloc{
+			alloc("aw1", StatKraft, 6148914691236517206), alloc("aw2", StatKraft, 6148914691236517206),
+			alloc("am1", StatKraft, 6148914691236517214),
+		}, "err.trainTotal{points=10"},
 		{"bad stat", training, []TrainingAlloc{alloc("aw1", "magie", 10)}, "err.unknownStat"},
 		{"motivation", training, []TrainingAlloc{
 			alloc("aw1", StatKraft, 9), alloc("aw1", StatMotivation, 1),
@@ -1512,5 +1520,142 @@ func TestComebackBoostForLastPlace(t *testing.T) {
 
 	if !reflect.DeepEqual(boosted, map[string]int{"p3": 1}) {
 		t.Errorf("comeback boosts %v, want one for p3", boosted)
+	}
+}
+
+// TestReciprocalSeelenzwilling checks that two rowers holding Seelenzwilling cards pointing at
+// each other mirror one training exactly once, and that both cards are spent by it.
+func TestReciprocalSeelenzwilling(t *testing.T) {
+	t.Parallel()
+
+	g := newGame(t, 5)
+	pl := testPlayer(g)
+	holder, partner := pl.rower("bm1"), pl.rower("bm2")
+	def := g.d.EventType("seelenzwilling")
+	holder.event = &eventCard{def: def, partner: partner}
+	partner.event = &eventCard{def: def, partner: holder}
+
+	g.applyTraining(pl, []TrainingAlloc{
+		{RowerID: "bm1", Stat: StatKraft, Points: 4},
+		{RowerID: "bm2", Stat: StatTechnik, Points: 6},
+	})
+
+	want := Stats{StatKraft: 14, StatAusdauer: 10, StatSpeed: 10, StatTechnik: 16, StatMotivation: 10}
+	if !reflect.DeepEqual(holder.stats, want) || !reflect.DeepEqual(partner.stats, want) {
+		t.Fatalf("bm1 %v, bm2 %v, want both %v", holder.stats, partner.stats, want)
+	}
+
+	if !holder.event.spent || !partner.event.spent {
+		t.Fatalf("cards spent %v / %v, want both", holder.event.spent, partner.event.spent)
+	}
+
+	twinLogs := 0
+
+	for _, e := range g.log {
+		if e.Msg.Key == "log.twinTraining" {
+			twinLogs++
+		}
+	}
+
+	if twinLogs != 1 {
+		t.Errorf("%d twin log lines, want 1", twinLogs)
+	}
+}
+
+// TestSkippedDraftKeepsSponsor checks that a draft that does not open (empty pool, no personal
+// offer) leaves a pending Sponsor pick for the next draft.
+func TestSkippedDraftKeepsSponsor(t *testing.T) {
+	t.Parallel()
+
+	g := newGame(t, 10)
+	g.station = g.competitionIndex("bremen")
+
+	for _, pl := range g.players {
+		pl.isBot = true // no personal offer (Paintrain)
+	}
+
+	var sponsor *data.Ereignis
+
+	for i := range g.d.Ereignisse {
+		if g.d.Ereignisse[i].Effect == data.EffSponsorPick {
+			sponsor = &g.d.Ereignisse[i]
+		}
+	}
+
+	if sponsor == nil {
+		t.Fatal("no sponsor Ereignis in the data")
+	}
+
+	g.pending = append(g.pending, sponsor)
+	pool := g.pool
+	g.pool = nil
+
+	if g.openDraft() {
+		t.Fatal("draft opened with an empty pool")
+	}
+
+	if !slices.Contains(g.pending, sponsor) {
+		t.Fatal("skipped draft consumed the sponsor pick")
+	}
+
+	g.pool = pool
+	if !g.openDraft() {
+		t.Fatal("no draft")
+	}
+
+	if n := len(g.draft.order); n != len(g.players)+sponsor.Value {
+		t.Errorf("draft order %v, want %d picks", g.draft.order, len(g.players)+sponsor.Value)
+	}
+
+	if slices.Contains(g.pending, sponsor) {
+		t.Error("sponsor pick not consumed by the opened draft")
+	}
+}
+
+// TestDecisionLogStripsForeignFields checks that the stored decision keeps only the payload of
+// its kind.
+func TestDecisionLogStripsForeignFields(t *testing.T) {
+	t.Parallel()
+
+	g := newGame(t, 9)
+	id := g.PhaseID()
+	swap := [2]Stat{StatKraft, StatTechnik}
+
+	err := g.Submit("p1", Decision{
+		PhaseID: id, Kind: PhaseAck,
+		Training:    []TrainingAlloc{{RowerID: "x", Stat: StatKraft, Points: 1}},
+		RowerIDs:    []string{"x"},
+		Throws:      []HoopThrows{{RowerID: "x"}},
+		Swap:        &swap,
+		TrainerID:   "t",
+		Entries:     []Entry{{RaceID: "r"}},
+		DraftCardID: "c",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := g.decisions[len(g.decisions)-1].Decision
+	if want := (Decision{PhaseID: id, Kind: PhaseAck}); !reflect.DeepEqual(got, want) {
+		t.Errorf("stored %+v, want %+v", got, want)
+	}
+
+	training := Decision{
+		PhaseID: "p", Kind: PhaseTraining,
+		Training: []TrainingAlloc{{RowerID: "x", Stat: StatKraft, Points: 1}},
+		Entries:  []Entry{{RaceID: "r"}}, TrainerID: "t",
+	}
+	if got := cloneDecision(training); got.Entries != nil || got.TrainerID != "" || len(got.Training) != 1 {
+		t.Errorf("training clone %+v", got)
+	}
+
+	regatta := Decision{
+		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t",
+		Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}}}, RowerIDs: []string{"x"},
+	}
+	if got := cloneDecision(regatta); !reflect.DeepEqual(got, Decision{
+		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t", Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}}},
+	}) {
+		t.Errorf("regatta clone %+v", got)
 	}
 }

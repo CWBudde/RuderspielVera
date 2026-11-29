@@ -147,8 +147,8 @@ type Game struct {
 
 // Config errors returned by New.
 var (
-	ErrPlayerCount = errors.New("2 bis 4 Spieler erforderlich")
-	ErrBadPlayerID = errors.New("leere oder doppelte Spieler-ID")
+	ErrPlayerCount = errors.New("2 to 4 players required")
+	ErrBadPlayerID = errors.New("empty or duplicate player ID")
 )
 
 // New deals the cards and opens the first phase.
@@ -159,7 +159,7 @@ func New(cfg Config) (*Game, error) {
 	}
 
 	if n := len(cfg.Players); n < 2 || n > 4 {
-		return nil, fmt.Errorf("%w, nicht %d", ErrPlayerCount, n)
+		return nil, fmt.Errorf("%w, got %d", ErrPlayerCount, n)
 	}
 
 	g := &Game{

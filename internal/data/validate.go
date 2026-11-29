@@ -198,6 +198,8 @@ func (d *Data) validateEvents(p *problems) {
 	}
 
 	types := map[string]bool{}
+	fallback := false
+
 	for _, e := range d.Events {
 		if types[e.Type] {
 			p.addf("event %s: duplicate type", e.Type)
@@ -206,6 +208,16 @@ func (d *Data) validateEvents(p *problems) {
 		types[e.Type] = true
 
 		d.validateEventType(p, e)
+
+		if e.Weight > 0 && e.Scope == ScopeAny && e.Context == "" && !conditionalEvents[e.Type] {
+			fallback = true
+		}
+	}
+
+	// The engine's eventDrawable filters the deck per player; without a card that is always
+	// drawable the weighted pick could find nothing.
+	if len(d.Events) > 0 && !fallback {
+		p.addf("events: need a card with scope any and no context (always drawable)")
 	}
 
 	for _, t := range []string{"wetter", "wachstum", "phoenix", "tausch", "verdopplung", "seelenzwilling", "mission"} {
@@ -216,6 +228,10 @@ func (d *Data) validateEvents(p *problems) {
 
 	d.validateEreignisse(p)
 }
+
+// conditionalEvents are event card types that the engine deals only in some situations (a
+// mission only while one is achievable, a Seelenzwilling only to a team with two rowers).
+var conditionalEvents = map[string]bool{"mission": true, "seelenzwilling": true}
 
 // validateEventType checks one event card type, in particular its scope and data-driven effects.
 func (d *Data) validateEventType(p *problems, card EventType) {
@@ -304,7 +320,16 @@ func validateEreignis(p *problems, card Ereignis) {
 		p.addf("ereignis %s: effect %s needs scope water", card.ID, card.Effect)
 	}
 
+	validateEreignisEffect(p, card)
+}
+
+// validateEreignisEffect checks the effect-specific fields of one Ereignis card.
+func validateEreignisEffect(p *problems, card Ereignis) {
 	switch card.Effect {
+	case EffTrainingPoints:
+		if card.Value <= 0 {
+			p.addf("ereignis %s: training_points value must be > 0", card.ID)
+		}
 	case EffForceWeather:
 		if !slices.Contains(validWeather, card.Weather) {
 			p.addf("ereignis %s: bad weather %q", card.ID, card.Weather)
@@ -367,27 +392,40 @@ func (d *Data) validateMissions(p *problems) {
 	}
 
 	for _, ms := range d.Missions {
-		c := ms.Condition
-		if c.Type != "medal" && c.Type != "starts" {
-			p.addf("mission %s: bad condition type %q", ms.ID, c.Type)
-		}
-
-		if c.Type == "medal" && c.Medal != "gold" && c.Medal != "any" {
-			p.addf("mission %s: bad medal %q", ms.ID, c.Medal)
-		}
-
-		if c.Type == "starts" && c.Count <= 0 {
-			p.addf("mission %s: starts count must be > 0", ms.ID)
-		}
-
-		for _, cid := range []string{c.Competition, c.Before} {
-			if cid != "" && d.Competitions[cid] == nil {
-				p.addf("mission %s: unknown competition %q", ms.ID, cid)
-			}
-		}
+		d.validateMissionCondition(p, ms.ID, ms.Condition)
 
 		if ms.Reward.Type != "stat" && ms.Reward.Type != "points" {
 			p.addf("mission %s: bad reward type %q", ms.ID, ms.Reward.Type)
+		}
+	}
+}
+
+// validateMissionCondition checks the condition of mission id: type, medal, count and the
+// class / kind / competition filters that the engine's competitionMatches understands.
+func (d *Data) validateMissionCondition(p *problems, id string, cond MissionCondition) {
+	if cond.Type != "medal" && cond.Type != "starts" {
+		p.addf("mission %s: bad condition type %q", id, cond.Type)
+	}
+
+	if cond.Type == "medal" && cond.Medal != "gold" && cond.Medal != "any" {
+		p.addf("mission %s: bad medal %q", id, cond.Medal)
+	}
+
+	if cond.Type == "starts" && cond.Count <= 0 {
+		p.addf("mission %s: starts count must be > 0", id)
+	}
+
+	if _, ok := seatsByClass[cond.Class]; cond.Class != "" && !ok {
+		p.addf("mission %s: bad class %q", id, cond.Class)
+	}
+
+	if cond.Kind != "" && !slices.Contains(competitionKinds, cond.Kind) {
+		p.addf("mission %s: bad kind %q", id, cond.Kind)
+	}
+
+	for _, cid := range []string{cond.Competition, cond.Before} {
+		if cid != "" && d.Competitions[cid] == nil {
+			p.addf("mission %s: unknown competition %q", id, cid)
 		}
 	}
 }
@@ -498,6 +536,12 @@ func (d *Data) checkStationRefs(p *problems, s Station) {
 
 		if sel.Hoops != nil {
 			validateHoops(p, s.Selection, sel.Hoops)
+		}
+
+		for st := range sel.Effect {
+			if !slices.Contains(StatNames, st) {
+				p.addf("station %s: selection %q has bad effect stat %q", s.ID, s.Selection, st)
+			}
 		}
 
 		for _, a := range sel.Ages {

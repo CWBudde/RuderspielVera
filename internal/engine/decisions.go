@@ -128,25 +128,34 @@ func (g *Game) resolve(p *phase) {
 	}
 }
 
+// cloneDecision deep-copies the payload fields that belong to d.Kind and drops all others, so
+// the decision log stores only what the phase reads (e.g. an ack carries no training or entries).
 func cloneDecision(d Decision) Decision {
-	cp := d
-	cp.Training = slices.Clone(d.Training)
+	cp := Decision{PhaseID: d.PhaseID, Kind: d.Kind}
 
-	cp.RowerIDs = slices.Clone(d.RowerIDs)
-	cp.Throws = slices.Clone(d.Throws)
+	switch d.Kind {
+	case PhaseTraining:
+		cp.Training = slices.Clone(d.Training)
+	case PhaseSelection:
+		cp.RowerIDs = slices.Clone(d.RowerIDs)
+		cp.Throws = slices.Clone(d.Throws)
+	case PhaseEventSwap:
+		if d.Swap != nil {
+			s := *d.Swap
+			cp.Swap = &s
+		}
+	case PhaseRegatta:
+		cp.TrainerID = d.TrainerID
 
-	if d.Swap != nil {
-		s := *d.Swap
-		cp.Swap = &s
-	}
-
-	cp.Entries = make([]Entry, len(d.Entries))
-	for i, e := range d.Entries {
-		cp.Entries[i] = Entry{RaceID: e.RaceID, RowerIDs: slices.Clone(e.RowerIDs), BoatID: e.BoatID}
-	}
-
-	if len(d.Entries) == 0 {
-		cp.Entries = nil
+		if len(d.Entries) > 0 {
+			cp.Entries = make([]Entry, len(d.Entries))
+			for i, e := range d.Entries {
+				cp.Entries[i] = Entry{RaceID: e.RaceID, RowerIDs: slices.Clone(e.RowerIDs), BoatID: e.BoatID}
+			}
+		}
+	case PhaseDraft:
+		cp.DraftCardID = d.DraftCardID
+	case PhaseAck, PhaseGameOver:
 	}
 
 	return cp

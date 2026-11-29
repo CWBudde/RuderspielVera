@@ -39,6 +39,12 @@ func (g *Game) validateTraining(pl *player, p *phase, allocs []TrainingAlloc) er
 			return invalid("err.trainPositive")
 		}
 
+		// Reject single allocations above the budget before summing, so that huge values
+		// cannot overflow total and wrap around to p.points.
+		if alloc.Points > p.points {
+			return invalid("err.trainTotal", "points", p.points, "total", alloc.Points)
+		}
+
 		total += alloc.Points
 		rowers[alloc.RowerID] = true
 	}
@@ -81,12 +87,12 @@ func (g *Game) applyTraining(pl *player, allocs []TrainingAlloc) {
 func (g *Game) applyTwinTraining(pl *player, allocs []TrainingAlloc) {
 	for _, r := range pl.rowers {
 		card := r.event
-		if card == nil || card.def.Type != "seelenzwilling" || card.spent || card.partner == nil {
+		if card == nil || card.def.Type != eventTwin || card.spent || card.partner == nil {
 			continue
 		}
 
-		p := card.partner
-		fromR, fromP := trainedPoints(allocs, r.id), trainedPoints(allocs, p.id)
+		partner := card.partner
+		fromR, fromP := trainedPoints(allocs, r.id), trainedPoints(allocs, partner.id)
 
 		if len(fromR) == 0 && len(fromP) == 0 {
 			continue
@@ -94,13 +100,19 @@ func (g *Game) applyTwinTraining(pl *player, allocs []TrainingAlloc) {
 
 		card.spent = true
 
+		// A reciprocal card on the partner (both point at each other) would mirror the
+		// same points a second time: spend it together with this one.
+		if pc := partner.event; pc != nil && pc.def.Type == eventTwin && !pc.spent && pc.partner == r {
+			pc.spent = true
+		}
+
 		for _, s := range TrainableStats {
-			p.addStat(s, fromR[s])
+			partner.addStat(s, fromR[s])
 			r.addStat(s, fromP[s])
 		}
 
 		g.addLog("event", pl.id, msg("log.twinTraining", "card", dataMsg("event", card.def.Type, "name"),
-			"rower", rowerName(r), "partner", rowerName(p)))
+			"rower", rowerName(r), "partner", rowerName(partner)))
 	}
 }
 

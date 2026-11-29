@@ -506,17 +506,6 @@ func parse() (*Data, error) {
 	return d, nil
 }
 
-// Boat returns the boat with the given ID or nil.
-func (d *Data) Boat(id string) *Boat {
-	for i := range d.Boats {
-		if d.Boats[i].ID == id {
-			return &d.Boats[i]
-		}
-	}
-
-	return nil
-}
-
 // StarterBoat returns the starter boat of a class (the eight Kraftwerk for "8x") or nil.
 func (d *Data) StarterBoat(class string) *Boat {
 	for i := range d.Boats {

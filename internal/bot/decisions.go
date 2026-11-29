@@ -103,8 +103,8 @@ func (b *brain) gain(ol *outlook, rowerID string, delta engine.Stats) float64 {
 
 	for k, c := range ol.comps {
 		w := 0.0
-		for s, x := range delta {
-			w += c.weights[s] * float64(x)
+		for _, s := range engine.AllStats {
+			w += c.weights[s] * float64(delta[s])
 		}
 
 		val += rawEps * lookahead[k] * w
@@ -114,8 +114,8 @@ func (b *brain) gain(ol *outlook, rowerID string, delta engine.Stats) float64 {
 		c := ol.comps[st.k]
 
 		w := 0.0
-		for s, x := range delta {
-			w += c.weights[s] * float64(x)
+		for _, s := range engine.AllStats {
+			w += c.weights[s] * float64(delta[s])
 		}
 
 		if w == 0 {

@@ -264,3 +264,48 @@ func TestValidateHoops(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateDrawabilityAndRefs(t *testing.T) {
+	t.Parallel()
+
+	d, err := parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Only conditional or scoped event cards left: nothing is drawable in every situation.
+	for i := range d.Events {
+		if d.Events[i].Type != "mission" && d.Events[i].Type != "seelenzwilling" {
+			d.Events[i].Scope = ScopeWater
+		}
+	}
+
+	for i := range d.Ereignisse {
+		if d.Ereignisse[i].Effect == EffTrainingPoints {
+			d.Ereignisse[i].Value = 0
+
+			break
+		}
+	}
+
+	d.Rules.Selections["wr5"] = Selection{Count: 5, Effect: map[string]int{"magie": 3}}
+	d.Missions[0].Condition.Class = "3x"
+	d.Missions[0].Condition.Kind = "marathon"
+
+	err = d.Validate()
+	if err == nil {
+		t.Fatal("broken data accepted")
+	}
+
+	for _, want := range []string{
+		"events: need a card with scope any and no context",
+		"training_points value must be > 0",
+		`selection "wr5" has bad effect stat "magie"`,
+		`bad class "3x"`,
+		`bad kind "marathon"`,
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("missing problem %q in:\n%v", want, err)
+		}
+	}
+}

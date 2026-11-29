@@ -167,10 +167,12 @@ func (b *brain) upcoming(n int) []*compModel {
 //nolint:gochecknoglobals // read-only weight table
 var lookahead = []float64{1, 0.6, 0.35, 0.2}
 
+// weighted sums stats times weights in the fixed AllStats order: float addition is not
+// associative, so iterating the map would make bot decisions nondeterministic.
 func weighted(stats engine.Stats, w map[engine.Stat]float64) float64 {
 	s := 0.0
-	for st, x := range w {
-		s += x * float64(stats[st])
+	for _, st := range engine.AllStats {
+		s += w[st] * float64(stats[st])
 	}
 
 	return s

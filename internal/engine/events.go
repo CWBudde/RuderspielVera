@@ -4,6 +4,9 @@ import (
 	"ruderspiel/internal/data"
 )
 
+// eventTwin is the event card type of the Seelenzwilling.
+const eventTwin = "seelenzwilling"
+
 // runEventStation deals the personal event cards of the current event station and applies their
 // immediate effects. It returns a summary per player for the reveal phase.
 func (g *Game) runEventStation() (map[string]Msg, map[string][]string) {
@@ -125,7 +128,7 @@ func (g *Game) eventDrawable(pl *player, e *data.EventType) bool {
 	switch e.Type {
 	case "mission":
 		return len(g.possibleMissions()) > 0
-	case "seelenzwilling":
+	case eventTwin:
 		return len(pl.rowers) > 1
 	}
 
@@ -165,7 +168,7 @@ func (g *Game) applyEvent(pl *player, rw *rower, def *data.EventType) Msg {
 	case "tausch":
 		g.swapQueue[pl.id] = append(g.swapQueue[pl.id], rw.id)
 		return msg("event.swap", "card", dataMsg("event", def.Type, "name"), "rower", rowerName(rw))
-	case "seelenzwilling":
+	case eventTwin:
 		card.partner = g.pickTwinPartner(pl, rw)
 
 		return msg("event.twin", "card", dataMsg("event", def.Type, "name"), "rower", rowerName(rw),
