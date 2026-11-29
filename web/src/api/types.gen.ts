@@ -331,8 +331,9 @@ export interface DraftCard {
   id: string;
   kind: string; // "rower" | "boat" | "trainer"
   /**
-   * Personal: only offered to you at this pick (the eight Paintrain for human players before the
-   * RVB-Endspurt); taking it uses up the pick and leaves the open offer for the others.
+   * Personal: only offered to you at this pick (the eights Pizza-Express and Paintrain for human
+   * players before the RVB-Endspurt); taking one uses up the pick and leaves the open offer for
+   * the others.
    */
   personal?: boolean;
   rower?: RowerView;

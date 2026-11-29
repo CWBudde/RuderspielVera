@@ -345,8 +345,9 @@ type EreignisView struct {
 type DraftCard struct {
 	ID   string `json:"id"`
 	Kind string `json:"kind"` // "rower" | "boat" | "trainer"
-	// Personal: only offered to you at this pick (the eight Paintrain for human players before the
-	// RVB-Endspurt); taking it uses up the pick and leaves the open offer for the others.
+	// Personal: only offered to you at this pick (the eights Pizza-Express and Paintrain for human
+	// players before the RVB-Endspurt); taking one uses up the pick and leaves the open offer for
+	// the others.
 	Personal bool         `json:"personal,omitempty"`
 	Rower    *RowerView   `json:"rower,omitempty"`
 	Boat     *BoatView    `json:"boat,omitempty"`

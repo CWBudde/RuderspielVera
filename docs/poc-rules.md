@@ -83,14 +83,15 @@ Yara (w).
   Vierer mit Freunden (a DRC gig double four, christened 2007) and Blitz (the HRC's first boat, 1881) are additions from the Hannover club sites, not part of the handwritten list.
 
 - Designer rule: every player owns the eight **Kraftwerk** (value 8), rowed only at the
-  RVB-Endspurt. Human players (not bots) are offered the eight **Paintrain** (value 12) in the last
-  draft before the RVB-Endspurt, as an extra card only for them; taking it costs that draft pick.
+  RVB-Endspurt. Human players (not bots) are offered the eights **Pizza-Express** (value 10) and
+  **Paintrain** (value 12) in the last draft before the RVB-Endspurt, as extra cards only for them;
+  taking one costs that draft pick (so a player buys at most one).
   If the pool is empty by then, that draft opens just for the offer. Eights are not chosen in a
   lineup: the best own eight rows (`boats.json` `starter` / `humanOffer`).
 - Designer rule: a boat's value counts **once**, not per seat (`boatValuePerSeat: false`;
   replaces the ×2-per-seat balancing of 10.x), × `boatValueFactor` 2.5 (since 10.4, to keep pace
   with the larger crew scores; the boat part is rounded): a city 4x adds 4 × 2.5 = 10, Kraftwerk 20,
-  Paintrain 30.
+  Pizza-Express 25, Paintrain 30.
 - Designer rule: a **Leihboot** (loan boat, JTFO and Hildesheim) has value 0.
 
 ### 2.4 Trainers (§14.4)
@@ -335,7 +336,7 @@ only. Like every competition it is followed by a draft round.
 ### 4.5 RVB-Endspurtregatta (§11.6)
 
 - Mixed rule (PoC): at least one girl, one boy and two age groups per boat.
-- Mixed-Vierer uses an own 4x; the Mixed-Achter uses the best own eight (Kraftwerk 8 or Paintrain 12).
+- Mixed-Vierer uses an own 4x; the Mixed-Achter uses the best own eight (Kraftwerk 8, Pizza-Express 10 or Paintrain 12).
 
 ### 4.6 Gastmannschaften (guest crews)
 

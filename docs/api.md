@@ -109,13 +109,14 @@ resolves and opens the next phase.
   see `waiting: true`. Bots ahead of a human pick immediately, so the human sees the reduced offer.
 - After the final RVB-Endspurt result: `gameover` with `winners`.
 - Draft: each pick is its own phase (new `phaseId`); no draft after the final competition.
-  A `DraftCard` with `personal: true` is offered only to the player on turn (the eight Paintrain
-  for human players in the last draft before the RVB-Endspurt); taking it uses up the pick and
+  A `DraftCard` with `personal: true` is offered only to the player on turn (the eights
+  Pizza-Express and Paintrain for human players in the last draft before the RVB-Endspurt); taking
+  one uses up the pick and
   leaves the open offer for the others. That draft opens even when the pool is empty.
 - Ergo races (`class: "ergo"`) have 1 seat, or 4 in the ergo fours of the Osnabrücker Ergo-Cup: use
   `seats`, not the class, for the crew size.
 - Entries: `boatId` is empty for ergo races and eights (`class: "8x"`: the player's best own
-  eight rows, Kraftwerk or a bought Paintrain; the result's `boatId` names it), and may be empty
+  eight rows, Kraftwerk or a bought Pizza-Express / Paintrain; the result's `boatId` names it), and may be empty
   in races with `loanBoat: true` (JTFO and Hildesheim: a loan boat is used; it is not an own boat,
   so any number of entries may use one).
 - Engine errors: `engine.ErrStalePhase` → 409; `*engine.ValidationError` (a `Msg`) → 400.

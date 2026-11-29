@@ -47,8 +47,8 @@ type Rower struct {
 // Boat is a boat card. At the start every player is dealt one random city boat per class and a
 // copy of every starter boat (the eight Kraftwerk); the undealt city boats join the draft pool.
 // HumanOffer boats never enter the pool: each human player is offered a copy in the last draft
-// before the competition that rows them (the eight Paintrain before the RVB-Endspurt), at the
-// cost of that draft pick.
+// before the competition that rows them (the eights Pizza-Express and Paintrain before the
+// RVB-Endspurt), at the cost of that draft pick.
 type Boat struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`

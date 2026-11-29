@@ -111,5 +111,14 @@
     "group": "eight",
     "humanOffer": true,
     "artKey": "boat-8x"
+  },
+  {
+    "id": "pizza-express",
+    "name": "Pizza-Express",
+    "class": "8x",
+    "value": 10,
+    "group": "eight",
+    "humanOffer": true,
+    "artKey": "boat-8x"
   }
 ]

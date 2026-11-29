@@ -2,13 +2,14 @@ package engine
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// TestPaintrainOffer checks that only the human player is offered the eight Paintrain, only in the
-// last draft before the RVB-Endspurt, that taking it uses the pick, and that the best own eight
-// then rows the Mixed-Achter.
+// TestPaintrainOffer checks that only the human player is offered the eights Pizza-Express and
+// Paintrain, only in the last draft before the RVB-Endspurt, that taking one uses the pick, and
+// that the best own eight then rows the Mixed-Achter.
 func TestPaintrainOffer(t *testing.T) {
 	t.Parallel()
 
@@ -18,7 +19,7 @@ func TestPaintrainOffer(t *testing.T) {
 	}
 
 	rng := rand.New(rand.NewPCG(5, 77))
-	offered := 0
+	offered := map[string]int{}
 
 	for steps := 0; !g.Over(); steps++ {
 		if steps > 5000 {
@@ -29,21 +30,25 @@ func TestPaintrainOffer(t *testing.T) {
 			dec := autoDecision(g, pid, rng)
 
 			pv := g.CurrentPhase(pid)
-			for _, c := range pv.DraftOffer {
-				if !c.Personal {
+			for _, card := range pv.DraftOffer {
+				if !card.Personal {
 					continue
 				}
 
-				if pid != "p1" || c.Boat == nil || c.Boat.DefID != "paintrain" || c.Boat.Value != 12 {
-					t.Fatalf("unexpected personal card for %s: %+v", pid, c)
+				want := map[string]int{"paintrain": 12, "pizza-express": 10}
+				if pid != "p1" || card.Boat == nil || want[card.Boat.DefID] == 0 || card.Boat.Value != want[card.Boat.DefID] {
+					t.Fatalf("unexpected personal card for %s: %+v", pid, card)
 				}
 
 				if !g.nextCompetitionRows(Boat8x) {
-					t.Errorf("Paintrain offered at station %d, not before the Endspurt", g.station)
+					t.Errorf("%s offered at station %d, not before the Endspurt", card.Boat.DefID, g.station)
 				}
 
-				offered++
-				dec.DraftCardID = c.ID
+				offered[card.Boat.DefID]++
+
+				if card.Boat.DefID == "paintrain" {
+					dec.DraftCardID = card.ID
+				}
 			}
 
 			if pv.Kind == PhaseRegatta && pid == "p1" {
@@ -61,8 +66,12 @@ func TestPaintrainOffer(t *testing.T) {
 		}
 	}
 
-	if offered != 1 {
-		t.Fatalf("Paintrain offered %d times, want 1", offered)
+	if offered["paintrain"] != 1 || offered["pizza-express"] != 1 {
+		t.Fatalf("eights offered %v, want each once", offered)
+	}
+
+	if slices.ContainsFunc(g.playerByID("p1").boats, func(b *boat) bool { return b.defID == "pizza-express" }) {
+		t.Fatal("p1 got Pizza-Express too: one personal pick must take only one eight")
 	}
 
 	if b := g.playerByID("p1").bestBoat(Boat8x); b == nil || b.defID != "paintrain" {
