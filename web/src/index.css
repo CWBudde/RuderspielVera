@@ -165,9 +165,14 @@
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* No rubber-band overscroll at the page edges (iPad/iPhone Safari 16+). The background colour
+       is the fallback where overscroll can't be turned off: the bounce then shows water, not blank. */
+    overscroll-behavior: none;
+    background-color: var(--background);
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    overscroll-behavior: none;
     min-height: 100dvh;
     background-image:
       radial-gradient(120% 60% at 50% -10%, #f4f9fc 0%, transparent 60%),
