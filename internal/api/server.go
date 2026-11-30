@@ -214,8 +214,15 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, v, err)
 }
 
-// bearer extracts the token from "Authorization: Bearer <token>" ("" if missing).
+// bearer extracts the game token from the "X-Game-Token" header, falling back to
+// "Authorization: Bearer <token>" ("" if neither is set). The web client uses X-Game-Token so the
+// Authorization header stays free for the HTTP Basic Auth in front of the deployed site: a Bearer
+// header there would replace the browser's Basic credentials and make it ask for the login again.
 func bearer(r *http.Request) string {
+	if token := strings.TrimSpace(r.Header.Get("X-Game-Token")); token != "" {
+		return token
+	}
+
 	token, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !found {
 		return ""

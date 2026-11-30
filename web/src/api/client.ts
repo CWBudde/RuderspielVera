@@ -79,7 +79,9 @@ const REQUEST_TIMEOUT_MS = 20_000;
 async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  // Not "Authorization: Bearer": that header carries the site's Basic Auth login (Verzeichnisschutz),
+  // and overriding it makes the browser ask for the login again.
+  if (token) headers.set("X-Game-Token", token);
   // A hanging server must not leave the UI waiting forever (e.g. a submit spinner).
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;

@@ -13,10 +13,14 @@ trainer `id`).
 
 ## Endpoints
 
+The game token goes in the header `X-Game-Token: <token>` ("bearer token" below). The server
+also accepts `Authorization: Bearer <token>`, but the web client does not use it: on the deployed site
+`Authorization` carries the HTTP Basic Auth login, and a Bearer header would replace it.
+
 | Method | Path                        | Body                                                        | Response                                                                                              |
 | ------ | --------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | POST   | `/api/games`                | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2}` | `{"gameId", "playerId", "token", "view": GameView}`                                                   |
-| GET    | `/api/games/{id}`           | header `Authorization: Bearer <token>`                      | `GameView` for the token's player                                                                     |
+| GET    | `/api/games/{id}`           | header `X-Game-Token: <token>`                              | `GameView` for the token's player                                                                     |
 | POST   | `/api/games/{id}/decisions` | `Decision` (bearer token)                                   | `GameView` after bots acted and stations resolved as far as possible                                  |
 | GET    | `/api/games/{id}/log`       | bearer token                                                | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                 |
 | GET    | `/api/catalog`              | –                                                           | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`) |

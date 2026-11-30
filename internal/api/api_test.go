@@ -56,7 +56,7 @@ func (c *client) do(method, path, token string, body, out any) int {
 	}
 
 	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("X-Game-Token", token)
 	}
 
 	res, err := http.DefaultClient.Do(req)
@@ -331,5 +331,39 @@ func TestLoadRemovesTempFiles(t *testing.T) {
 	_, err = os.Stat(other)
 	if err != nil {
 		t.Fatalf("unrelated file removed: %v", err)
+	}
+}
+
+// TestBearer: the game token comes from X-Game-Token, with "Authorization: Bearer" as a fallback;
+// a Basic Auth header (the site login) is not a token.
+func TestBearer(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, xToken, auth, want string
+	}{
+		{"none", "", "", ""},
+		{"x-game-token", "abc", "", "abc"},
+		{"bearer", "", "Bearer abc", "abc"},
+		{"x-game-token wins over basic", "abc", "Basic cnVkZXJzcGllbDpoYW5ub3Zlcg==", "abc"},
+		{"basic only", "", "Basic cnVkZXJzcGllbDpoYW5ub3Zlcg==", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody)
+			if tc.xToken != "" {
+				r.Header.Set("X-Game-Token", tc.xToken)
+			}
+
+			if tc.auth != "" {
+				r.Header.Set("Authorization", tc.auth)
+			}
+
+			if got := bearer(r); got != tc.want {
+				t.Errorf("bearer() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
