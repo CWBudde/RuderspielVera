@@ -568,6 +568,10 @@ func parse() (*Data, error) {
 		return nil, err
 	}
 
+	if publicBuild {
+		anonymize(d)
+	}
+
 	return d, nil
 }
 

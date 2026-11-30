@@ -38,7 +38,18 @@ export default defineConfig(() => ({
     }),
   ],
   resolve: {
-    alias: [{ find: "@", replacement: path.resolve(import.meta.dirname, "./src") }],
+    alias: [
+      // Public builds (GitHub Pages) leave out the named portraits of club members.
+      ...(process.env.VITE_PUBLIC === "1"
+        ? [
+            {
+              find: /^@\/components\/peopleArt$/,
+              replacement: path.resolve(import.meta.dirname, "./src/components/peopleArt.public.ts"),
+            },
+          ]
+        : []),
+      { find: "@", replacement: path.resolve(import.meta.dirname, "./src") },
+    ],
   },
   server: {
     proxy: {

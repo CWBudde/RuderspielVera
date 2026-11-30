@@ -30,7 +30,9 @@ Multiplayer rowing-management game (board game + computer game). Rules draft:
 - `cd web && pnpm build` — the only frontend check (tsc + bundle); there are no frontend tests.
 - `just sim games=500 seed=1` — headless bot-vs-bot balance simulation (`cmd/sim`).
 - `just wasm-smoke` — builds the engine to WebAssembly and plays a full game in Node.
-- `just pages` — static GitHub Pages build (wasm transport). `just deploy` — k3s on pcjv.de.
+- `just pages` — static GitHub Pages build (wasm transport). It is the public build: no named
+  portraits (`VITE_PUBLIC=1`) and invented rower/trainer names (Go tag `public`,
+  `internal/data/anonymize.go`). `just deploy` — k3s on pcjv.de, with the real names and portraits.
 - Generators: `just gen-types` (Go contract → `web/src/api/types.gen.ts` via tygo),
   `just gen-i18n` (→ `web/src/i18n/data.gen.ts`), `just gendata` (→ `internal/data/rowers.json`).
   Never edit `*.gen.ts` by hand.

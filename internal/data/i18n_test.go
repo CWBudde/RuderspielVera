@@ -63,6 +63,10 @@ func TestDataTranslations(t *testing.T) {
 func TestDataGenUpToDate(t *testing.T) {
 	t.Parallel()
 
+	if publicBuild {
+		t.Skip("data.gen.ts holds the real names; the public build only renames them at load time")
+	}
+
 	want, err := MustLoad().GenerateTS()
 	if err != nil {
 		t.Fatal(err)

@@ -47,6 +47,8 @@ export function missionReward(m: MissionView): string {
 }
 
 export function trainerName(tr: Pick<TrainerView, "id" | "name">): string {
+  // Public builds (GitHub Pages) get invented names from the engine; the catalog has the real ones.
+  if (import.meta.env.VITE_PUBLIC === "1") return tr.name;
   return tData(`data.trainer.${tr.id}.name`, tr.name);
 }
 

@@ -46,10 +46,11 @@ gen-i18n:
 # Static build (GitHub Pages, engine as WebAssembly)
 #################################
 
-# Build the engine + bots as WebAssembly into web/public (not committed)
-wasm:
+# Build the engine + bots as WebAssembly into web/public (not committed); tags="-tags=public"
+# swaps the club members' names for invented ones
+wasm tags="":
     mkdir -p web/public
-    GOOS=js GOARCH=wasm go build -ldflags="-s -w" -trimpath -o web/public/ruderspiel.wasm ./cmd/wasm
+    GOOS=js GOARCH=wasm go build {{tags}} -ldflags="-s -w" -trimpath -o web/public/ruderspiel.wasm ./cmd/wasm
     cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/public/wasm_exec.js
     @ls -l web/public/ruderspiel.wasm
 
@@ -57,9 +58,10 @@ wasm:
 wasm-smoke: wasm
     node cmd/wasm/smoke.cjs web/public
 
-# Static SPA with the wasm transport into web/dist (+ 404.html SPA fallback)
-pages base="/RuderspielVera/": wasm
-    cd web && pnpm install --frozen-lockfile && VITE_TRANSPORT=wasm VITE_BASE={{base}} VITE_WASM_VERSION="$(cat public/ruderspiel.wasm public/wasm_exec.js | sha256sum | cut -c1-12)" pnpm build
+# Static SPA with the wasm transport into web/dist (+ 404.html SPA fallback). Public build: generic
+# art and invented names instead of the club members' portraits and names (VITE_PUBLIC, -tags=public)
+pages base="/RuderspielVera/": (wasm "-tags=public")
+    cd web && pnpm install --frozen-lockfile && VITE_PUBLIC=1 VITE_TRANSPORT=wasm VITE_BASE={{base}} VITE_WASM_VERSION="$(cat public/ruderspiel.wasm public/wasm_exec.js | sha256sum | cut -c1-12)" pnpm build
     cp web/dist/index.html web/dist/404.html
 
 #################################
