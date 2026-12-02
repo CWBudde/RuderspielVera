@@ -387,10 +387,6 @@ func (b *brain) estimateField(c *compModel) *field {
 
 // guestScore is the strength of the race's guest crew (Gastmannschaft), if the rules have one.
 func (b *brain) guestScore(c *compModel, race engine.RaceSpec) (float64, bool) {
-	if c.team() {
-		return 0, false
-	}
-
 	if c.current {
 		// The view's value includes Ereignis guest modifiers.
 		return float64(race.GuestScore), race.GuestScore > 0
@@ -418,20 +414,21 @@ const rawEps = 0.002 // tie-break: prefer stronger lineups when medal chances ar
 func (b *brain) objective(c *compModel, fd *field) func(pl *plan) float64 {
 	if c.team() {
 		return func(pl *plan) float64 {
-			total, found := 0.0, false
+			total, size, races := 0.0, 0, 0.0
 
 			for r, cr := range pl.crew {
 				if cr != nil {
 					total += pl.score[r]
-					found = true
+					size += len(cr)
+					races += b.expMedals(pl.score[r], fd.race[r], len(cr))
 				}
 			}
 
-			if !found {
+			if size == 0 {
 				return 0
 			}
 
-			return b.expMedals(total, fd.team) + rawEps*total
+			return races + b.expMedals(total, fd.team, size) + rawEps*total
 		}
 	}
 
@@ -440,7 +437,7 @@ func (b *brain) objective(c *compModel, fd *field) func(pl *plan) float64 {
 
 		for r, cr := range pl.crew {
 			if cr != nil {
-				v += b.expMedals(pl.score[r], fd.race[r]) + rawEps*pl.score[r]
+				v += b.expMedals(pl.score[r], fd.race[r], len(cr)) + rawEps*pl.score[r]
 			}
 		}
 

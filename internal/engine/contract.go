@@ -373,6 +373,9 @@ type EntryResult struct {
 	Incident   IncidentKind `json:"incident,omitempty"`
 	Place      int          `json:"place"` // 1-based, ties share; 0 = DNF
 	Medal      Medal        `json:"medal,omitempty"`
+	// Medals is how many medals of kind Medal the entry wins: one per rower in the crew (a 2x
+	// gold is two golds, a JTFO team medal one per team member). 0 without a medal.
+	Medals int `json:"medals,omitempty"`
 }
 
 type RaceResult struct {

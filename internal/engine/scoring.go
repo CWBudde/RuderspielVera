@@ -194,7 +194,8 @@ func effectMatches(e data.TrainerEffect, cs *compState) bool {
 		(e.Context == "" || e.Context == cs.def.Context)
 }
 
-// rankEntries assigns places and medals in place and sorts the entries by place.
+// rankEntries assigns places and medals in place and sorts the entries by place. A medal counts
+// once per rower of the crew (Medals), so crew boats win more medals than singles.
 // Finishers (clean or Krebs) are ranked by total with competition ranking (1,1,3). Capsized
 // crews share the place after all finishers and get no medal. Material damage = DNF (place 0).
 func rankEntries(es []EntryResult) {
@@ -213,31 +214,36 @@ func rankEntries(es []EntryResult) {
 
 	slices.SortStableFunc(finishers, func(a, b EntryResult) int { return b.Total - a.Total })
 
-	for i := range finishers {
-		if i > 0 && finishers[i].Total == finishers[i-1].Total {
-			finishers[i].Place = finishers[i-1].Place
+	for pos := range finishers {
+		if pos > 0 && finishers[pos].Total == finishers[pos-1].Total {
+			finishers[pos].Place = finishers[pos-1].Place
 		} else {
-			finishers[i].Place = i + 1
+			finishers[pos].Place = pos + 1
 		}
 
-		switch finishers[i].Place {
+		switch finishers[pos].Place {
 		case 1:
-			finishers[i].Medal = MedalGold
+			finishers[pos].Medal = MedalGold
 		case 2:
-			finishers[i].Medal = MedalSilver
+			finishers[pos].Medal = MedalSilver
 		default:
-			finishers[i].Medal = MedalNone
+			finishers[pos].Medal = MedalNone
+		}
+
+		finishers[pos].Medals = 0
+		if finishers[pos].Medal != MedalNone {
+			finishers[pos].Medals = max(1, len(finishers[pos].RowerIDs))
 		}
 	}
 
 	for i := range capsized {
 		capsized[i].Place = len(finishers) + 1
-		capsized[i].Medal = MedalNone
+		capsized[i].Medal, capsized[i].Medals = MedalNone, 0
 	}
 
 	for i := range dnf {
 		dnf[i].Place = 0
-		dnf[i].Medal = MedalNone
+		dnf[i].Medal, dnf[i].Medals = MedalNone, 0
 	}
 
 	out := append(append(finishers, capsized...), dnf...)

@@ -5,7 +5,7 @@
     "venue": "Bremen",
     "distance": 1500,
     "water": true,
-    "guestOffset": 0.5,
+    "guestOffset": -1.0,
     "weatherTable": [
       "regen",
       "regen",
@@ -179,7 +179,7 @@
     "distance": 1000,
     "context": "ergo",
     "water": false,
-    "guestOffset": 3.0,
+    "guestOffset": 2.5,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -451,7 +451,7 @@
     "venue": "Kassel",
     "distance": 1000,
     "water": true,
-    "guestOffset": -0.75,
+    "guestOffset": -1.75,
     "weights": {
       "geschwindigkeit": 1,
       "kraft": 1,
@@ -610,7 +610,7 @@
     "venue": "Minden",
     "context": "ergo",
     "water": false,
-    "guestOffset": 0.5,
+    "guestOffset": 0.0,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -673,7 +673,7 @@
     "distance": 1000,
     "context": "ergo",
     "water": false,
-    "guestOffset": 5.25,
+    "guestOffset": 4.0,
     "weights": {
       "kraft": 2,
       "motivation": 1
@@ -889,7 +889,7 @@
     "kind": "regatta",
     "venue": "Hannover",
     "water": true,
-    "guestOffset": 1.0,
+    "guestOffset": -0.75,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -1047,7 +1047,7 @@
     "kind": "regatta",
     "venue": "Maschsee, Hannover",
     "water": true,
-    "guestOffset": 2.25,
+    "guestOffset": 0.25,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -1205,7 +1205,7 @@
     "kind": "regatta",
     "distance": 1000,
     "water": true,
-    "guestOffset": 2.75,
+    "guestOffset": -2.5,
     "weights": {
       "geschwindigkeit": 1,
       "motivation": 1,
@@ -1267,6 +1267,7 @@
     "name": "Verbandsregatta II",
     "kind": "regatta",
     "venue": "Maschsee, Hannover",
+    "guestOffset": -1.75,
     "water": true,
     "weights": {
       "geschwindigkeit": 1,

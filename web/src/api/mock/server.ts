@@ -499,6 +499,7 @@ function rankEntries(entries: EntryResult[]): EntryResult[] {
   for (const e of finished) {
     if (e.place === 1) e.medal = "gold";
     else if (e.place === 2) e.medal = "silber";
+    if (e.medal) e.medals = Math.max(1, e.rowerIds.length);
   }
   return [...finished, ...capsized, ...dnf];
 }
@@ -564,7 +565,7 @@ function resolveCompetition(s: MockState, yours: Lineup) {
         res.total = res.crew + res.boatValue + res.trainer + res.eventBonus - res.penalty;
         entries.push(res);
       }
-      if (entries.length > 0 && !comp.teamEvent) {
+      if (entries.length > 0) {
         // Gastmannschaft: fixed-strength crew that takes places but never scores (rules.json guests).
         const wsum = Object.values(comp.weights).reduce((a, w) => a + w, 0);
         const total =
@@ -589,7 +590,7 @@ function resolveCompetition(s: MockState, yours: Lineup) {
 
   let scored = races;
   if (comp.teamEvent) {
-    // JTFO: per-race rows without medals plus one team ranking.
+    // JTFO: per-race rows with their own medals plus one team ranking whose medal comes on top.
     const team: EntryResult[] = s.players
       .map((p) => {
         const mine = races.flatMap((r) => r.entries.filter((e) => e.playerId === p.id));
@@ -611,7 +612,6 @@ function resolveCompetition(s: MockState, yours: Lineup) {
         return t;
       })
       .filter((e): e is EntryResult => !!e);
-    for (const r of races) for (const e of r.entries) e.medal = undefined;
     scored = [...races, { raceId: "jtfo-team", name: "Teamwertung", nameKey: "race.team", entries: rankEntries(team) }];
   }
 
@@ -629,12 +629,12 @@ function resolveCompetition(s: MockState, yours: Lineup) {
     }
   }
 
-  for (const r of comp.teamEvent ? scored.slice(-1) : scored) {
+  for (const r of scored) {
     for (const e of r.entries) {
       if (!e.playerId) continue;
       const p = player(s, e.playerId);
-      if (e.medal === "gold") p.gold++;
-      else if (e.medal === "silber") p.silver++;
+      if (e.medal === "gold") p.gold += e.medals ?? 1;
+      else if (e.medal === "silber") p.silver += e.medals ?? 1;
       if (e.medal) {
         for (const id of e.rowerIds) {
           const rower = p.rowers.find((x) => x.id === id);
@@ -653,8 +653,8 @@ function resolveCompetition(s: MockState, yours: Lineup) {
   s.results.push(result);
   const you = player(s, YOU);
   const mine = scored.flatMap((r) => r.entries).filter((e) => e.playerId === YOU);
-  const golds = mine.filter((e) => e.medal === "gold").length;
-  const silvers = mine.filter((e) => e.medal === "silber").length;
+  const golds = mine.reduce((n, e) => n + (e.medal === "gold" ? (e.medals ?? 1) : 0), 0);
+  const silvers = mine.reduce((n, e) => n + (e.medal === "silber" ? (e.medals ?? 1) : 0), 0);
   log(s, "result", `${comp.name}: ${you.name} gewinnt ${golds} Gold und ${silvers} Silber.`, YOU);
 }
 

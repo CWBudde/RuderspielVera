@@ -123,12 +123,16 @@ resolves and opens the next phase.
   eight rows, Kraftwerk or a bought Pizza-Express / Paintrain; the result's `boatId` names it), and may be empty
   in races with `loanBoat: true` (JTFO and Hildesheim: a loan boat is used; it is not an own boat,
   so any number of entries may use one).
+- Medals: an `EntryResult` with `medal` set also has `medals`, the number of medals it wins (one
+  per crew member: 1x → 1, 2x → 2, 4x → 4, JTFO team row → team size, on top of the race medals). Player `gold`/`silver`
+  count medals, not placements.
 - Engine errors: `engine.ErrStalePhase` → 409; `*engine.ValidationError` (a `Msg`) → 400.
 - Hidden info: other players' regatta decisions are never in a view before resolution.
 - Guest crews (Gastmannschaften, `rules.json` `guests`): every contested race has one extra
   `EntryResult` with `playerId: ""` and `guest: "<name>"`. It is ranked like a player entry (it
-  can take gold or silver away) but never scores points; it has no incident. At JTFO the guest
-  appears only in the `team` row.
+  can take gold or silver away) but never scores points; it has no incident. At JTFO it appears in
+  every race row and, summed, in the `team` row. JTFO race rows award medals like any race; the
+  `team` row's medal comes on top (one per team member).
 - **Phase hints** (no client-side guessing): `phase.stage` refines ack phases (`setup`, `event`,
   `ereignis`, `minigame`, `result`; on `result` the view's `lastResult` is this station's result).
   `phase.newEvents` lists the viewer's event cards dealt at this event station, `phase.ereignis`

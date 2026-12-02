@@ -202,7 +202,7 @@ func (g *Game) raceViews(cs *compState, viewer *player) []RaceSpec {
 			race.FixedBoatValue = g.boatValue(cs, *race, nil)
 		}
 
-		if gs, ok := guestScore(g.d, cs.def, cs.station, *race, cs.guestMod); ok && !cs.team() {
+		if gs, ok := guestScore(g.d, cs.def, cs.station, *race, cs.guestMod); ok {
 			race.GuestScore = int(gs)
 		}
 	}

@@ -174,7 +174,10 @@ function RaceCard({
                         </span>
                       )}
                       {e.medal && (
-                        <MedalIcon medal={e.medal === "gold" ? "gold" : "silber"} className="size-5 shrink-0" />
+                        <span className="inline-flex shrink-0 items-center gap-0.5">
+                          <MedalIcon medal={e.medal === "gold" ? "gold" : "silber"} className="size-5" />
+                          {(e.medals ?? 1) > 1 && <span className="num text-sm leading-none">×{e.medals}</span>}
+                        </span>
                       )}
                       <IncidentIcon incident={e.incident} />
                     </div>
@@ -226,8 +229,8 @@ export function ResultView({
 }) {
   const races = result.races ?? [];
   const mine = races.flatMap((r) => (r.entries ?? []).filter((e) => e.playerId === you));
-  const golds = mine.filter((e) => e.medal === "gold").length;
-  const silvers = mine.filter((e) => e.medal === "silber").length;
+  const golds = mine.reduce((n, e) => n + (e.medal === "gold" ? (e.medals ?? 1) : 0), 0);
+  const silvers = mine.reduce((n, e) => n + (e.medal === "silber" ? (e.medals ?? 1) : 0), 0);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">

@@ -369,7 +369,7 @@ func (g *Game) guestTeamEntry(cs *compState) (EntryResult, bool) {
 }
 
 // scoreRace scores all entries of one race, rolls their incidents (water only), adds the guest
-// crew (not in team events) and ranks the result.
+// crew and ranks the result.
 func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 	cs := p.comp
 	rr := RaceResult{RaceID: race.ID, Name: race.Name, NameKey: race.NameKey}
@@ -391,7 +391,7 @@ func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 		rr.Entries = append(rr.Entries, er)
 	}
 
-	if len(rr.Entries) > 0 && !cs.team() {
+	if len(rr.Entries) > 0 {
 		if ge, ok := g.guestEntry(cs, race); ok {
 			rr.Entries = append(rr.Entries, ge)
 		}
@@ -403,7 +403,8 @@ func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 }
 
 // resolveCompetition scores all entries, rolls incidents, ranks, awards medals and updates the
-// Siegesmotivation (count down first, then grant the new wins).
+// Siegesmotivation (count down first, then grant the new wins). At JTFO every race awards its
+// medals as usual and the team ranking adds a team medal for every team member on top.
 func (g *Game) resolveCompetition(p *phase) {
 	cs := p.comp
 	res := CompetitionResult{StationIndex: cs.station, Name: cs.name, Weather: cs.weather}
@@ -413,14 +414,11 @@ func (g *Game) resolveCompetition(p *phase) {
 	for _, race := range cs.races {
 		rr := g.scoreRace(p, race)
 
-		if cs.team() {
-			for i := range rr.Entries {
-				rr.Entries[i].Medal = MedalNone
-				addToTeam(team, rr.Entries[i])
-			}
-		} else {
-			for _, er := range rr.Entries {
-				g.awardMedal(er, race.Class, outcomes)
+		for _, er := range rr.Entries {
+			g.awardMedal(er, race.Class, outcomes)
+
+			if cs.team() && er.PlayerID != "" {
+				addToTeam(team, er)
 			}
 		}
 
@@ -480,7 +478,7 @@ func (g *Game) updateWinMotivation(outcomes map[string]rowerOutcome) {
 	}
 }
 
-// awardMedal credits the medal to the player and records rower outcomes for missions and the
+// awardMedal credits the medals (one per crew member) to the player and records rower outcomes for missions and the
 // Siegesmotivation.
 func (g *Game) awardMedal(er EntryResult, class BoatClass, outcomes map[string]rowerOutcome) {
 	pl := g.playerByID(er.PlayerID)
@@ -490,13 +488,30 @@ func (g *Game) awardMedal(er EntryResult, class BoatClass, outcomes map[string]r
 
 	switch er.Medal {
 	case MedalGold:
-		pl.gold++
+		pl.gold += er.Medals
 	case MedalSilver:
-		pl.silver++
+		pl.silver += er.Medals
 	}
 
 	for _, id := range er.RowerIDs {
+		// JTFO rowers get a race and a team outcome: keep the better medal, the race one on a tie
+		// (it knows the boat class for missions).
+		if prev, ok := outcomes[id]; ok && medalRank(prev.medal) >= medalRank(er.Medal) {
+			continue
+		}
+
 		outcomes[id] = rowerOutcome{medal: er.Medal, class: class}
+	}
+}
+
+func medalRank(m Medal) int {
+	switch m {
+	case MedalGold:
+		return 2
+	case MedalSilver:
+		return 1
+	default:
+		return 0
 	}
 }
 
@@ -515,6 +530,10 @@ func (g *Game) logResult(res CompetitionResult) {
 			m := msg("log.resultEntry", "name", name, "total", er.Total)
 			if er.Medal != MedalNone {
 				m = msg("log.resultEntryMedal", "medal", msg("medal."+string(er.Medal)), "name", name, "total", er.Total)
+				if er.Medals > 1 {
+					m = msg("log.resultEntryMedals", "medal", msg("medal."+string(er.Medal)), "count", er.Medals,
+						"name", name, "total", er.Total)
+				}
 			}
 
 			if er.Incident != IncidentNone {

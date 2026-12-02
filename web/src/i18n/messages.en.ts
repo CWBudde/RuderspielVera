@@ -86,6 +86,7 @@ export const messagesEn: Record<keyof typeof messagesDe, string> = {
   "log.result": "{competition} – {race}: {entries}",
   "log.resultEntry": "{name} {total}",
   "log.resultEntryMedal": "{medal}: {name} {total}",
+  "log.resultEntryMedals": "{count}× {medal}: {name} {total}",
   "log.resultIncident": "{entry} ({incident})",
 
   "err.internal": "Internal error.",

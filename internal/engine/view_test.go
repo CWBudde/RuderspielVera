@@ -67,7 +67,7 @@ func TestPhaseViewHints(t *testing.T) {
 					t.Fatalf("race %s without scales: %+v", r.ID, r)
 				}
 
-				if !c.TeamEvent && r.GuestScore == 0 {
+				if r.GuestScore == 0 {
 					t.Fatalf("race %s without guest score", r.ID)
 				}
 			}

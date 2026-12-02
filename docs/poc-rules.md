@@ -259,7 +259,9 @@ trainerFactor + trainer age bonus + event bonuses − Krebs penalty` (the boat v
   3 rowers per age group.
 - Ties are kept (§1). Ranking uses competition ranking (1, 1, 3): two golds → the next is third,
   no silver (PoC). A tie for second gives two silvers.
-- One medal per **race entry**, not per crew member. Gold = 2 points, silver = 1 point (§1).
+- One medal per **crew member** (designer rule): a 1x wins one medal, a 2x two, a 4x four, the
+  Mixed-Achter eight; an ergo four four. Gold = 2 points, silver = 1 point per medal (§1). This
+  favours crew boats over singles. `EntryResult.medals` carries the count.
 - **Siegesmotivation** (designer rule, replaces the permanent Gold motivation of §1; `rules.json`
   `winMotivation`): every winning placement – **Gold or Silber** (1st and 2nd place; there is no
   bronze) – gives every rower of that crew a temporary **+1 Motivation**:
@@ -346,9 +348,11 @@ only. Like every competition it is followed by a draft round.
 
 - PoC assumption: variant by player count: 2 → C (2x + 4x + 4x), 3 → B (2x + 4x + 2x), 4 → A
   (2x + 2x + 2x). All ages and genders allowed.
-- Each boat is scored and gets its own incident roll. Team score = sum of the boats; a capsized or
-  broken boat contributes 0. One medal per team (gold/silver), Siegesmotivation for all team members.
-  Missing own boats are replaced by Leihboote (value 0).
+- Each boat is scored and gets its own incident roll, and each race is ranked with its guest crew
+  and awards its medals like any race (one per crew member). Team score = sum of the boats; a
+  capsized or broken boat contributes 0. The team ranking awards an extra team medal (gold/silver)
+  to every team member on top, and Siegesmotivation to all of them. Missing own boats are replaced
+  by Leihboote (value 0).
 
 ### 4.5 RVB-Endspurtregatta (§11.6)
 
@@ -369,15 +373,16 @@ index + guestOffset of the competition` (Kinder 12, B 16, A 20, growth 0.2 per s
   No trainer, no incidents. This is the player formula: all guest rowers are equal, so every crew
   aggregate is the level. `Σ weights` includes the +1 per stat (`baseStatWeight`).
 - The guest crew is ranked like a player entry: if it is faster it takes gold (or silver) away,
-  but it never scores points. At JTFO one guest team (sum of the guest boats) joins the team
-  ranking only.
+  but it never scores points. At JTFO each race has its guest crew, and one guest team (sum of the
+  guest boats) joins the team ranking.
 - `guestOffset` per competition evens out how hard the guests are (the bots' training concentrates
   on the stats of the next competitions, Kraft above all before the Ergo-Cups): Hildesheim −2.5,
-  Mindoor-Cup +0.5, DRC-Ergo-Cup +3, Osnabrücker Ergo-Cup +5.25, Bremen +0.5, Kasselregatta −0.75,
-  Verbandsregatta I +2.25, Bundeswettbewerb +2.75, Schillerschule +1, Verbandsregatta II 0,
+  Mindoor-Cup 0, DRC-Ergo-Cup +2.5, Osnabrücker Ergo-Cup +4, Bremen −1, Kasselregatta −1.75,
+  Verbandsregatta I +0.25, Bundeswettbewerb −2.5, Schillerschule −0.75, Verbandsregatta II −1.75,
   JTFO +0.75, RVH −1.25, RVB −1.25. They were tuned in 10.3 so that the guest crew wins about 28 %
-  of the contested races of every competition in 3-player all-bot games, and retuned in 10.4 so
-  that each competition keeps its guest win rate under the new crew formula.
+  of the contested races of every competition in 3-player all-bot games, retuned in 10.4 so
+  that each competition keeps its guest win rate under the new crew formula, and lowered in 10.5
+  (medals per crew member).
 - A race can have its own `guestOffset`, added to the competition's. Only the ergo fours at the
   Osnabrücker Ergo-Cup use it, because a four needs more than each team's best rowers: Kinder −12,
   Juniorinnen B −10.5, Junioren B −7, Juniorinnen A −11.5, Junioren A −11. With the cup's +7 alone the
@@ -717,3 +722,23 @@ about 2.5 if they should keep their old weight. Crews are closer to each other (
 trainer decides more close races. The Taktiker edge grew: lineups now matter beyond the sum of
 the rowers (who to pair for the median, one high-Motivation rower), which rewards the better
 optimiser.
+
+### 10.5 Medals per crew member
+
+Designer rule: a medal counts once per rower (4.1), and at JTFO every race awards its own medals
+with a guest crew, the team medal coming on top for every team member (4.4). Bots value a start by
+expected medal points × crew size, so they now put their best rowers into crew boats and leave the
+singles to the guests: the guest crew won 49 % instead of 36 % of the contested races, and 92 % at
+the Bundeswettbewerb (Kinder only, few eligible rowers). The `guestOffset`s of the Ergo-Cups and the
+water regattas were lowered (4.6), the Bundeswettbewerb most (+2.75 → −2.5).
+
+Sim numbers, 300 games, 3 players, seed 1 (default personalities):
+
+| Metric                                                   | One medal per entry  | Per crew member      | + guest retune       |
+| -------------------------------------------------------- | -------------------- | -------------------- | -------------------- |
+| Guest crew 1st in contested races                        | 36.4 %               | 48.9 %               | 36.3 %               |
+| Guest 1st: Ergo-Cups / water regattas / Bundeswettbewerb | 27.2 / 42.8 / 57.6 % | 37.4 / 57.9 / 91.8 % | 31.1 / 41.5 / 32.4 % |
+| Guest 1st: JTFO team ranking                             | 30.3 %               | 18.2 %               | 23.2 %               |
+| Medals per player and season (gold / silver)             | 22.8 / 22.1          | 48.7 / 52.1          | 57.9 / 47.0          |
+| Final points mean                                        | ≈ 68                 | 149.6                | 162.9                |
+| Taktiker win rate (per seat, fair share 33.3 %)          | –                    | 38.0 %               | 43.2 %               |

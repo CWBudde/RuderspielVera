@@ -26,8 +26,10 @@ import (
 // 16: per-stat crew aggregation (mean, median, …) with every stat weighted +1, Krebs by the
 // weakest Technik, boat and trainer factor 2.5, retuned guest levels; 17: seasons per section
 // (no Eisbaden / Nikolausrudern in summer) and own weather tables for Hildesheim and Bremen;
-// 18: Ergo-Sprint at WR5, Motivation depends on clean strokes and a result phase follows).
-const SnapshotVersion = 18
+// 18: Ergo-Sprint at WR5, Motivation depends on clean strokes and a result phase follows;
+// 19: one medal per crew member, so a 2x gold counts twice and bots plan for it; JTFO races
+// award their own medals with guest crews, the team medal on top; lower guest offsets).
+const SnapshotVersion = 19
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

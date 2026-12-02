@@ -293,16 +293,16 @@ func TestAwardMedal(t *testing.T) {
 	crew := []string{pl.rowers[0].id, pl.rowers[1].id}
 	before := []int{pl.rowers[0].stats[StatMotivation], pl.rowers[1].stats[StatMotivation]}
 	out := map[string]rowerOutcome{}
-	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew, Medal: MedalGold}, Boat2x, out)
+	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew, Medal: MedalGold, Medals: 2}, Boat2x, out)
 
-	if pl.gold != 1 || g.points(pl) != 2 {
-		t.Errorf("gold %d points %d, want 1/2", pl.gold, g.points(pl))
+	if pl.gold != 2 || g.points(pl) != 4 {
+		t.Errorf("2x gold: gold %d points %d, want 2/4 (one medal per crew member)", pl.gold, g.points(pl))
 	}
 
-	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew[:1], Medal: MedalSilver}, Boat1x, out)
+	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew[:1], Medal: MedalSilver, Medals: 1}, Boat1x, out)
 
-	if pl.silver != 1 || g.points(pl) != 3 {
-		t.Errorf("silver must add 1 point")
+	if pl.silver != 1 || g.points(pl) != 5 {
+		t.Errorf("1x silver must add 1 point")
 	}
 
 	for i := range crew {
@@ -311,8 +311,16 @@ func TestAwardMedal(t *testing.T) {
 		}
 	}
 
-	if out[crew[0]].medal != MedalSilver || out[crew[1]].class != Boat2x {
+	// A rower with two outcomes (JTFO race + team) keeps the better medal.
+	if out[crew[0]].medal != MedalGold || out[crew[0]].class != Boat2x || out[crew[1]].class != Boat2x {
 		t.Errorf("outcomes not recorded: %v", out)
+	}
+
+	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew, Medal: MedalSilver, Medals: 2}, "", out)
+	g.awardMedal(EntryResult{PlayerID: pl.id, RowerIDs: crew, Medal: MedalNone}, "", out)
+
+	if out[crew[1]].medal != MedalGold || out[crew[1]].class != Boat2x {
+		t.Errorf("a worse team result must not replace the race outcome: %v", out)
 	}
 }
 
@@ -1227,10 +1235,6 @@ func TestJTFOTeamScore(t *testing.T) {
 
 		for _, rr := range res.Races[:len(res.Races)-1] {
 			for _, e := range rr.Entries {
-				if e.Medal != MedalNone {
-					t.Errorf("single JTFO boats must not get medals")
-				}
-
 				if e.PlayerID == te.PlayerID && e.Incident != IncidentKentern && e.Incident != IncidentMaterial {
 					sum += e.Total
 				}
@@ -1244,19 +1248,47 @@ func TestJTFOTeamScore(t *testing.T) {
 		if te.Medal == MedalGold {
 			golds++
 		}
+
+		if te.Medal != MedalNone && te.Medals != len(te.RowerIDs) {
+			t.Errorf("%s: team medal counts %d, want one per team member (%d)", te.PlayerID, te.Medals, len(te.RowerIDs))
+		}
 	}
 
 	if golds == 0 {
 		t.Errorf("no team gold awarded")
 	}
 
-	medals := 0
+	// Every race awards its own medals (guest crew included) and the team medal comes on top.
+	medals, want, raceMedals := 0, 0, 0
 	for _, pl := range g.players {
 		medals += pl.gold + pl.silver
 	}
 
-	if medals > len(g.players) {
-		t.Errorf("more than one medal per team: %d", medals)
+	for _, rr := range res.Races {
+		hasGuest := false
+
+		for _, e := range rr.Entries {
+			hasGuest = hasGuest || e.Guest != ""
+
+			if e.PlayerID != "" {
+				want += e.Medals
+				if rr.RaceID != "team" {
+					raceMedals += e.Medals
+				}
+			}
+		}
+
+		if !hasGuest {
+			t.Errorf("JTFO %s: no guest crew", rr.RaceID)
+		}
+	}
+
+	if raceMedals == 0 {
+		t.Errorf("JTFO races awarded no medals")
+	}
+
+	if medals != want {
+		t.Errorf("players hold %d medals, races and team row awarded %d", medals, want)
 	}
 }
 
@@ -1763,5 +1795,26 @@ func TestDecisionLogStripsForeignFields(t *testing.T) {
 		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t", Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}}},
 	}) {
 		t.Errorf("regatta clone %+v", got)
+	}
+}
+
+func TestRankEntriesMedalsPerRower(t *testing.T) {
+	t.Parallel()
+
+	es := []EntryResult{
+		{PlayerID: "a", RowerIDs: []string{"1", "2", "3", "4"}, Total: 90},
+		{PlayerID: "b", RowerIDs: []string{"5", "6"}, Total: 80},
+		{PlayerID: "c", RowerIDs: []string{"7"}, Total: 70},
+		{Guest: "g", Total: 95},
+	}
+	rankEntries(es)
+
+	want := map[string]int{"g": 1, "a": 4, "b": 0, "c": 0}
+
+	for _, e := range es {
+		key := e.PlayerID + e.Guest
+		if e.Medals != want[key] {
+			t.Errorf("%s (place %d, %d rowers): %d medals, want %d", key, e.Place, len(e.RowerIDs), e.Medals, want[key])
+		}
 	}
 }

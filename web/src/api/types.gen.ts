@@ -357,6 +357,11 @@ export interface EntryResult {
   incident?: IncidentKind;
   place: number /* int */; // 1-based, ties share; 0 = DNF
   medal?: Medal;
+  /**
+   * Medals is how many medals of kind Medal the entry wins: one per rower in the crew (a 2x
+   * gold is two golds, a JTFO team medal one per team member). 0 without a medal.
+   */
+  medals?: number /* int */;
 }
 export interface RaceResult {
   raceId: string;

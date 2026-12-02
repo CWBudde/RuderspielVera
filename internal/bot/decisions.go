@@ -33,13 +33,14 @@ type start struct {
 	race int            // race index, -1 for the team score of a team competition
 	crew []engine.Stats // the planned crew's stats (shared by all its starts)
 	seat int            // the rower's index in crew
+	size int            // medals the start wins per placement: crew size, or the team size
 }
 
 // outlook is the planned lineup for the next few competitions, used to value stat gains.
 type outlook struct {
 	comps  []*compModel
 	fields []*field
-	scores [][]float64 // per comp: per race score (team comps: index 0 holds the team total)
+	scores [][]float64 // per comp: per race score, the last index holds the team total
 	starts map[string][]start
 }
 
@@ -51,17 +52,21 @@ func (b *brain) outlook(n int) *outlook {
 		f := b.estimateField(c)
 		pr, pl := b.lineup(me, c, f, "", b.p.passes())
 		ol.fields = append(ol.fields, f)
-		sc := make([]float64, len(c.races))
-		total := 0.0
+		sc := make([]float64, len(c.races)+1)
+		total, teamSize := 0.0, 0
 
-		for r, crew := range pl.crew {
+		for _, crew := range pl.crew {
+			teamSize += len(crew)
+		}
+
+		for race, crew := range pl.crew {
 			if crew == nil {
 				continue
 			}
 
-			sc[r] = pl.score[r]
+			sc[race] = pl.score[race]
 
-			total += pl.score[r]
+			total += pl.score[race]
 
 			stats := make([]engine.Stats, len(crew))
 			for i, x := range crew {
@@ -69,19 +74,16 @@ func (b *brain) outlook(n int) *outlook {
 			}
 
 			for i, x := range crew {
-				st := start{k: ci, race: r, crew: stats, seat: i}
-				if c.team() {
-					st.race = -1
-				}
+				id := pr.rowers[x].ID
+				ol.starts[id] = append(ol.starts[id], start{k: ci, race: race, crew: stats, seat: i, size: len(crew)})
 
-				ol.starts[pr.rowers[x].ID] = append(ol.starts[pr.rowers[x].ID], st)
+				if c.team() { // JTFO: the race medal plus the team medal
+					ol.starts[id] = append(ol.starts[id], start{k: ci, race: -1, crew: stats, seat: i, size: teamSize})
+				}
 			}
 		}
 
-		if c.team() {
-			sc = []float64{total}
-		}
-
+		sc[len(c.races)] = total
 		ol.scores = append(ol.scores, sc)
 	}
 
@@ -90,7 +92,7 @@ func (b *brain) outlook(n int) *outlook {
 
 func (o *outlook) cur(st start) float64 {
 	if st.race < 0 {
-		return o.scores[st.k][0]
+		return o.scores[st.k][len(o.scores[st.k])-1]
 	}
 
 	return o.scores[st.k][st.race]
@@ -98,7 +100,7 @@ func (o *outlook) cur(st start) float64 {
 
 func (o *outlook) add(st start, delta float64) {
 	if st.race < 0 {
-		o.scores[st.k][0] += delta
+		o.scores[st.k][len(o.scores[st.k])-1] += delta
 	} else {
 		o.scores[st.k][st.race] += delta
 	}
@@ -130,7 +132,7 @@ func (b *brain) gain(ol *outlook, rowerID string, delta engine.Stats) float64 {
 		}
 
 		cur := ol.cur(st)
-		val += lookahead[st.k] * (b.expMedals(cur+w, opps) - b.expMedals(cur, opps))
+		val += lookahead[st.k] * (b.expMedals(cur+w, opps, st.size) - b.expMedals(cur, opps, st.size))
 	}
 
 	return val * (1 + b.noise[rowerID])
