@@ -373,19 +373,25 @@ only. Like every competition it is followed by a draft round.
 ### 4.6 Gastmannschaften (guest crews)
 
 PoC balancing rule (section 10). With at most one crew per player, a race has only 1–3 player
-entries and nearly every starter used to medal. Every race with at least one player entry therefore
-also has a **guest crew** from another club (`rules.json` `guests`):
+entries and nearly every starter used to medal. Guest crews fill the field, but they are a start
+option ("Gastmannschaften", `engine.Config.guests`) and **off by default** (10.6). With the option
+on, every race with at least one player entry also has the **guest crews** of real clubs that it
+lists in `competitions.json` (`guests`, at most 2 club IDs from `guests.json`; at JTFO schools, at
+the Bundeswettbewerb state teams). Where the clubs come from and how their strength was derived is
+in `docs/guest-clubs.md`. Formula (`rules.json` `guests`):
 
 - Every stat of a guest rower = `statLevel[oldest allowed age group] + growthPerStation × station
-index + guestOffset of the competition` (Kinder 12, B 16, A 20, growth 0.2 per station, so +10
+index + guestOffset of the competition + offset of the club` (club offsets −1.5 … +1.5 from real
+  results, e.g. Bessel-RC Minden +1, RV Cassel 2010 −1.5; Kinder 12, B 16, A 20, growth 0.2 per station, so +10
   by the RVB-Endspurt; before 10.4: 14 / 18 / 22; before the balancing pass 10.3: 15 / 19 / 23 and 0.3).
 - Guest total = `round(seats × Σ weights × level)` + guest boat value 5 (scaled like player boats,
   i.e. counted once × `boatValueFactor`; no boat at Ergo-Cups, the Kraftwerk value 8 in the eight).
   No trainer, no incidents. This is the player formula: all guest rowers are equal, so every crew
   aggregate is the level. `Σ weights` includes the +1 per stat (`baseStatWeight`).
-- The guest crew is ranked like a player entry: if it is faster it takes gold (or silver) away,
-  but it never scores points. At JTFO each race has its guest crew, and one guest team (sum of the
-  guest boats) joins the team ranking.
+- A guest crew is ranked like a player entry: if it is faster it takes gold (or silver) away,
+  but it never scores points. At JTFO each guest school joins the team ranking with the sum of its
+  boats.
+- Without guests the guest Ereignisse (Starke Gäste, Gäste im Stau) are not drawn.
 - `guestOffset` per competition evens out how hard the guests are (the bots' training concentrates
   on the stats of the next competitions, Kraft above all before the Ergo-Cups): Hildesheim −2.5,
   Mindoor-Cup 0, DRC-Ergo-Cup +2.5, Osnabrücker Ergo-Cup +4, Bremen −1, Kasselregatta −1.75,
@@ -753,3 +759,21 @@ Sim numbers, 300 games, 3 players, seed 1 (default personalities):
 | Medals per player and season (gold / silver)             | 22.8 / 22.1          | 48.7 / 52.1          | 57.9 / 47.0          |
 | Final points mean                                        | ≈ 68                 | 149.6                | 162.9                |
 | Taktiker win rate (per seat, fair share 33.3 %)          | –                    | 38.0 %               | 43.2 %               |
+
+### 10.6 Real guest clubs, off by default
+
+Designer feedback: the anonymous guest crew was unpredictable and annoying. Guest crews are now a
+start option, off by default, and when on they are real clubs from public 2023–2026 entry and result
+lists (`docs/guest-clubs.md`): up to two per race, each with a stat offset from its real placings.
+Without guests, players share all medals among themselves. With guests, the race-level guest win rate
+stays where 10.5 tuned the anonymous guest, so the `guestOffset`s are unchanged.
+
+Sim numbers, 300 games, 3 players, seed 1 (default personalities, with coxswains):
+
+| Metric                                          | Without guests | With guest clubs |
+| ----------------------------------------------- | -------------- | ---------------- |
+| A guest crew won a contested race               | –              | 36.2 %           |
+| Each guest crew 1st / top 2 of its starts       | –              | 22.3 / 57.3 %    |
+| Medals per player and season (gold / silver)    | 87.4 / 57.7    | 70.7 / 39.0      |
+| Final points mean                               | 232.7          | 180.6            |
+| Taktiker win rate (per seat, fair share 33.3 %) | 40.2 %         | 35.7 %           |

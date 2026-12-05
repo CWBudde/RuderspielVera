@@ -299,6 +299,7 @@ type compAgg struct {
 // raceStats aggregates all non-team races over all games.
 type raceStats struct {
 	entries, races, guestGold, guestMedal agg
+	guestRace                             agg // some guest crew won a contested race
 	byCount                               map[int]float64
 	water, kentern, material, krebs       float64
 	crew, boat, trainer, event, penalty   float64
@@ -310,13 +311,26 @@ type raceStats struct {
 func (st *raceStats) addRace(cr engine.CompetitionResult, rr engine.RaceResult, ca *compAgg) {
 	var ps []engine.EntryResult
 
+	guests, guestWon := 0, 0.0
+
 	for _, e := range rr.Entries {
 		if e.Guest != "" {
 			st.addGuest(e, ca)
+
+			guests++
+
+			if e.Place == 1 {
+				guestWon = 1
+			}
+
 			continue
 		}
 
 		ps = append(ps, e)
+	}
+
+	if guests > 0 && len(ps) > 0 {
+		st.guestRace.add(guestWon)
 	}
 
 	st.races.add(1)
@@ -457,7 +471,8 @@ func reportRaces(out []gameStats, players int) {
 		pct(st.byCount[3], n), pct(st.byCount[4], n))
 
 	if st.guestGold.n > 0 {
-		fmt.Printf("  guest crew placed 1st in %s and in the top 2 in %s of contested races\n",
+		fmt.Printf("  a guest crew won %s of contested races; ", pct(st.guestRace.sum, st.guestRace.n))
+		fmt.Printf("each guest crew placed 1st in %s and in the top 2 in %s of its starts\n",
 			pct(st.guestGold.sum, st.guestGold.n), pct(st.guestMedal.sum, st.guestMedal.n))
 	}
 

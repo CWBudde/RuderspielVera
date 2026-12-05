@@ -65,7 +65,7 @@ func raceSpec(r data.Race) engine.RaceSpec {
 	rs := engine.RaceSpec{
 		ID: r.ID, Name: r.Name, Class: engine.BoatClass(r.Class),
 		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
-		Cox: engine.CoxMode(r.Cox),
+		Cox:      engine.CoxMode(r.Cox),
 		GuestIDs: r.Guests,
 	}
 	for _, a := range r.Ages {
