@@ -10,7 +10,7 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
   races left out).
 - Picks per race: clubs that really entered the same age group, gender and boat class at that
   competition's real event (at most 2), ranked by how well the race matches, then by number of entries.
-  SRV Schillerschule Hannover is the players' own club and never a guest. At JTFO the guests are
+  RV Humboldtschule Hannover is never a guest; its boats still count for the other clubs' places. At JTFO the guests are
   schools (merged with their school rowing clubs), at the Bundeswettbewerb state teams.
 - Strength: per club the mean normalized place `(n − p) / (n − 1)` over all heats with at least two
   finishers, each club counted once per heat with its best boat (`score`, 0 = always last, 1 = always
@@ -22,7 +22,7 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
 | Club                                       | Offset | Score | Heats |
 | ------------------------------------------ | -----: | ----: | ----: |
 | Essener RRV                                |   +1.5 |  0.74 |    30 |
-| RV Humboldtschule Hannover                 |   +1.5 |  0.75 |   279 |
+| Hildesheimer RC                            |   +1.5 |  0.84 |     8 |
 | SV Scharnebeck                             |   +1.5 |  0.92 |     6 |
 | Zschornewitzer RC im SV Turbine            |   +1.5 |  0.77 |    56 |
 | Bessel-RC Minden                           |   +1.0 |  0.70 |   236 |
@@ -36,7 +36,7 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
 | Berliner RJ                                |   +0.5 |  0.64 |    12 |
 | Elmshorner Ruder-Club                      |   +0.5 |  0.66 |    13 |
 | Helene-Lange-Schule Oldenburg              |   +0.5 |  0.66 |    10 |
-| Hessische RJ                               |   +0.5 |  0.66 |    11 |
+| Hessische RJ                               |   +0.5 |  0.67 |    11 |
 | RK Normannia Braunschweig                  |   +0.5 |  0.61 |    49 |
 | RR Angelaschule Osnabrück                  |   +0.5 |  0.60 |    44 |
 | RR Carolinum Osnabrück                     |   +0.5 |  0.65 |   146 |
@@ -51,10 +51,12 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
 | Osnabrücker RV                             |   +0.0 |  0.53 |    39 |
 | RJ Sachsen                                 |   +0.0 |  0.55 |    11 |
 | RV Großes Freies Lehrte-Sehnde             |   +0.0 |  0.56 |    72 |
+| Rudergesellschaft Wiking                   |   +0.0 |  0.59 |     8 |
 | Ruderverband Schleswig-Holstein            |   +0.0 |  0.57 |    52 |
 | SRR Ratsgymnasium Osnabrück                |   +0.0 |  0.53 |    93 |
 | TRV Albert-Schweitzer-Schule Kassel        |   +0.0 |     – |     0 |
 | WSV Düsseldorf Rudergesellschaft           |   +0.0 |  0.56 |    14 |
+| Wilhelm-Staehle-Schule Neuenhaus           |   +0.0 |  0.53 |     9 |
 | Baden-Württembergische RJ                  |   -0.5 |  0.47 |    12 |
 | Bayerische RJ                              |   -0.5 |  0.46 |    14 |
 | Bremer RC Hansa                            |   -0.5 |  0.48 |    32 |
@@ -62,10 +64,12 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
 | RJ Nordrhein-Westfalen                     |   -0.5 |  0.49 |    15 |
 | RR Albert-Schweitzer-Schule Nienburg       |   -0.5 |  0.47 |   139 |
 | RR Hermann-Billung-Gymnasium Celle         |   -0.5 |  0.48 |    16 |
+| RR Schaumburgia Bückeburg                  |   -0.5 |  0.49 |    45 |
 | Regatta-Verband Ems-Jade-Weser             |   -0.5 |  0.47 |    48 |
 | Crefelder RC                               |   -1.0 |  0.42 |    43 |
 | GTRV Lingen                                |   -1.0 |  0.38 |    16 |
 | RC Germania Düsseldorf                     |   -1.0 |  0.44 |    44 |
+| RV Schillerschule Hannover                 |   -1.0 |  0.42 |   124 |
 | Schüler-Ruderverein Hannover               |   -1.0 |  0.39 |    26 |
 | WSV Altwarmbüchen                          |   -1.0 |  0.41 |    68 |
 | RV Cassel 2010                             |   -1.5 |  0.31 |    14 |
@@ -100,7 +104,7 @@ With the start option "Gastmannschaften" on, real clubs start as guest crews (`i
   strength comes from other events.
 - Regatta Schillerschule: the 2025 results (2026 not published); 1x-a-w (cancelled in 2025) and the
   second Verbandsregatta I 1x-a-w slot come from the Verbandsregatta Herbst 2026.
-- Hildesheim: the 2025 Langstrecke; 2x-a-w and Schillerschule 1x-b-w have one guest only.
+- Hildesheim: the 2025 Langstrecke; Hildesheim 2x-a-w and Bremen 4x-kinder-w have one guest only.
 - Osnabrück: the 2026 results name rowers only; clubs were joined from the entry list. There is no B
   ergo four relay, so ergo4x-b uses the B single-ergo entrants.
 - Bremen: Junioren from the 119. Große Bremer Ruder-Regatta 2026, Kinder from the Bremer Jungen- und

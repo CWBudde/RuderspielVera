@@ -789,14 +789,15 @@ Designer feedback: the anonymous guest crew was unpredictable and annoying. Gues
 start option, off by default, and when on they are real clubs from public 2023–2026 entry and result
 lists (`docs/guest-clubs.md`): up to two per race, each with a stat offset from its real placings.
 Without guests, players share all medals among themselves. With guests, the race-level guest win rate
-stays where 10.5 tuned the anonymous guest, so the `guestOffset`s are unchanged.
+stays a little below where 10.5 tuned the anonymous guest (30 % vs. 36 %); the `guestOffset`s are
+unchanged. RV Humboldtschule is never a guest.
 
-Sim numbers, 300 games, 3 players, seed 1 (default personalities, with coxswains):
+Sim numbers, 300 games, 3 players, seed 1 (default personalities, with coxswains and the volleyball mini game):
 
 | Metric                                          | Without guests | With guest clubs |
 | ----------------------------------------------- | -------------- | ---------------- |
-| A guest crew won a contested race               | –              | 36.2 %           |
-| Each guest crew 1st / top 2 of its starts       | –              | 22.3 / 57.3 %    |
-| Medals per player and season (gold / silver)    | 87.4 / 57.7    | 70.7 / 39.0      |
-| Final points mean                               | 232.7          | 180.6            |
-| Taktiker win rate (per seat, fair share 33.3 %) | 40.2 %         | 35.7 %           |
+| A guest crew won a contested race               | –              | 30.4 %           |
+| Each guest crew 1st / top 2 of its starts       | –              | 19.5 / 54.4 %    |
+| Medals per player and season (gold / silver)    | 87.8 / 58.0    | 74.0 / 41.7      |
+| Final points mean                               | 233.6          | 189.8            |
+| Taktiker win rate (per seat, fair share 33.3 %) | 41.2 %         | 38.5 %           |

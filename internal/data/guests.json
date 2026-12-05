@@ -67,6 +67,10 @@
     "name": "Hessische RJ",
     "offset": 0.5
   },
+  "hildesheimer-rc": {
+    "name": "Hildesheimer RC",
+    "offset": 1.5
+  },
   "lrc-wiking-lueneburg": {
     "name": "Lüneburger RC Wiking",
     "offset": 1.0
@@ -119,6 +123,14 @@
     "name": "RR Carolinum Osnabrück",
     "offset": 0.5
   },
+  "rr-schaumburgia-bueckeburg": {
+    "name": "RR Schaumburgia Bückeburg",
+    "offset": -0.5
+  },
+  "rudergesellschaft-wiking": {
+    "name": "Rudergesellschaft Wiking",
+    "offset": 0.0
+  },
   "ruderklub-am-baldeneysee-essen": {
     "name": "Ruderklub am Baldeneysee Essen",
     "offset": 1.0
@@ -139,9 +151,9 @@
     "name": "RV Großes Freies Lehrte-Sehnde",
     "offset": 0.0
   },
-  "rv-humboldtschule-hannover": {
-    "name": "RV Humboldtschule Hannover",
-    "offset": 1.5
+  "rv-schillerschule-hannover": {
+    "name": "RV Schillerschule Hannover",
+    "offset": -1.0
   },
   "rv-schleswig-holstein": {
     "name": "Ruderverband Schleswig-Holstein",
@@ -174,6 +186,10 @@
   "tv-kupferdreh": {
     "name": "TV Kupferdreh",
     "offset": 0.5
+  },
+  "wilhelm-staehle-schule-neuenhaus": {
+    "name": "Wilhelm-Staehle-Schule Neuenhaus",
+    "offset": 0.0
   },
   "wsv-altwarmbuechen": {
     "name": "WSV Altwarmbüchen",

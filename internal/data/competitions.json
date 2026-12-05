@@ -142,7 +142,7 @@
         "genders": ["w"],
         "cox": "required",
         "seats": 4,
-        "guests": ["rv-humboldtschule-hannover", "rk-am-wannsee"]
+        "guests": ["rk-am-wannsee"]
       },
       {
         "id": "4x-kinder-m",
@@ -152,7 +152,7 @@
         "genders": ["m"],
         "cox": "required",
         "seats": 4,
-        "guests": ["rv-humboldtschule-hannover", "rk-am-wannsee"]
+        "guests": ["rk-am-wannsee", "rudergesellschaft-wiking"]
       },
       {
         "id": "4x-b-w",
@@ -225,7 +225,7 @@
         "ages": ["kinder"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rv-friedrichsgymnasium-kassel", "rv-humboldtschule-hannover"]
+        "guests": ["rv-friedrichsgymnasium-kassel", "deutscher-rc-hannover"]
       },
       {
         "id": "ergo-b-w",
@@ -234,7 +234,7 @@
         "ages": ["b"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["hannoverscher-rc", "rv-humboldtschule-hannover"]
+        "guests": ["hannoverscher-rc", "rv-friedrichsgymnasium-kassel"]
       },
       {
         "id": "ergo-b-m",
@@ -399,7 +399,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["rv-humboldtschule-hannover", "helene-lange-schule-oldenburg"]
+          "guests": ["helene-lange-schule-oldenburg", "rr-carolinum-osnabrueck"]
         },
         {
           "id": "jtfo-2-2x",
@@ -409,7 +409,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["rr-carolinum-osnabrueck", "srv-bismarckschule-hannover"]
+          "guests": ["srv-bismarckschule-hannover", "srr-ratsgymnasium-osnabrueck"]
         },
         {
           "id": "jtfo-3-2x",
@@ -419,7 +419,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["srr-ratsgymnasium-osnabrueck", "rr-albert-schweitzer-schule-nienburg"]
+          "guests": ["rr-albert-schweitzer-schule-nienburg", "rv-schillerschule-hannover"]
         }
       ],
       "B": [
@@ -431,7 +431,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["rv-humboldtschule-hannover", "helene-lange-schule-oldenburg"]
+          "guests": ["helene-lange-schule-oldenburg", "rr-carolinum-osnabrueck"]
         },
         {
           "id": "jtfo-2-4x",
@@ -442,7 +442,7 @@
           "cox": "optional",
           "seats": 4,
           "loanBoat": true,
-          "guests": ["rr-carolinum-osnabrueck", "srv-bismarckschule-hannover"]
+          "guests": ["srv-bismarckschule-hannover", "rv-weser-hameln"]
         },
         {
           "id": "jtfo-3-2x",
@@ -452,7 +452,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["srr-ratsgymnasium-osnabrueck", "rr-albert-schweitzer-schule-nienburg"]
+          "guests": ["rr-albert-schweitzer-schule-nienburg", "rv-schillerschule-hannover"]
         }
       ],
       "C": [
@@ -464,7 +464,7 @@
           "genders": ["w", "m"],
           "seats": 2,
           "loanBoat": true,
-          "guests": ["rv-humboldtschule-hannover", "helene-lange-schule-oldenburg"]
+          "guests": ["helene-lange-schule-oldenburg", "rr-carolinum-osnabrueck"]
         },
         {
           "id": "jtfo-2-4x",
@@ -475,7 +475,7 @@
           "cox": "optional",
           "seats": 4,
           "loanBoat": true,
-          "guests": ["rr-carolinum-osnabrueck", "srv-bismarckschule-hannover"]
+          "guests": ["srv-bismarckschule-hannover", "rv-weser-hameln"]
         },
         {
           "id": "jtfo-3-4x",
@@ -486,7 +486,7 @@
           "cox": "optional",
           "seats": 4,
           "loanBoat": true,
-          "guests": ["rv-weser-hameln", "rr-angelaschule-osnabrueck"]
+          "guests": ["rr-angelaschule-osnabrueck", "wilhelm-staehle-schule-neuenhaus"]
         }
       ]
     },
@@ -560,7 +560,7 @@
         "ages": ["a"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rv-schillerschule-hannover"]
       },
       {
         "id": "2x-kinder-w",
@@ -596,7 +596,7 @@
         "ages": ["b", "kinder"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["rr-angelaschule-osnabrueck", "rv-friedrichsgymnasium-kassel"]
+        "guests": ["rr-angelaschule-osnabrueck", "rv-schillerschule-hannover"]
       },
       {
         "id": "2x-a-w",
@@ -605,7 +605,7 @@
         "ages": ["a", "b"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "rr-albert-schweitzer-schule-nienburg"]
+        "guests": ["rr-albert-schweitzer-schule-nienburg", "srv-bismarckschule-hannover"]
       },
       {
         "id": "2x-a-m",
@@ -614,7 +614,7 @@
         "ages": ["a", "b"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rr-albert-schweitzer-schule-nienburg"]
       },
       {
         "id": "4x-kinder-w",
@@ -697,7 +697,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "rr-carolinum-osnabrueck"]
       },
       {
         "id": "ergo-kinder-m",
@@ -897,7 +897,7 @@
         "mixed": true,
         "cox": "optional",
         "seats": 4,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "hannoverscher-rc"]
       },
       {
         "id": "mixed-8x",
@@ -908,7 +908,7 @@
         "mixed": true,
         "cox": "required",
         "seats": 8,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rr-schaumburgia-bueckeburg"]
       }
     ],
     "notes": [
@@ -936,7 +936,7 @@
         "ages": ["kinder", "b", "a"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "zschornewitzer-rc-im-sv-turbine"]
+        "guests": ["zschornewitzer-rc-im-sv-turbine", "hannoverscher-rc"]
       },
       {
         "id": "1x-open-m",
@@ -954,7 +954,7 @@
         "ages": ["kinder", "b", "a"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "hannoverscher-rc"]
       },
       {
         "id": "2x-open-m",
@@ -963,7 +963,7 @@
         "ages": ["kinder", "b", "a"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "srv-bismarckschule-hannover"]
       },
       {
         "id": "4x-open-w",
@@ -973,7 +973,7 @@
         "genders": ["w"],
         "cox": "optional",
         "seats": 4,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "zschornewitzer-rc-im-sv-turbine"]
       },
       {
         "id": "4x-open-m",
@@ -983,7 +983,7 @@
         "genders": ["m"],
         "cox": "optional",
         "seats": 4,
-        "guests": ["bessel-rc-minden", "rv-humboldtschule-hannover"]
+        "guests": ["bessel-rc-minden", "hannoverscher-rc"]
       }
     ],
     "notes": ["Altersklassen sind gemischt: alle Altersgruppen dürfen starten."]
@@ -1007,7 +1007,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "hannoverscher-rc"]
+        "guests": ["hannoverscher-rc", "srv-bismarckschule-hannover"]
       },
       {
         "id": "1x-kinder-m",
@@ -1025,7 +1025,7 @@
         "ages": ["b"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["hannoverscher-rc", "rv-humboldtschule-hannover"]
+        "guests": ["hannoverscher-rc", "rr-albert-schweitzer-schule-nienburg"]
       },
       {
         "id": "1x-b-m",
@@ -1034,7 +1034,7 @@
         "ages": ["b"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rr-albert-schweitzer-schule-nienburg", "wsv-altwarmbuechen"]
+        "guests": ["rr-albert-schweitzer-schule-nienburg", "rv-schillerschule-hannover"]
       },
       {
         "id": "1x-a-w",
@@ -1061,7 +1061,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rr-albert-schweitzer-schule-nienburg", "rv-humboldtschule-hannover"]
+        "guests": ["rr-albert-schweitzer-schule-nienburg", "rv-friedrichsgymnasium-kassel"]
       },
       {
         "id": "2x-kinder-m",
@@ -1070,7 +1070,7 @@
         "ages": ["kinder"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "rv-friedrichsgymnasium-kassel"]
+        "guests": ["rv-friedrichsgymnasium-kassel", "hannoverscher-rc"]
       },
       {
         "id": "2x-b-w",
@@ -1079,7 +1079,7 @@
         "ages": ["b", "kinder"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rr-albert-schweitzer-schule-nienburg"]
       },
       {
         "id": "2x-b-m",
@@ -1088,7 +1088,7 @@
         "ages": ["b", "kinder"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["srv-bismarckschule-hannover", "rv-humboldtschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "wsv-altwarmbuechen"]
       },
       {
         "id": "2x-a-w",
@@ -1097,7 +1097,7 @@
         "ages": ["a", "b"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rr-albert-schweitzer-schule-nienburg"]
       },
       {
         "id": "2x-a-m",
@@ -1106,7 +1106,7 @@
         "ages": ["a", "b"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["srv-bismarckschule-hannover", "rv-humboldtschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "wsv-altwarmbuechen"]
       },
       {
         "id": "4x-kinder-w",
@@ -1116,7 +1116,7 @@
         "genders": ["w"],
         "cox": "required",
         "seats": 4,
-        "guests": ["rv-friedrichsgymnasium-kassel", "rv-humboldtschule-hannover"]
+        "guests": ["rv-friedrichsgymnasium-kassel", "srv-bismarckschule-hannover"]
       },
       {
         "id": "4x-kinder-m",
@@ -1126,7 +1126,7 @@
         "genders": ["m"],
         "cox": "required",
         "seats": 4,
-        "guests": ["rv-friedrichsgymnasium-kassel", "rv-humboldtschule-hannover"]
+        "guests": ["rv-friedrichsgymnasium-kassel", "srv-bismarckschule-hannover"]
       },
       {
         "id": "4x-b-w",
@@ -1156,7 +1156,7 @@
         "genders": ["w"],
         "cox": "optional",
         "seats": 4,
-        "guests": ["rv-friedrichsgymnasium-kassel", "rv-humboldtschule-hannover"]
+        "guests": ["rv-friedrichsgymnasium-kassel", "srv-bismarckschule-hannover"]
       },
       {
         "id": "4x-a-m",
@@ -1189,7 +1189,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "srv-bismarckschule-hannover"]
+        "guests": ["srv-bismarckschule-hannover", "rv-weser-hameln"]
       },
       {
         "id": "1x-kinder-m",
@@ -1198,7 +1198,7 @@
         "ages": ["kinder"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "wsv-altwarmbuechen"]
+        "guests": ["wsv-altwarmbuechen", "hildesheimer-rc"]
       },
       {
         "id": "1x-b-w",
@@ -1225,7 +1225,7 @@
         "ages": ["a"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["rr-carolinum-osnabrueck", "rv-friedrichsgymnasium-kassel"]
+        "guests": ["rr-carolinum-osnabrueck", "rv-schillerschule-hannover"]
       },
       {
         "id": "1x-a-m",
@@ -1243,7 +1243,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "rr-carolinum-osnabrueck"]
+        "guests": ["rr-carolinum-osnabrueck", "srv-bismarckschule-hannover"]
       },
       {
         "id": "2x-kinder-m",
@@ -1252,7 +1252,7 @@
         "ages": ["kinder"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "rr-carolinum-osnabrueck"]
+        "guests": ["rv-schillerschule-hannover", "rr-carolinum-osnabrueck"]
       },
       {
         "id": "2x-b-w",
@@ -1298,7 +1298,7 @@
         "genders": ["w"],
         "cox": "required",
         "seats": 4,
-        "guests": ["rv-humboldtschule-hannover", "rr-carolinum-osnabrueck"]
+        "guests": ["rr-carolinum-osnabrueck", "srr-ratsgymnasium-osnabrueck"]
       },
       {
         "id": "4x-kinder-m",
@@ -1318,7 +1318,7 @@
         "genders": ["w"],
         "cox": "optional",
         "seats": 4,
-        "guests": ["rr-carolinum-osnabrueck", "rv-humboldtschule-hannover"]
+        "guests": ["rr-carolinum-osnabrueck", "rv-schillerschule-hannover"]
       },
       {
         "id": "4x-b-m",
@@ -1442,7 +1442,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 1,
-        "guests": ["rr-angelaschule-osnabrueck", "rv-humboldtschule-hannover"]
+        "guests": ["rr-angelaschule-osnabrueck", "rk-normannia-braunschweig"]
       },
       {
         "id": "1x-kinder-m",
@@ -1451,7 +1451,7 @@
         "ages": ["kinder"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rv-humboldtschule-hannover", "hannoverscher-rc"]
+        "guests": ["hannoverscher-rc", "deutscher-rc-hannover"]
       },
       {
         "id": "1x-b-w",
@@ -1469,7 +1469,7 @@
         "ages": ["b"],
         "genders": ["m"],
         "seats": 1,
-        "guests": ["rk-normannia-braunschweig", "rv-humboldtschule-hannover"]
+        "guests": ["rk-normannia-braunschweig", "rr-carolinum-osnabrueck"]
       },
       {
         "id": "1x-a-w",
@@ -1496,7 +1496,7 @@
         "ages": ["kinder"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-humboldtschule-hannover", "rr-albert-schweitzer-schule-nienburg"]
+        "guests": ["rr-albert-schweitzer-schule-nienburg", "rr-carolinum-osnabrueck"]
       },
       {
         "id": "2x-kinder-m",
@@ -1514,7 +1514,7 @@
         "ages": ["b", "kinder"],
         "genders": ["w"],
         "seats": 2,
-        "guests": ["rv-grosses-freies-lehrte-sehnde", "rv-humboldtschule-hannover"]
+        "guests": ["rv-grosses-freies-lehrte-sehnde", "rv-friedrichsgymnasium-kassel"]
       },
       {
         "id": "2x-b-m",
@@ -1523,7 +1523,7 @@
         "ages": ["b", "kinder"],
         "genders": ["m"],
         "seats": 2,
-        "guests": ["srr-ratsgymnasium-osnabrueck", "rv-humboldtschule-hannover"]
+        "guests": ["srr-ratsgymnasium-osnabrueck", "rr-carolinum-osnabrueck"]
       },
       {
         "id": "2x-a-w",
