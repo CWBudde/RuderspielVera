@@ -20,6 +20,7 @@ func (g *Game) View(playerID string) GameView {
 		ActiveEreignisse: g.activeEreignisse(),
 		Log:              g.Log(),
 		Winners:          g.Winners(),
+		Guests:           g.cfg.Guests,
 	}
 	for i, st := range g.d.Calendar {
 		sv := StationView{
@@ -206,9 +207,7 @@ func (g *Game) raceViews(cs *compState, viewer *player) []RaceSpec {
 			race.FixedBoatValue = g.boatValue(cs, *race, nil)
 		}
 
-		if gs, ok := guestScore(g.d, cs.def, cs.station, *race, cs.guestMod); ok {
-			race.GuestScore = int(gs)
-		}
+		race.Guests = guestCrews(g.d, g.cfg.Guests, cs.def, cs.station, *race, cs.guestMod)
 	}
 
 	return races

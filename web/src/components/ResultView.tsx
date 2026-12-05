@@ -5,7 +5,7 @@ import { MedalIcon, WeatherIcon, weatherTint } from "@/components/icons";
 import { incidentLabel, playerColor, weatherLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { t, type UiKey } from "@/i18n";
-import { boatName, guestName, raceName as raceLabel, rowerName } from "@/i18n/data";
+import { boatName, raceName as raceLabel, rowerName } from "@/i18n/data";
 
 export function CrabIcon({ className }: { className?: string }) {
   return (
@@ -165,9 +165,7 @@ function RaceCard({
                         className="size-2.5 shrink-0 rounded-full border border-ink"
                         style={{ background: color }}
                       />
-                      <span className="truncate text-sm font-bold">
-                        {e.guest ? guestName(e.guest) : (p?.name ?? e.playerId)}
-                      </span>
+                      <span className="truncate text-sm font-bold">{e.guest ? e.guest : (p?.name ?? e.playerId)}</span>
                       {e.guest && (
                         <span className="shrink-0 rounded-full border border-ink/40 bg-white px-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                           {t("result.guest")}

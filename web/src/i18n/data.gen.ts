@@ -475,7 +475,6 @@ export const dataDe: Record<string, string> = {
   "data.selection.basketball.label": "+2 bis +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Ausdauer, +3 Motivation",
   "data.selection.wr5.label": "+6 bis +14 Motivation",
-  "data.guest.name": "Gastmannschaft",
 };
 
 export const dataEn: Record<string, string> = {
@@ -953,5 +952,4 @@ export const dataEn: Record<string, string> = {
   "data.selection.basketball.label": "+2 to +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Endurance, +3 Motivation",
   "data.selection.wr5.label": "+6 to +14 Motivation",
-  "data.guest.name": "Guest crew",
 };

@@ -251,9 +251,17 @@ export interface RaceSpec {
    */
   fixedBoatValue?: number /* int */;
   /**
-   * GuestScore is the guest crew's (Gastmannschaft) total in this race, 0 if there is none.
+   * Guests are the guest crews (real clubs, Gastmannschaften) of this race with their totals;
+   * empty when the game plays without guests.
    */
-  guestScore?: number /* int */;
+  guests?: GuestCrew[];
+}
+/**
+ * GuestCrew is one guest crew of a race: a real club (JTFO: school) with its fixed total.
+ */
+export interface GuestCrew {
+  name: string; // proper name, shown untranslated
+  score: number /* int */;
 }
 export interface CompetitionView {
   id: string; // competitions.json key ("bremen")
@@ -361,7 +369,7 @@ export interface DraftCard {
 }
 export interface EntryResult {
   playerId: string; // empty for a guest crew
-  guest?: string; // German name of a guest crew; the UI shows "data.guest.name"
+  guest?: string; // club name of a guest crew (proper name, untranslated)
   rowerIds: string[];
   /**
    * CoxIDs is the cox of a race entry (at most one) or all coxes of a JTFO team entry. A cox
@@ -416,6 +424,7 @@ export interface GameView {
   activeEreignisse: Msg[]; // pending modifiers
   log: LogEntry[]; // newest last; may be truncated by API
   winners?: string[]; // set at game over (ties possible)
+  guests: boolean; // the game plays with guest crews
 }
 export interface EventTypeView {
   type: string;

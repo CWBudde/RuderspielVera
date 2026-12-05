@@ -472,6 +472,5 @@
   "data.boat.pizza-express.name": "Pizza-Express",
   "data.selection.basketball.label": "+2 to +10 Motivation",
   "data.selection.wanderfahrt.label": "+4 Endurance, +3 Motivation",
-  "data.selection.wr5.label": "+6 to +14 Motivation",
-  "data.guest.name": "Guest crew"
+  "data.selection.wr5.label": "+6 to +14 Motivation"
 }

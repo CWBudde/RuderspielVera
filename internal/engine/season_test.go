@@ -41,6 +41,7 @@ func TestEreignisScope(t *testing.T) {
 	t.Parallel()
 
 	g := newGame(t, 11)
+	g.cfg.Guests = true // guest Ereignisse need guest crews
 
 	for idx, st := range g.d.Calendar {
 		if StationType(st.Type) != StationEreignis {
@@ -100,6 +101,15 @@ func TestEreignisScope(t *testing.T) {
 				t.Errorf("drawable = %v, want %v", got, tc.want)
 			}
 		})
+	}
+
+	off := newGame(t, 11)
+	off.station = stationIndex(t, off, StationEreignis, 1)
+
+	for i := range off.d.Ereignisse {
+		if e := &off.d.Ereignisse[i]; e.Effect == data.EffGuestMod && off.ereignisDrawable(e) {
+			t.Errorf("guest Ereignis %s drawable in a game without guests", e.ID)
+		}
 	}
 }
 
@@ -207,14 +217,16 @@ func TestCompetitionEreignisse(t *testing.T) {
 	})
 	t.Run("guest modifier", func(t *testing.T) {
 		race := compFor(g, "mindoor", "").races[0]
-		base, _ := GuestScore(g.d, g.d.Competitions["mindoor"], 0, race)
+		race.GuestIDs = []string{testClub(t, g)}
+		base := GuestCrews(g.d, true, g.d.Competitions["mindoor"], 0, race)
 
 		cs := open("mindoor", "starke-gaeste")
+		g.cfg.Guests = true
 
-		got, _ := g.guestEntry(cs, race)
+		got := g.guestEntries(cs, race)
 		// 1 seat × (Kraft 2 + Motivation 1 + baseStatWeight 1 for each of the 5 stats) × 2
-		if want := int(base) + 2*8; got.Total != want {
-			t.Errorf("guest total %d, want %d", got.Total, want)
+		if len(base) != 1 || len(got) != 1 || got[0].Total != base[0].Score+2*8 {
+			t.Errorf("guest entries %v, base %v", got, base)
 		}
 	})
 }

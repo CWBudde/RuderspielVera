@@ -156,6 +156,8 @@ type CreateRequest struct {
 	PlayerName string  `json:"playerName"`
 	Seed       *uint64 `json:"seed,omitempty"`
 	Bots       *int    `json:"bots,omitempty"`
+	// Guests lets real clubs start as guest crews (off by default).
+	Guests bool `json:"guests,omitempty"`
 }
 
 // CreateResponse is the answer to "create game".
@@ -259,7 +261,7 @@ func (s *Service) Create(req CreateRequest) (CreateResponse, error) {
 
 	id := randomHex(8)
 
-	cfg := engine.Config{GameID: id, Seed: seed, Players: []engine.PlayerConfig{
+	cfg := engine.Config{GameID: id, Seed: seed, Guests: req.Guests, Players: []engine.PlayerConfig{
 		{ID: "p1", Name: CleanName(req.PlayerName)},
 	}}
 	for i := range bots {
@@ -295,7 +297,7 @@ func (s *Service) Create(req CreateRequest) (CreateResponse, error) {
 		return CreateResponse{}, botErr
 	}
 
-	s.log.Info("game created", "game", id, "seed", seed, "bots", bots)
+	s.log.Info("game created", "game", id, "seed", seed, "bots", bots, "guests", req.Guests)
 
 	return CreateResponse{GameID: id, PlayerID: "p1", Token: token, View: g.View("p1")}, nil
 }

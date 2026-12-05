@@ -1,0 +1,194 @@
+{
+  "aac-norddeutscher-rb": {
+    "name": "Allgemeiner Alster-Club / Norddeutscher RB",
+    "offset": 0.0
+  },
+  "baden-wuerttembergische-rj": {
+    "name": "Baden-Württembergische RJ",
+    "offset": -0.5
+  },
+  "bayerische-rj": {
+    "name": "Bayerische RJ",
+    "offset": -0.5
+  },
+  "berliner-rj": {
+    "name": "Berliner RJ",
+    "offset": 0.5
+  },
+  "bessel-rc-minden": {
+    "name": "Bessel-RC Minden",
+    "offset": 1.0
+  },
+  "brandenburgische-rj": {
+    "name": "Brandenburgische RJ",
+    "offset": 0.0
+  },
+  "bremer-rc-hansa": {
+    "name": "Bremer RC Hansa",
+    "offset": -0.5
+  },
+  "crefelder-rc": {
+    "name": "Crefelder RC",
+    "offset": -1.0
+  },
+  "deutscher-rc-hannover": {
+    "name": "Deutscher RC Hannover",
+    "offset": 0.0
+  },
+  "elmshorner-ruder-club": {
+    "name": "Elmshorner Ruder-Club",
+    "offset": 0.5
+  },
+  "essener-rrv": {
+    "name": "Essener RRV",
+    "offset": 1.5
+  },
+  "gtrv-lingen": {
+    "name": "GTRV Lingen",
+    "offset": -1.0
+  },
+  "hamburger-rj": {
+    "name": "Hamburger RJ",
+    "offset": -0.5
+  },
+  "hannoverscher-rc": {
+    "name": "Hannoverscher RC",
+    "offset": 0.0
+  },
+  "helene-lange-schule-oldenburg": {
+    "name": "Helene-Lange-Schule Oldenburg",
+    "offset": 0.5
+  },
+  "hermann-billung-celle": {
+    "name": "RR Hermann-Billung-Gymnasium Celle",
+    "offset": -0.5
+  },
+  "hessische-rj": {
+    "name": "Hessische RJ",
+    "offset": 0.5
+  },
+  "lrc-wiking-lueneburg": {
+    "name": "Lüneburger RC Wiking",
+    "offset": 1.0
+  },
+  "osnabruecker-rv": {
+    "name": "Osnabrücker RV",
+    "offset": 0.0
+  },
+  "rc-germania-duesseldorf": {
+    "name": "RC Germania Düsseldorf",
+    "offset": -1.0
+  },
+  "rc-tegel": {
+    "name": "RC Tegel",
+    "offset": 1.0
+  },
+  "rj-mecklenburg-vorpommern": {
+    "name": "RJ Mecklenburg-Vorpommern",
+    "offset": 1.0
+  },
+  "rj-nordrhein-westfalen": {
+    "name": "RJ Nordrhein-Westfalen",
+    "offset": -0.5
+  },
+  "rj-sachsen": {
+    "name": "RJ Sachsen",
+    "offset": 0.0
+  },
+  "rj-sachsen-anhalt": {
+    "name": "RJ Sachsen-Anhalt",
+    "offset": 1.0
+  },
+  "rk-am-wannsee": {
+    "name": "RK am Wannsee",
+    "offset": 1.0
+  },
+  "rk-normannia-braunschweig": {
+    "name": "RK Normannia Braunschweig",
+    "offset": 0.5
+  },
+  "rr-albert-schweitzer-schule-nienburg": {
+    "name": "RR Albert-Schweitzer-Schule Nienburg",
+    "offset": -0.5
+  },
+  "rr-angelaschule-osnabrueck": {
+    "name": "RR Angelaschule Osnabrück",
+    "offset": 0.5
+  },
+  "rr-carolinum-osnabrueck": {
+    "name": "RR Carolinum Osnabrück",
+    "offset": 0.5
+  },
+  "ruderklub-am-baldeneysee-essen": {
+    "name": "Ruderklub am Baldeneysee Essen",
+    "offset": 1.0
+  },
+  "rv-cassel-2010": {
+    "name": "RV Cassel 2010",
+    "offset": -1.5
+  },
+  "rv-ems-jade-weser": {
+    "name": "Regatta-Verband Ems-Jade-Weser",
+    "offset": -0.5
+  },
+  "rv-friedrichsgymnasium-kassel": {
+    "name": "RV Friedrichsgymnasium Kassel",
+    "offset": 0.5
+  },
+  "rv-grosses-freies-lehrte-sehnde": {
+    "name": "RV Großes Freies Lehrte-Sehnde",
+    "offset": 0.0
+  },
+  "rv-humboldtschule-hannover": {
+    "name": "RV Humboldtschule Hannover",
+    "offset": 1.5
+  },
+  "rv-schleswig-holstein": {
+    "name": "Ruderverband Schleswig-Holstein",
+    "offset": 0.0
+  },
+  "rv-weser-hameln": {
+    "name": "RV Weser Hameln",
+    "offset": 0.5
+  },
+  "schueler-ruderverein-hannover": {
+    "name": "Schüler-Ruderverein Hannover",
+    "offset": -1.0
+  },
+  "srr-ratsgymnasium-osnabrueck": {
+    "name": "SRR Ratsgymnasium Osnabrück",
+    "offset": 0.0
+  },
+  "srv-bismarckschule-hannover": {
+    "name": "SRV Bismarckschule Hannover",
+    "offset": 0.5
+  },
+  "sv-scharnebeck": {
+    "name": "SV Scharnebeck",
+    "offset": 1.5
+  },
+  "trv-albert-schweitzer-schule-kassel": {
+    "name": "TRV Albert-Schweitzer-Schule Kassel",
+    "offset": 0.0
+  },
+  "tv-kupferdreh": {
+    "name": "TV Kupferdreh",
+    "offset": 0.5
+  },
+  "wsv-altwarmbuechen": {
+    "name": "WSV Altwarmbüchen",
+    "offset": -1.0
+  },
+  "wsv-duesseldorf-rudergesellschaft": {
+    "name": "WSV Düsseldorf Rudergesellschaft",
+    "offset": 0.0
+  },
+  "wsv-muelheim": {
+    "name": "WSV Mülheim",
+    "offset": 1.0
+  },
+  "zschornewitzer-rc-im-sv-turbine": {
+    "name": "Zschornewitzer RC im SV Turbine",
+    "offset": 1.5
+  }
+}

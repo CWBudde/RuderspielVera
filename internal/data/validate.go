@@ -479,10 +479,6 @@ func (d *Data) validateBalancing(p *problems) {
 	}
 
 	if gs := d.Rules.Guests; gs.Enabled {
-		if gs.Name == "" {
-			p.addf("rules: guests need a name")
-		}
-
 		for _, a := range validAges {
 			if gs.StatLevel[a] <= 0 {
 				p.addf("rules: guests statLevel for %s must be > 0", a)
@@ -491,6 +487,51 @@ func (d *Data) validateBalancing(p *problems) {
 
 		if gs.GrowthPerStation < 0 || gs.BoatValue < 0 {
 			p.addf("rules: guests growthPerStation and boatValue must be >= 0")
+		}
+	}
+
+	d.validateGuestClubs(p)
+}
+
+// validateGuestClubs checks the guest club catalogue and every race's guest list.
+func (d *Data) validateGuestClubs(p *problems) {
+	for _, id := range sortedKeys(d.GuestClubs) {
+		gc := d.GuestClubs[id]
+		if gc.Name == "" {
+			p.addf("guests: club %q needs a name", id)
+		}
+
+		if gc.Offset < -6 || gc.Offset > 6 {
+			p.addf("guests: club %q offset %v out of range [-6, 6]", id, gc.Offset)
+		}
+	}
+
+	check := func(where string, r Race) {
+		if len(r.Guests) > MaxGuestsPerRace {
+			p.addf("%s: at most %d guests, got %d", where, MaxGuestsPerRace, len(r.Guests))
+		}
+
+		for i, g := range r.Guests {
+			if d.GuestClubs[g] == nil {
+				p.addf("%s: unknown guest club %q", where, g)
+			}
+
+			if slices.Contains(r.Guests[:i], g) {
+				p.addf("%s: duplicate guest club %q", where, g)
+			}
+		}
+	}
+
+	for _, cid := range sortedKeys(d.Competitions) {
+		c := d.Competitions[cid]
+		for _, r := range c.Races {
+			check("competitions: "+cid+"/"+r.ID, r)
+		}
+
+		for _, v := range sortedKeys(c.Variants) {
+			for _, r := range c.Variants[v] {
+				check("competitions: "+cid+"/"+v+"/"+r.ID, r)
+			}
 		}
 	}
 }

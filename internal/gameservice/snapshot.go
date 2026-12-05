@@ -30,8 +30,10 @@ import (
 // 19: one medal per crew member, so a 2x gold counts twice and bots plan for it; JTFO races
 // award their own medals with guest crews, the team medal on top; lower guest offsets;
 // 20: coxswains: Kinder fours and the eight need a cox (Entry.coxId), other fours may have one;
-// a cox adds Technik + Motivation to the score and wins a medal).
-const SnapshotVersion = 20
+// a cox adds Technik + Motivation to the score and wins a medal;
+// 21: guest crews are real clubs per race and only play when the game config asks for them,
+// guest Ereignisse are not drawn without guests).
+const SnapshotVersion = 21
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

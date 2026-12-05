@@ -39,6 +39,7 @@ func raceSpec(r data.Race) RaceSpec {
 		ID: r.ID, Name: r.Name, NameKey: r.TextKey, Class: BoatClass(r.Class),
 		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
 		Cox: CoxMode(r.Cox),
+		GuestIDs: r.Guests,
 	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, AgeGroup(a))
@@ -394,19 +395,28 @@ func addToTeam(team map[string]*teamAcc, er EntryResult) {
 	acc.entry.Total += er.Total
 }
 
-// guestTeamEntry sums the guest crews of all races into one team entry, if there are any.
-func (g *Game) guestTeamEntry(cs *compState) (EntryResult, bool) {
-	guest, found := EntryResult{Guest: g.d.Rules.Guests.Name}, false
+// guestTeamEntries sums each guest club's crews over all races into one team entry per club
+// (JTFO: schools), in order of first appearance.
+func (g *Game) guestTeamEntries(cs *compState) []EntryResult {
+	var out []EntryResult
+
+	idx := map[string]int{}
 
 	for _, race := range cs.races {
-		if ge, ok := g.guestEntry(cs, race); ok {
-			guest.Crew += ge.Crew
-			guest.Total += ge.Total
-			found = true
+		for _, ge := range g.guestEntries(cs, race) {
+			i, ok := idx[ge.Guest]
+			if !ok {
+				i = len(out)
+				idx[ge.Guest] = i
+				out = append(out, EntryResult{Guest: ge.Guest, RowerIDs: []string{}})
+			}
+
+			out[i].Crew += ge.Crew
+			out[i].Total += ge.Total
 		}
 	}
 
-	return guest, found
+	return out
 }
 
 // scoreRace scores all entries of one race, rolls their incidents (water only), adds the guest
@@ -433,9 +443,7 @@ func (g *Game) scoreRace(p *phase, race RaceSpec) RaceResult {
 	}
 
 	if len(rr.Entries) > 0 {
-		if ge, ok := g.guestEntry(cs, race); ok {
-			rr.Entries = append(rr.Entries, ge)
-		}
+		rr.Entries = append(rr.Entries, g.guestEntries(cs, race)...)
 	}
 
 	rankEntries(rr.Entries)
@@ -476,9 +484,7 @@ func (g *Game) resolveCompetition(p *phase) {
 		}
 
 		if len(tr.Entries) > 0 {
-			if guest, ok := g.guestTeamEntry(cs); ok {
-				tr.Entries = append(tr.Entries, guest)
-			}
+			tr.Entries = append(tr.Entries, g.guestTeamEntries(cs)...)
 		}
 
 		rankEntries(tr.Entries)
@@ -563,7 +569,7 @@ func (g *Game) logResult(res CompetitionResult) {
 		var parts []Msg
 
 		for _, er := range rr.Entries {
-			var name any = dataMsg("guest", "name")
+			var name any = er.Guest
 			if pl := g.playerByID(er.PlayerID); pl != nil {
 				name = pl.name
 			}

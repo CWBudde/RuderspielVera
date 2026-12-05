@@ -109,6 +109,9 @@ export function LobbyScreen({
             <h2 className="mt-5 font-display text-lg font-bold">
               {t("lobby.seats", { taken: lobby.players.length, seats: lobby.seats })}
             </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t(lobby.guests ? "lobby.guestsOn" : "lobby.guestsOff")}
+            </p>
             <ul className="mt-2 flex flex-col gap-2">
               {lobby.players.map((p) => (
                 <li

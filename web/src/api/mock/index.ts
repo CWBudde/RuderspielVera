@@ -64,6 +64,7 @@ export const mockApi: Backend = {
     delay(() => {
       const seed = req.seed ?? Math.floor(Math.random() * 1_000_000);
       const s = createState(req.playerName.trim(), seed);
+      s.guests = req.guests ?? false;
       save(s);
       return { gameId: s.gameId, playerId: YOU, token: `mock-token-${seed}`, view: buildView(s) };
     }, 350),

@@ -71,6 +71,8 @@ export const uiDe = {
   "start.seedToggle": "Startwert festlegen (optional)",
   "start.seedPlaceholder": "z. B. 2026",
   "start.seedLabel": "Startwert",
+  "start.guestsLabel": "Gastmannschaften",
+  "start.guestsHint": "Echte Vereine aus Meldeergebnissen fahren mit, je nach Stärke ihrer echten Ergebnisse.",
   "start.seedHint": "Gleicher Startwert, gleiche Kartenverteilung und Würfel.",
   "start.shuffling": "Karten werden gemischt …",
   "start.newGame": "Neues Spiel gegen {count} Computer",
@@ -80,6 +82,8 @@ export const uiDe = {
   "start.mockMode": "Testmodus ohne Server",
   // Multiplayer lobby
   "lobby.heading": "Mit anderen spielen",
+  "lobby.guestsOn": "Mit Gastmannschaften (echte Vereine).",
+  "lobby.guestsOff": "Ohne Gastmannschaften.",
   "lobby.intro":
     "Eröffne ein Spiel und teile den Code, oder tritt mit einem Code bei. Freie Plätze übernehmen Computer.",
   "lobby.seatsLabel": "Plätze insgesamt",
@@ -250,7 +254,7 @@ export const uiDe = {
   "trainer.badge": "Trainer",
   "trainer.perSeat": "je Ruderplatz im Boot",
   // Result view
-  "result.guestHint": "Gastmannschaft: fährt um Platz und Medaille mit, bekommt aber keine Punkte.",
+  "result.guestHint": "Gastmannschaft (echter Verein): fährt um Platz und Medaille mit, bekommt aber keine Punkte.",
   "result.part.crew": "Crew",
   "result.part.cox": "Steuer",
   "result.part.boat": "Boot",
@@ -415,7 +419,7 @@ export const uiDe = {
   "regatta.mixed": "Mixed",
   "regatta.estimated": "geschätzt",
   "regatta.guestCrew": "Gastmannschaft",
-  "regatta.guestScore": "Gast {score}",
+  "regatta.guestScore": "{name} {score}",
   "regatta.seatChange": "Platz {n}: {name} – ändern",
   "regatta.seatFill": "Platz {n} besetzen",
   "regatta.seat": "Platz {n}",

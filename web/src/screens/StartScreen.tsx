@@ -12,8 +12,8 @@ interface Props {
   stored: Session | null;
   mock: boolean;
   busy: boolean;
-  onCreate: (name: string, seed: number | undefined) => void;
-  onCreateLobby: (name: string, seats: number, seed: number | undefined) => void;
+  onCreate: (name: string, seed: number | undefined, guests: boolean) => void;
+  onCreateLobby: (name: string, seats: number, seed: number | undefined, guests: boolean) => void;
   onJoin: (name: string, code: string) => void;
   onResume: () => void;
   /** Join code from an invite link (?join=…). */
@@ -21,6 +21,7 @@ interface Props {
 }
 
 const NAME_KEY = "ruderspiel.name";
+const GUESTS_KEY = "ruderspiel.guests";
 
 const SEAT_OPTIONS = [2, 3, 4];
 const CODE_LENGTH = 6;
@@ -29,6 +30,7 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
   const [name, setName] = useState(() => readStorage(NAME_KEY) ?? "");
   const [seed, setSeed] = useState("");
   const [showSeed, setShowSeed] = useState(false);
+  const [guests, setGuests] = useState(() => readStorage(GUESTS_KEY) === "1");
   const seedNum = seed.trim() === "" ? undefined : Number(seed);
   const seedValid = seedNum === undefined || (Number.isInteger(seedNum) && seedNum >= 0);
   const canStart = name.trim().length > 0 && seedValid && !busy;
@@ -37,7 +39,10 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
   const cleanCode = code.replace(/[\s-]/g, "");
   const canJoin = name.trim().length > 0 && cleanCode.length === CODE_LENGTH && !busy;
   const showMulti = multiplayerAvailable && !mock;
-  const remember = () => writeStorage(NAME_KEY, name.trim());
+  const remember = () => {
+    writeStorage(NAME_KEY, name.trim());
+    writeStorage(GUESTS_KEY, guests ? "1" : "0");
+  };
 
   return (
     <div className="flex min-h-dvh flex-col bg-navy">
@@ -69,7 +74,7 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
             e.preventDefault();
             if (!canStart) return;
             remember();
-            onCreate(name.trim(), seedNum);
+            onCreate(name.trim(), seedNum, guests);
           }}
         >
           <div>
@@ -86,9 +91,22 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
               className="mt-1 h-12 w-full rounded-xl border-2 border-ink bg-white px-3 text-base font-semibold outline-none focus-visible:ring-4 focus-visible:ring-lake/30"
             />
 
+            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={guests}
+                onChange={(e) => setGuests(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-navy"
+              />
+              <span>
+                <span className="block text-sm font-semibold">{t("start.guestsLabel")}</span>
+                <span className="block text-sm text-muted-foreground">{t("start.guestsHint")}</span>
+              </span>
+            </label>
+
             <button
               type="button"
-              className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground md:mt-1"
+              className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground"
               aria-expanded={showSeed}
               onClick={() => setShowSeed((v) => !v)}
             >
@@ -171,7 +189,7 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
                   disabled={!canStart}
                   onClick={() => {
                     remember();
-                    onCreateLobby(name.trim(), seats, seedNum);
+                    onCreateLobby(name.trim(), seats, seedNum, guests);
                   }}
                 >
                   <Users />

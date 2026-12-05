@@ -312,21 +312,24 @@ func EstimateEntry(g *Game, playerID, raceID string, rowerIDs []string, boatID, 
 // ageRank ranks age groups from youngest to oldest.
 var ageRank = map[AgeGroup]int{AgeKinder: 0, AgeB: 1, AgeA: 2}
 
-// GuestScore returns the total of the guest crew (Gastmannschaft) of a race, or false when the
-// rules have no guest crews. A guest rower has every stat at the level of the race's oldest
-// allowed age group plus season growth; its boat is valued like a player boat. Since all guest
-// rowers are equal, every crew aggregate equals the level and the crew part is
-// round(seats × Σ weight × level) with the effective weights (baseStatWeight included, Ereignis
-// weight modifiers not). The score is deterministic, so bots and the UI can compute it in advance.
-func GuestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec) (float64, bool) {
-	return guestScore(d, comp, station, race, 0)
+// GuestCrews returns the guest crews (real clubs, Gastmannschaften) of a race with their totals,
+// strongest-listed first, or nil when the game plays without guests (Config.Guests, rules.json
+// guests.enabled) or the race lists none. A guest rower has every stat at the level of the race's
+// oldest allowed age group plus season growth, the competition and race offsets and the club's
+// own offset; its boat is valued like a player boat. Since all rowers of a guest crew are equal,
+// every crew aggregate equals the level and the crew part is round(seats × Σ weight × level) with
+// the effective weights (baseStatWeight included, Ereignis weight modifiers not).
+func GuestCrews(d *data.Data, guests bool, comp *data.Competition, station int, race RaceSpec) []GuestCrew {
+	return guestCrews(d, guests, comp, station, race, 0)
 }
 
-// guestScore is GuestScore with an extra stat level offset (Ereignis guest modifiers).
-func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec, mod float64) (float64, bool) {
+// guestCrews is GuestCrews with an extra stat level offset (Ereignis guest modifiers).
+func guestCrews(
+	d *data.Data, guests bool, comp *data.Competition, station int, race RaceSpec, mod float64,
+) []GuestCrew {
 	gc := d.Rules.Guests
-	if !gc.Enabled || len(race.Ages) == 0 {
-		return 0, false
+	if !guests || !gc.Enabled || len(race.Ages) == 0 || len(race.GuestIDs) == 0 {
+		return nil
 	}
 
 	oldest := race.Ages[0]
@@ -336,7 +339,7 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 		}
 	}
 
-	level := gc.StatLevel[string(oldest)] + gc.GrowthPerStation*float64(station) +
+	base := gc.StatLevel[string(oldest)] + gc.GrowthPerStation*float64(station) +
 		comp.GuestOffset + race.GuestOffset + mod
 
 	weights := d.StatWeights(comp)
@@ -346,7 +349,6 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 		wsum += weights[st]
 	}
 
-	crew := math.Round(float64(race.Seats) * wsum * level)
 	boat := 0
 
 	switch race.Class {
@@ -359,15 +361,31 @@ func guestScore(d *data.Data, comp *data.Competition, station int, race RaceSpec
 		boat = gc.BoatValue
 	}
 
-	return crew + float64(d.Rules.BoatPart(boat, race.Seats)), true
-}
+	boatPart := d.Rules.BoatPart(boat, race.Seats)
 
-// guestEntry builds the result row of a race's guest crew.
-func (g *Game) guestEntry(cs *compState, race RaceSpec) (EntryResult, bool) {
-	total, ok := guestScore(g.d, cs.def, cs.station, race, cs.guestMod)
-	if !ok {
-		return EntryResult{}, false
+	out := make([]GuestCrew, 0, len(race.GuestIDs))
+
+	for _, id := range race.GuestIDs {
+		club := d.GuestClubs[id]
+		if club == nil {
+			continue
+		}
+
+		crew := math.Round(float64(race.Seats) * wsum * (base + club.Offset))
+		out = append(out, GuestCrew{Name: club.Name, Score: int(crew) + boatPart})
 	}
 
-	return EntryResult{Guest: g.d.Rules.Guests.Name, Crew: int(total), Total: int(total)}, true
+	return out
+}
+
+// guestEntries builds the result rows of a race's guest crews.
+func (g *Game) guestEntries(cs *compState, race RaceSpec) []EntryResult {
+	crews := guestCrews(g.d, g.cfg.Guests, cs.def, cs.station, race, cs.guestMod)
+	out := make([]EntryResult, 0, len(crews))
+
+	for _, c := range crews {
+		out = append(out, EntryResult{Guest: c.Name, RowerIDs: []string{}, Crew: c.Score, Total: c.Score})
+	}
+
+	return out
 }

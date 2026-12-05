@@ -233,6 +233,9 @@ type Race struct {
 	// GuestOffset is added to the competition's GuestOffset in this race (ergo fours: the crew
 	// needs more than each team's best rowers).
 	GuestOffset float64 `json:"guestOffset,omitempty"`
+	// Guests are the IDs (guests.json) of the real clubs that start as guest crews in this race
+	// when a game plays with guests, at most MaxGuestsPerRace, strongest first.
+	Guests []string `json:"guests,omitempty"`
 	// TextKey is the catalog key of the race name (see TextEntries). Race IDs repeat across JTFO
 	// variants with different names, so the key includes the competition and variant.
 	TextKey string `json:"-"`
@@ -486,16 +489,27 @@ func scale(perSeat bool, factor float64, seats int) float64 {
 	return factor
 }
 
-// Guests configures the guest crews (Gastmannschaften): one fixed-strength crew per contested
-// race that takes a place like a player but never scores medal points.
+// MaxGuestsPerRace is the most guest crews a race may list.
+const MaxGuestsPerRace = 2
+
+// Guests configures the guest crews (Gastmannschaften): real clubs (guests.json) that start in
+// the races listing them (Race.Guests), take places like players but never score medal points.
+// A game plays with guests only when its config asks for them.
 type Guests struct {
-	Enabled bool   `json:"enabled"`
-	Name    string `json:"name"`
+	Enabled bool `json:"enabled"` // global switch; false disables guests even in games that ask for them
 	// StatLevel is the value of every stat of a guest rower by the race's oldest allowed age group.
 	StatLevel map[string]float64 `json:"statLevel"`
 	// GrowthPerStation is added to every stat level per calendar station (season progress).
 	GrowthPerStation float64 `json:"growthPerStation"`
 	BoatValue        int     `json:"boatValue"` // value of the guest boat (scaled like player boats)
+}
+
+// GuestClub is a real club (or school, at JTFO) that can start as a guest crew.
+type GuestClub struct {
+	ID   string `json:"-"`
+	Name string `json:"name"` // proper name, shown untranslated
+	// Offset is added to the guest stat level; it reflects the club's real results.
+	Offset float64 `json:"offset"`
 }
 
 // Data is the complete, validated rule data set. Treat it as read-only.
@@ -508,6 +522,7 @@ type Data struct {
 	Missions     []Mission
 	Calendar     []Station
 	Competitions map[string]*Competition
+	GuestClubs   map[string]*GuestClub
 	Rules        Rules
 }
 
@@ -548,6 +563,7 @@ func parse() (*Data, error) {
 		{"missions.json", &d.Missions},
 		{"calendar.json", &d.Calendar},
 		{"competitions.json", &d.Competitions},
+		{"guests.json", &d.GuestClubs},
 		{"rules.json", &d.Rules},
 	}
 	for _, t := range targets {
@@ -573,6 +589,10 @@ func parse() (*Data, error) {
 				races[i].TextKey = raceTextKey(id, v, races[i].ID)
 			}
 		}
+	}
+
+	for id, gc := range d.GuestClubs {
+		gc.ID = id
 	}
 
 	err := d.Validate()

@@ -414,14 +414,15 @@ function LineupBuilder({
                 <div className="text-right">
                   <p className="text-[11px] font-semibold text-muted-foreground">{t("regatta.estimated")}</p>
                   <p className="num text-3xl leading-none">{filled ? est : "–"}</p>
-                  {!!race.guestScore && (
+                  {race.guests?.map((g) => (
                     <p
+                      key={g.name}
                       className="mt-0.5 text-[11px] font-semibold whitespace-nowrap text-muted-foreground"
                       title={t("regatta.guestCrew")}
                     >
-                      {t("regatta.guestScore", { score: race.guestScore })}
+                      {t("regatta.guestScore", { name: g.name, score: g.score })}
                     </p>
-                  )}
+                  ))}
                 </div>
               </header>
 

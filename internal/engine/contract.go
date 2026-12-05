@@ -273,10 +273,19 @@ type RaceSpec struct {
 	// FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
 	// or the loan boat (loanBoat races). 0 for ergo.
 	FixedBoatValue int `json:"fixedBoatValue,omitempty"`
-	// GuestOffset is the race's own guest level offset (competitions.json). Clients get GuestScore.
-	GuestOffset float64 `json:"-"`
-	// GuestScore is the guest crew's (Gastmannschaft) total in this race, 0 if there is none.
-	GuestScore int `json:"guestScore,omitempty"`
+	// GuestOffset and GuestIDs are the race's guest level offset and guest clubs
+	// (competitions.json). Clients get Guests.
+	GuestOffset float64  `json:"-"`
+	GuestIDs    []string `json:"-"`
+	// Guests are the guest crews (real clubs, Gastmannschaften) of this race with their totals;
+	// empty when the game plays without guests.
+	Guests []GuestCrew `json:"guests,omitempty"`
+}
+
+// GuestCrew is one guest crew of a race: a real club (JTFO: school) with its fixed total.
+type GuestCrew struct {
+	Name  string `json:"name"` // proper name, shown untranslated
+	Score int    `json:"score"`
 }
 
 type CompetitionView struct {
@@ -375,7 +384,7 @@ type DraftCard struct {
 
 type EntryResult struct {
 	PlayerID string   `json:"playerId"`        // empty for a guest crew
-	Guest    string   `json:"guest,omitempty"` // German name of a guest crew; the UI shows "data.guest.name"
+	Guest    string   `json:"guest,omitempty"` // club name of a guest crew (proper name, untranslated)
 	RowerIDs []string `json:"rowerIds"`
 	// CoxIDs is the cox of a race entry (at most one) or all coxes of a JTFO team entry. A cox
 	// also appears in RowerIDs of the team entry when it rowed in another of the team's boats.
@@ -430,6 +439,7 @@ type GameView struct {
 	ActiveEreignisse []Msg              `json:"activeEreignisse"`     // pending modifiers
 	Log              []LogEntry         `json:"log"`                  // newest last; may be truncated by API
 	Winners          []string           `json:"winners,omitempty"`    // set at game over (ties possible)
+	Guests           bool               `json:"guests"`               // the game plays with guest crews
 }
 
 // ---------- catalog (static card data, GET /api/catalog) ----------

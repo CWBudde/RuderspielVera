@@ -17,23 +17,23 @@ The game token goes in the header `X-Game-Token: <token>` ("bearer token" below)
 also accepts `Authorization: Bearer <token>`, but the web client does not use it: on the deployed site
 `Authorization` carries the HTTP Basic Auth login, and a Bearer header would replace it.
 
-| Method | Path                        | Body                                                        | Response                                                                                              |
-| ------ | --------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| POST   | `/api/games`                | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2}` | `{"gameId", "playerId", "token", "view": GameView}`                                                   |
-| GET    | `/api/games/{id}`           | header `X-Game-Token: <token>`                              | `GameView` for the token's player                                                                     |
-| POST   | `/api/games/{id}/decisions` | `Decision` (bearer token)                                   | `GameView` after bots acted and stations resolved as far as possible                                  |
-| GET    | `/api/games/{id}/log`       | bearer token                                                | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                 |
-| GET    | `/api/catalog`              | –                                                           | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`) |
+| Method | Path                        | Body                                                                         | Response                                                                                              |
+| ------ | --------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| POST   | `/api/games`                | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2, "guests": false}` | `{"gameId", "playerId", "token", "view": GameView}`                                                   |
+| GET    | `/api/games/{id}`           | header `X-Game-Token: <token>`                                               | `GameView` for the token's player                                                                     |
+| POST   | `/api/games/{id}/decisions` | `Decision` (bearer token)                                                    | `GameView` after bots acted and stations resolved as far as possible                                  |
+| GET    | `/api/games/{id}/log`       | bearer token                                                                 | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                 |
+| GET    | `/api/catalog`              | –                                                                            | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`) |
 
 ### Multiplayer lobby (HTTP server only; the wasm build has no multiplayer)
 
-| Method | Path                       | Body                                 | Response                                             |
-| ------ | -------------------------- | ------------------------------------ | ---------------------------------------------------- |
-| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4}`      | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
-| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                     | 201 same shape, next seat (`p2`, `p3`, …)            |
-| GET    | `/api/games/{id}/lobby`    | bearer token                         | `LobbyView` (also after the start, then incl. bots)  |
-| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)      | `GameView`; free seats are filled with bots          |
-| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header) | `text/event-stream` of change notifications          |
+| Method | Path                       | Body                                             | Response                                             |
+| ------ | -------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
+| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4, "guests": false}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
+| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                 | 201 same shape, next seat (`p2`, `p3`, …)            |
+| GET    | `/api/games/{id}/lobby`    | bearer token                                     | `LobbyView` (also after the start, then incl. bots)  |
+| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                  | `GameView`; free seats are filled with bots          |
+| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header)             | `text/event-stream` of change notifications          |
 
 `LobbyView` = `{gameId, code, seats, players: [{id, name, isBot}], you, host, started}` (Go:
 `gameservice.LobbyView`, TS: `web/src/api/client.ts`). Join codes are 6 characters without
@@ -135,11 +135,15 @@ resolves and opens the next phase.
   medals, not placements.
 - Engine errors: `engine.ErrStalePhase` → 409; `*engine.ValidationError` (a `Msg`) → 400.
 - Hidden info: other players' regatta decisions are never in a view before resolution.
-- Guest crews (Gastmannschaften, `rules.json` `guests`): every contested race has one extra
-  `EntryResult` with `playerId: ""` and `guest: "<name>"`. It is ranked like a player entry (it
-  can take gold or silver away) but never scores points; it has no incident. At JTFO it appears in
-  every race row and, summed, in the `team` row. JTFO race rows award medals like any race; the
-  `team` row's medal comes on top (one per team member).
+- Guest crews (Gastmannschaften): off by default. A game created with `"guests": true`
+  (`engine.Config.guests`, shown as `GameView.guests` and `LobbyView.guests`) lets real clubs
+  start: every contested race whose `competitions.json` entry lists `guests` (club IDs from
+  `guests.json`, at most 2) has one extra `EntryResult` per club with `playerId: ""` and
+  `guest: "<club name>"` (a proper name, shown untranslated). It is ranked like a player entry (it
+  can take gold or silver away) but never scores points; it has no incident. At JTFO the guests are
+  schools; each appears in its race rows and, summed per school, in the `team` row. JTFO race rows
+  award medals like any race; the `team` row's medal comes on top (one per team member). Without
+  guests the guest Ereignisse (Starke Gäste, Gäste im Stau) are never drawn.
 - **Phase hints** (no client-side guessing): `phase.stage` refines ack phases (`setup`, `event`,
   `ereignis`, `minigame`, `result`; on `result` the view's `lastResult` is this station's result).
   `phase.newEvents` lists the viewer's event cards dealt at this event station, `phase.ereignis`
@@ -163,7 +167,7 @@ resolves and opens the next phase.
   two). Per race: `boatScale` and `trainerScale` (may be fractional) multiply the boat value and
   the per-seat trainer effect (`rules.json` `boatValuePerSeat`/`boatValueFactor`,
   `trainerPerSeat`/`trainerFactor`), `fixedBoatValue` is the base value without a chosen boat (the
-  viewer's best eight, loan boat) and `guestScore` the guest crew's total; `coxScale` (races
+  viewer's best eight, loan boat) and `guests` (`[{name, score}]`) the guest crews with their totals; `coxScale` (races
   with a cox, `rules.json` `coxFactor`) multiplies the cox's weighted Technik + Motivation.
   Entry total = round(seats × Σ weight_s · aggregate_s) + round((weights.technik · cox Technik +
   weights.motivation · cox Motivation)·coxScale) + round(boat·boatScale) + round((trainer effect +
@@ -187,7 +191,7 @@ resolves and opens the next phase.
   no longer draws water / ergo cards whose next competition is of the other kind, nor modifiers
   without a consuming station; the filter here stays as a fallback. Competition modifiers
   (weights, Krebs / Materialschaden chance, city boats, guest strength) appear in
-  `competition.notes`; guest modifiers are already part of `race.guestScore`.
+  `competition.notes`; guest modifiers are already part of `race.guests[].score`.
 - **No nulls**: every non-`omitempty` slice/map in a view is serialized as `[]`/`{}` (e.g. a race
   without entries has `"entries": []`); fields marked optional in the TS types may be absent.
 - Saved games (`gameservice.Snapshot`: server files, WASM localStorage) carry a `version`. It is
@@ -201,7 +205,8 @@ resolves and opens the next phase.
   11–14: see `SnapshotVersion` in `internal/gameservice/snapshot.go`; 15: mutual Seelenzwilling
   cards no longer mirror training twice, a Sponsor extra pick is no longer lost when no draft opens;
   16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
-  trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains).
+  trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains; 21: guest crews are real clubs per race and
+  only play when the game asks for them).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

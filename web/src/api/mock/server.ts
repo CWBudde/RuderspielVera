@@ -61,6 +61,8 @@ export type Step = "main" | "swap" | "result" | "draft" | "gameover";
 export interface MockState {
   version: 1;
   gameId: string;
+  /** Real clubs start as guest crews. */
+  guests?: boolean;
   seed: number;
   rng: number;
   calendar: StationView[];
@@ -590,15 +592,15 @@ function resolveCompetition(s: MockState, yours: Lineup) {
         res.total = res.crew + (res.cox ?? 0) + res.boatValue + res.trainer + res.eventBonus - res.penalty;
         entries.push(res);
       }
-      if (entries.length > 0) {
-        // Gastmannschaft: fixed-strength crew that takes places but never scores (rules.json guests).
+      if (entries.length > 0 && s.guests) {
+        // Guest crew: a fixed-strength club that takes places but never scores (competitions.json guests).
         const wsum = Object.values(comp.weights).reduce((a, w) => a + w, 0);
         const total =
           Math.round(race.seats * wsum * (17 + s.current * 0.3)) +
           (needsBoat(race) ? Math.round(5 * race.boatScale) : 0);
         entries.push({
           playerId: "",
-          guest: "Gastmannschaft",
+          guest: "Bessel-RC Minden",
           rowerIds: [],
           crew: total,
           boatValue: 0,
@@ -1030,6 +1032,7 @@ export function buildView(s: MockState): GameView {
     activeEreignisse: s.activeEreignisse.map(raw),
     log: s.log.slice(-80),
     winners: s.winners,
+    guests: s.guests ?? false,
   };
 }
 

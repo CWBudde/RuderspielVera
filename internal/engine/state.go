@@ -15,6 +15,8 @@ type Config struct {
 	GameID  string         `json:"gameId,omitempty"`
 	Seed    uint64         `json:"seed"`
 	Players []PlayerConfig `json:"players"` // seat order; 2–4 players
+	// Guests lets real clubs start as guest crews (competitions.json race guests). Off by default.
+	Guests bool `json:"guests,omitempty"`
 }
 
 type PlayerConfig struct {

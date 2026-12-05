@@ -26,6 +26,34 @@ func newGame(tb testing.TB, seed uint64) *Game {
 	return g
 }
 
+// testClub returns the weakest club of the guest catalogue (guests.json; ties by ID) and skips
+// the test without one.
+func testClub(tb testing.TB, g *Game) string {
+	tb.Helper()
+
+	best := ""
+	for id, gc := range g.d.GuestClubs {
+		if cur := g.d.GuestClubs[best]; best == "" || gc.Offset < cur.Offset || gc.Offset == cur.Offset && id < best {
+			best = id
+		}
+	}
+
+	if best == "" {
+		tb.Skip("no guest clubs in guests.json")
+	}
+
+	return best
+}
+
+// withGuests turns guest crews on and lets club alone start as guest in every race of cs.
+func withGuests(g *Game, cs *compState, club string) {
+	g.cfg.Guests = true
+
+	for i := range cs.races {
+		cs.races[i].GuestIDs = []string{club}
+	}
+}
+
 func TestNewDeal(t *testing.T) {
 	t.Parallel()
 
@@ -681,13 +709,20 @@ func TestErgoFourScore(t *testing.T) {
 		t.Errorf("guest offset of the four = %v, want < 0", four.GuestOffset)
 	}
 
-	four.GuestOffset = 0 // compare at the same level as the single
+	club := testClub(t, g)
+	s1, s4 := *single, *four
+	s1.GuestIDs, s4.GuestIDs = []string{club}, []string{club}
+	s4.GuestOffset = 0 // compare at the same level as the single
 
-	guest1, ok1 := guestScore(g.d, cs.def, 10, *single, 0)
-	guest4, ok4 := guestScore(g.d, cs.def, 10, *four, 0)
+	g1 := guestCrews(g.d, true, cs.def, 10, s1, 0)
+	g4 := guestCrews(g.d, true, cs.def, 10, s4, 0)
 
-	if diff := guest4 - 4*guest1; !ok1 || !ok4 || diff < -2 || diff > 2 { // each total is rounded once
-		t.Errorf("guest four %.0f, guest single %.0f", guest4, guest1)
+	if len(g1) != 1 || len(g4) != 1 {
+		t.Fatalf("guest crews %v, %v", g1, g4)
+	}
+
+	if diff := g4[0].Score - 4*g1[0].Score; diff < -2 || diff > 2 { // each total is rounded once
+		t.Errorf("guest four %d, guest single %d", g4[0].Score, g1[0].Score)
 	}
 }
 
@@ -1195,6 +1230,8 @@ func TestJTFOTeamScore(t *testing.T) {
 		t.Fatalf("JTFO for 3 players must be variant B (2x+4x+2x), got %+v", p.comp.races)
 	}
 
+	withGuests(g, p.comp, testClub(t, g))
+
 	rng := rand.New(rand.NewPCG(1, 2))
 	for _, pid := range g.Pending() {
 		err := g.Submit(pid, autoDecision(g, pid, rng))
@@ -1217,8 +1254,11 @@ func TestJTFOTeamScore(t *testing.T) {
 			want := 0
 
 			for _, race := range p.comp.races {
-				ge, _ := g.guestEntry(p.comp, race)
-				want += ge.Total
+				for _, ge := range g.guestEntries(p.comp, race) {
+					if ge.Guest == te.Guest {
+						want += ge.Total
+					}
+				}
 			}
 
 			if te.Total != want || te.PlayerID != "" {
@@ -1552,7 +1592,19 @@ func TestGuestCrews(t *testing.T) {
 		t.Skip("guest crews disabled in rules.json")
 	}
 
-	got, ok := GuestScore(g.d, cs.def, cs.station, race)
+	club := testClub(t, g)
+	race.GuestIDs = []string{club}
+
+	if got := GuestCrews(g.d, false, cs.def, cs.station, race); got != nil {
+		t.Fatalf("guests off: %v", got)
+	}
+
+	if ge := g.guestEntries(cs, race); len(ge) != 0 {
+		t.Fatalf("game without guests has guest entries %v", ge)
+	}
+
+	g.cfg.Guests = true
+	crews := GuestCrews(g.d, true, cs.def, cs.station, race)
 
 	// Every stat counts with competition weight + baseStatWeight; all guest rowers are equal, so
 	// every crew aggregate is the level.
@@ -1565,16 +1617,26 @@ func TestGuestCrews(t *testing.T) {
 		t.Fatalf("bremen effective weight sum %v", wsum)
 	}
 
-	level := gc.StatLevel["b"] + gc.GrowthPerStation*float64(cs.station) + cs.def.GuestOffset
+	level := gc.StatLevel["b"] + gc.GrowthPerStation*float64(cs.station) + cs.def.GuestOffset +
+		g.d.GuestClubs[club].Offset
 
 	want := math.Round(4*wsum*level) + float64(g.d.Rules.BoatPart(gc.BoatValue, 4))
-	if !ok || got != want {
-		t.Fatalf("guest score %v (%v), want %v", got, ok, want)
+	if len(crews) != 1 || float64(crews[0].Score) != want || crews[0].Name != g.d.GuestClubs[club].Name {
+		t.Fatalf("guest crews %v, want one with score %v", crews, want)
 	}
+
+	// A stronger club (real results) has the higher total in the same race.
+	strong := race
+	strong.GuestIDs = []string{"bessel-rc-minden", club}
+
+	if sc := GuestCrews(g.d, true, cs.def, cs.station, strong); len(sc) != 2 || sc[0].Score <= sc[1].Score {
+		t.Errorf("Bessel-RC Minden should beat the weakest club: %v", sc)
+	}
+
 	// A lone entry far below the guest crew gets silver, the guest takes first place but no points.
 	pl := g.players[0]
 	before := g.points(pl)
-	ge, _ := g.guestEntry(cs, race)
+	ge := g.guestEntries(cs, race)[0]
 	es := []EntryResult{{PlayerID: pl.id, Total: int(want) - 50}, ge}
 	rankEntries(es)
 

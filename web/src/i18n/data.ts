@@ -69,10 +69,6 @@ export function rowerName(r: Pick<RowerView, "name">): string {
   return r.name;
 }
 
-export function guestName(fallback: string): string {
-  return tData("data.guest.name", fallback);
-}
-
 export function selectionEffect(p: Pick<PhaseView, "selectionId" | "selectionEffect">): string {
   return p.selectionId
     ? tData(`data.selection.${p.selectionId}.label`, p.selectionEffect ?? "")

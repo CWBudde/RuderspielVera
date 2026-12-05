@@ -29,8 +29,8 @@ build:
     cd web && pnpm install --frozen-lockfile && pnpm build
     go build -o bin/ruderspiel ./cmd/server
 
-sim games="500" seed="1":
-    go run ./cmd/sim -games {{games}} -seed {{seed}}
+sim games="500" seed="1" guests="false":
+    go run ./cmd/sim -games {{games}} -seed {{seed}} -guests={{guests}}
 
 gendata:
     go run ./cmd/gendata -out internal/data/rowers.json

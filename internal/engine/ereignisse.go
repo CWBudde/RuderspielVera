@@ -76,9 +76,10 @@ func (g *Game) nextCompetition() *data.Competition {
 
 // ereignisDrawable reports whether an Ereignis may be drawn at the current station: a water or
 // ergo card only when the next competition is of that kind (no Maschsee-Monster in the Ergo-Cup
-// winter), and a modifier only when a later station would still consume it.
+// winter), a modifier only when a later station would still consume it, and a guest modifier
+// only in a game with guest crews.
 func (g *Game) ereignisDrawable(e *data.Ereignis) bool {
-	if slices.Contains(e.NotInSeasons, g.season()) {
+	if !g.guestsDrawable(e) || slices.Contains(e.NotInSeasons, g.season()) {
 		return false
 	}
 
@@ -90,6 +91,11 @@ func (g *Game) ereignisDrawable(e *data.Ereignis) bool {
 	}
 
 	return data.ImmediateEffect(e.Effect) || g.ereignisAhead(e)
+}
+
+// guestsDrawable reports false for a guest modifier in a game without guest crews.
+func (g *Game) guestsDrawable(card *data.Ereignis) bool {
+	return card.Effect != data.EffGuestMod || g.cfg.Guests && g.d.Rules.Guests.Enabled
 }
 
 // takePending removes and returns all pending Ereignisse with the given effect, oldest first.

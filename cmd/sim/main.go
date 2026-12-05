@@ -39,6 +39,7 @@ func main() {
 	players := flag.Int("players", 3, "players per game (2-4)")
 	mode := flag.String("mode", "default", "personalities: default (bot.PersonalityFor), taktiker, bauch, rotate")
 	workers := flag.Int("workers", runtime.NumCPU(), "parallel games")
+	guests := flag.Bool("guests", false, "play with guest crews (real clubs)")
 
 	flag.Parse()
 
@@ -49,7 +50,7 @@ func main() {
 	for range max(*workers, 1) {
 		wg.Go(func() {
 			for i := range jobs {
-				out[i] = play(*seed+uint64(i), *players, personalities(*mode, *players, i)) //nolint:gosec // i >= 0
+				out[i] = play(*seed+uint64(i), *players, *guests, personalities(*mode, *players, i)) //nolint:gosec // i >= 0
 			}
 		})
 	}
@@ -89,8 +90,8 @@ func personalities(mode string, n, game int) []bot.Personality {
 	return ps
 }
 
-func play(seed uint64, n int, ps []bot.Personality) gameStats {
-	cfg := engine.Config{Seed: seed}
+func play(seed uint64, n int, guests bool, ps []bot.Personality) gameStats {
+	cfg := engine.Config{Seed: seed, Guests: guests}
 	for s := range n {
 		cfg.Players = append(cfg.Players,
 			engine.PlayerConfig{ID: fmt.Sprintf("p%d", s), Name: fmt.Sprintf("Bot %d", s), IsBot: true})

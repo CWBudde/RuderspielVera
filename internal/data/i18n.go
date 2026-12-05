@@ -79,8 +79,6 @@ func (d *Data) TextEntries() []TextEntry {
 		out.add("data.selection."+id+".label", d.Rules.Selections[id].Label)
 	}
 
-	out.add("data.guest.name", d.Rules.Guests.Name)
-
 	return out
 }
 

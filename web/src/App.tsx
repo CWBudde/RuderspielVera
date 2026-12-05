@@ -66,10 +66,10 @@ export function App() {
     })();
   }, [resume, qc]);
 
-  const create = async (name: string, seed: number | undefined) => {
+  const create = async (name: string, seed: number | undefined, guests: boolean) => {
     setCreating(true);
     try {
-      const { session: s, view } = await createGame(name, seed, mockRequested);
+      const { session: s, view } = await createGame(name, seed, guests, mockRequested);
       // A leftover invite link (?join=CODE) would otherwise block auto-resume on reload.
       if (joinCode) window.history.replaceState(null, "", window.location.pathname);
       qc.setQueryData(["game", s.gameId], view);
@@ -105,7 +105,7 @@ export function App() {
         mock={mockRequested}
         busy={creating}
         onCreate={create}
-        onCreateLobby={(name, seats, seed) => void enterLobby(() => createLobby(name, seats, seed))}
+        onCreateLobby={(name, seats, seed, guests) => void enterLobby(() => createLobby(name, seats, seed, guests))}
         onJoin={(name, code) => void enterLobby(() => joinLobby(code, name))}
         onResume={() => setSession(stored)}
         initialCode={joinCode}

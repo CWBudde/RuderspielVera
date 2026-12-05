@@ -12,7 +12,10 @@ import (
 func TestPhaseViewHints(t *testing.T) {
 	t.Parallel()
 
-	g, err := New(threePlayers(7))
+	cfg := threePlayers(7)
+	cfg.Guests = true
+
+	g, err := New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,8 +70,8 @@ func TestPhaseViewHints(t *testing.T) {
 					t.Fatalf("race %s without scales: %+v", r.ID, r)
 				}
 
-				if r.GuestScore == 0 {
-					t.Fatalf("race %s without guest score", r.ID)
+				if len(r.Guests) != len(r.GuestIDs) {
+					t.Fatalf("race %s: guests %v for clubs %v", r.ID, r.Guests, r.GuestIDs)
 				}
 			}
 

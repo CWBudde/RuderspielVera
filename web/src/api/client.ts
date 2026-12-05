@@ -17,6 +17,8 @@ export interface CreateGameRequest {
   playerName: string;
   seed?: number;
   bots: number;
+  /** Real clubs start as guest crews (off by default). */
+  guests?: boolean;
 }
 
 export interface CreateGameResponse {
@@ -138,8 +140,8 @@ function backendFor(mock: boolean): Backend {
   return mock ? lazyMock : realBackend;
 }
 
-export async function createGame(playerName: string, seed: number | undefined, mock: boolean) {
-  const res = await backendFor(mock).createGame({ playerName, seed, bots: 2 });
+export async function createGame(playerName: string, seed: number | undefined, guests: boolean, mock: boolean) {
+  const res = await backendFor(mock).createGame({ playerName, seed, bots: 2, guests });
   const session: Session = { gameId: res.gameId, playerId: res.playerId, token: res.token, mock };
   saveSession(session);
   return { session, view: res.view };
@@ -170,6 +172,8 @@ export interface LobbyView {
   you: string;
   host: boolean;
   started: boolean;
+  /** The game plays with guest crews (real clubs). */
+  guests: boolean;
 }
 
 interface LobbyResponse {
@@ -185,10 +189,10 @@ function lobbySession(res: LobbyResponse): Session {
   return session;
 }
 
-export async function createLobby(playerName: string, seats: number, seed: number | undefined) {
+export async function createLobby(playerName: string, seats: number, seed: number | undefined, guests: boolean) {
   const res = await request<LobbyResponse>("/api/lobbies", {
     method: "POST",
-    body: JSON.stringify({ playerName, seats, seed }),
+    body: JSON.stringify({ playerName, seats, seed, guests }),
   });
   return { session: lobbySession(res), lobby: res.lobby };
 }

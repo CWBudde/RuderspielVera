@@ -66,6 +66,7 @@ func raceSpec(r data.Race) engine.RaceSpec {
 		ID: r.ID, Name: r.Name, Class: engine.BoatClass(r.Class),
 		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
 		Cox: engine.CoxMode(r.Cox),
+		GuestIDs: r.Guests,
 	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, engine.AgeGroup(a))
@@ -381,41 +382,52 @@ func (b *brain) estimateField(c *compModel) *field {
 	}
 
 	for r, race := range c.races {
-		if g, ok := b.guestScore(c, race); ok {
-			fd.race[r] = append(fd.race[r], g)
-		}
+		fd.race[r] = append(fd.race[r], b.guestScores(c, race)...)
 	}
 
 	if c.team() {
-		if g, ok := b.guestTeam(c); ok {
-			fd.team = append(fd.team, g)
-		}
+		fd.team = append(fd.team, b.guestTeams(c)...)
 	}
 
 	return fd
 }
 
-// guestScore is the strength of the race's guest crew (Gastmannschaft), if the rules have one.
-func (b *brain) guestScore(c *compModel, race engine.RaceSpec) (float64, bool) {
-	if c.current {
-		// The view's value includes Ereignis guest modifiers.
-		return float64(race.GuestScore), race.GuestScore > 0
+// guestScores are the strengths of the race's guest crews (real clubs), if the game has them.
+func (b *brain) guestScores(c *compModel, race engine.RaceSpec) []float64 {
+	crews := race.Guests // the open competition: the view's values include Ereignis guest modifiers
+	if !c.current {
+		crews = engine.GuestCrews(b.d, b.view.Guests, c.def, c.station, race)
 	}
 
-	return engine.GuestScore(b.d, c.def, c.station, race)
+	out := make([]float64, 0, len(crews))
+	for _, g := range crews {
+		out = append(out, float64(g.Score))
+	}
+
+	return out
 }
 
-func (b *brain) guestTeam(c *compModel) (float64, bool) {
-	sum, found := 0.0, false
+// guestTeams are the JTFO team totals of the guest schools (sum over their races).
+func (b *brain) guestTeams(c *compModel) []float64 {
+	var out []float64
+
+	idx := map[string]int{}
 
 	for _, race := range c.races {
-		if g, ok := engine.GuestScore(b.d, c.def, c.station, race); ok {
-			sum += g
-			found = true
+		for _, g := range engine.GuestCrews(b.d, b.view.Guests, c.def, c.station, race) {
+			i, ok := idx[g.Name]
+			if !ok {
+				i = len(out)
+				idx[g.Name] = i
+
+				out = append(out, 0)
+			}
+
+			out[i] += float64(g.Score)
 		}
 	}
 
-	return sum, found
+	return out
 }
 
 const rawEps = 0.002 // tie-break: prefer stronger lineups when medal chances are equal

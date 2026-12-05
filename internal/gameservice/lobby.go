@@ -38,6 +38,8 @@ type CreateLobbyRequest struct {
 	// Seed is ignored: a lobby always gets a random server seed, because a host who knew the
 	// seed could predict every hidden draw of the other players. Kept so old clients still decode.
 	Seed *uint64 `json:"seed,omitempty"`
+	// Guests lets real clubs start as guest crews (off by default).
+	Guests bool `json:"guests,omitempty"`
 }
 
 // JoinLobbyRequest is the body of "join a lobby".
@@ -62,6 +64,7 @@ type LobbyView struct {
 	You     string        `json:"you"`
 	Host    bool          `json:"host"` // the viewer may start the game
 	Started bool          `json:"started"`
+	Guests  bool          `json:"guests"` // the game plays with guest crews (real clubs)
 }
 
 // LobbyPlayer is one taken seat.
@@ -82,7 +85,7 @@ func (s *Service) CreateLobby(req CreateLobbyRequest) (LobbyResponse, error) {
 	token := randomHex(16)
 
 	e := newGameEntry(id, nil, map[string]string{token: hostID}, s.now())
-	e.cfg = engine.Config{GameID: id, Seed: seed, Players: []engine.PlayerConfig{
+	e.cfg = engine.Config{GameID: id, Seed: seed, Guests: req.Guests, Players: []engine.PlayerConfig{
 		{ID: hostID, Name: CleanName(req.PlayerName)},
 	}}
 
@@ -245,10 +248,12 @@ func (s *Service) StartLobby(gameID, token string) (engine.GameView, error) {
 
 // lobbyView builds the lobby view for player pid. Caller holds e.mu.
 func lobbyView(e *gameEntry, pid string) LobbyView {
-	players := e.cfg.Players
+	cfg := e.cfg
 	if e.game != nil {
-		players = e.game.Config().Players
+		cfg = e.game.Config()
 	}
+
+	players := cfg.Players
 
 	v := LobbyView{
 		GameID:  e.id,
@@ -258,6 +263,7 @@ func lobbyView(e *gameEntry, pid string) LobbyView {
 		You:     pid,
 		Host:    pid == hostID,
 		Started: e.lobby.Started,
+		Guests:  cfg.Guests,
 	}
 	for _, p := range players {
 		v.Players = append(v.Players, LobbyPlayer{ID: p.ID, Name: p.Name, IsBot: p.IsBot})

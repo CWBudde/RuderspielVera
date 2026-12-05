@@ -83,7 +83,6 @@
   },
   "guests": {
     "enabled": true,
-    "name": "Gastmannschaft",
     "statLevel": { "kinder": 12, "b": 16, "a": 20 },
     "growthPerStation": 0.2,
     "boatValue": 5
