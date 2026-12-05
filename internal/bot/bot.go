@@ -89,8 +89,13 @@ func Decide(g *engine.Game, playerID string, p Personality, rng *rand.Rand) (eng
 	switch pv.Kind {
 	case engine.PhaseAck:
 	case engine.PhaseTraining:
-		dec.Training = b.training(pv.Points, pv.MaxRowers)
+		dec.Training = b.training(pv.Points, pv.MinRowers, pv.MaxRowers)
 	case engine.PhaseSelection:
+		if pv.Team != nil { // volleyball: the camp team plays, all rallies simulated
+			dec.RowerIDs = slices.Clone(pv.Team)
+			break
+		}
+
 		dec.RowerIDs = b.selection(pv.Count)
 	case engine.PhaseEventSwap:
 		dec.Swap = b.swap(pv.SwapRowerID)

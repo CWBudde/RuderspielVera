@@ -44,14 +44,29 @@ func randomDecider(g *engine.Game, pid string, rng *rand.Rand) (engine.Decision,
 		}
 
 		perm := rng.Perm(len(me.Rowers))[:n]
-		for range pv.Points {
+		for i := range pv.Points {
+			k := rng.IntN(n)
+			if i < min(pv.MinRowers, n) { // a camp team: one point each first
+				k = i
+			}
+
 			dec.Training = append(dec.Training, engine.TrainingAlloc{
-				RowerID: me.Rowers[perm[rng.IntN(n)]].ID,
+				RowerID: me.Rowers[perm[k]].ID,
 				Stat:    engine.TrainableStats[rng.IntN(len(engine.TrainableStats))],
 				Points:  1,
 			})
 		}
 	case engine.PhaseSelection:
+		if pv.Team != nil {
+			dec.RowerIDs = pv.Team
+			if rng.IntN(2) == 0 {
+				played := rng.IntN(pv.MiniGame.Tries + 1)
+				dec.Rallies = &engine.Rallies{Played: played, Won: rng.IntN(played + 1)}
+			}
+
+			break
+		}
+
 		for _, i := range rng.Perm(len(me.Rowers)) {
 			if r := me.Rowers[i]; len(dec.RowerIDs) < pv.Count && pv.SelectionAllows(r.Age) {
 				dec.RowerIDs = append(dec.RowerIDs, r.ID)

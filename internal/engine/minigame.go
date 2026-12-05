@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"math"
 	"slices"
 
 	"ruderspiel/internal/data"
@@ -76,6 +77,10 @@ func (g *Game) applyMiniGame(pl *player, mg *data.MiniGame, kind string, d Decis
 // openMiniGameResult shows every player the results of their rowers, including simulated tries.
 func (g *Game) openMiniGameResult(p *phase, kind string) {
 	done := miniGameMsg(kind, "prompt.hoopsDone", "prompt.ergoDone")
+	if kind == data.MiniGameVolleyball {
+		done = msg("prompt.volleyballDone")
+	}
+
 	ack := g.newPhase(PhaseAck, stageMiniGame, g.allPlayerIDs(), p.title, done)
 	ack.prompts = p.miniGameResults
 }
@@ -88,4 +93,98 @@ func miniGameMsg(kind, hoopsKey, ergoKey string, args ...any) Msg {
 	}
 
 	return msg(hoopsKey, args...)
+}
+
+// openVolleyball follows a camp with a volleyball game: every player's team is the rowers that
+// got camp points (Seelenzwilling mirrors do not count), in the order of the allocations.
+func (g *Game) openVolleyball(camp *phase) {
+	mg := camp.camp.Volleyball
+	sel := &data.Selection{Count: camp.camp.MinRowers, Volleyball: mg}
+	p := g.newPhase(PhaseSelection, stageNone, g.allPlayerIDs(), camp.title,
+		msg("prompt.volleyball", "rallies", mg.Tries()))
+	p.count, p.selection = sel.Count, sel
+	p.miniGameResults = map[string]Msg{}
+	p.team = map[string][]string{}
+
+	for _, id := range camp.required {
+		var team []string
+
+		for _, a := range camp.decisions[id].Training {
+			if !slices.Contains(team, a.RowerID) {
+				team = append(team, a.RowerID)
+			}
+		}
+
+		p.team[id] = team
+	}
+}
+
+// validateVolleyball checks a volleyball decision: exactly the player's team and at most the
+// game's rallies, never more won than played.
+func validateVolleyball(mg *data.MiniGame, team []string, dec Decision) error {
+	ids := slices.Compact(slices.Sorted(slices.Values(dec.RowerIDs)))
+	if len(ids) != len(dec.RowerIDs) || len(ids) != len(team) {
+		return invalid("err.volleyballTeam")
+	}
+
+	for _, id := range ids {
+		if !slices.Contains(team, id) {
+			return invalid("err.volleyballTeam")
+		}
+	}
+
+	if len(dec.Throws) > 0 {
+		return invalid("err.throwsNotAllowed")
+	}
+
+	if r := dec.Rallies; r != nil && (r.Won < 0 || r.Won > r.Played || r.Played > mg.Tries()) {
+		return invalid("err.ralliesCount", "max", mg.Tries())
+	}
+
+	return nil
+}
+
+// applyVolleyball simulates the rallies the player did not play (game RNG) with the success
+// chance of the team's mean stat and gives every team rower the Motivation for the rallies won.
+func (g *Game) applyVolleyball(pl *player, mg *data.MiniGame, dec Decision) Msg {
+	team := make([]*rower, 0, len(dec.RowerIDs))
+	sum := 0
+
+	for _, id := range dec.RowerIDs {
+		r := pl.rower(id)
+		team = append(team, r)
+		sum += r.stats[Stat(mg.Chance.Stat)]
+	}
+
+	mean := 0
+	if len(team) > 0 {
+		mean = int(math.Round(float64(sum) / float64(len(team))))
+	}
+
+	chance := mg.SuccessChance(mean)
+
+	played, won := 0, 0
+	if dec.Rallies != nil {
+		played, won = dec.Rallies.Played, dec.Rallies.Won
+	}
+
+	for range mg.Tries() - played {
+		if g.rng.IntN(100) < chance {
+			won++
+		}
+	}
+
+	reward := mg.Motivation[won]
+	names := make([]any, 0, len(team))
+
+	for _, r := range team {
+		r.addStat(StatMotivation, reward)
+		names = append(names, rowerName(r))
+	}
+
+	result := msg("volleyball.result", "won", won, "rallies", mg.Tries(), "value", signed(reward),
+		"rowers", names)
+	g.addLog("info", pl.id, msg("log.volleyball", "player", pl.name, "result", result))
+
+	return msg("prompt.volleyballResult", "result", result)
 }

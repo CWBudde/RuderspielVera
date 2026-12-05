@@ -301,12 +301,14 @@ export interface PhaseView {
   title: Msg;
   prompt: Msg; // instruction text
   points?: number /* int */; // training/camp
+  minRowers?: number /* int */; // camp: at least N rowers
   maxRowers?: number /* int */; // camp: at most N rowers
   count?: number /* int */; // selection: exactly N rowers
   selectionEffect?: string; // German fallback, e.g. "+10 Motivation"
   selectionId?: string; // rules.json key; text "data.selection.<id>.label"
   selectionAges?: AgeGroup[]; // selection: pickable ages (empty = all)
-  miniGame?: MiniGameView; // selection: Korbwurf or ergo mini game
+  miniGame?: MiniGameView; // selection: Korbwurf, ergo, volleyball
+  team?: string[]; // volleyball: the viewer's fixed team (rower IDs)
   competition?: CompetitionView;
   draftOffer?: DraftCard[];
   draftOrder?: string[]; // player IDs
@@ -343,10 +345,18 @@ export const StageResult: PhaseStage = "result";
  * MiniGameView describes the mini game of a selection phase.
  */
 export interface MiniGameView {
-  game: string; // "hoops" (Korbwurf: throws, hits) | "ergo" (strokes, good strokes)
-  tries: number /* int */; // throws or strokes per rower
+  /**
+   * "hoops" (Korbwurf: throws, hits) | "ergo" (strokes, good strokes) | "volleyball" (team
+   * rallies, rallies won)
+   */
+  game: string;
+  tries: number /* int */; // throws or strokes per rower; rallies of the whole team
   rewards: number /* int */[]; // Motivation by number of successes; len = tries + 1
-  stat: Stat; // the stat that makes it easier (technik for hoops, kraft for ergo)
+  /**
+   * Stat makes it easier: technik for hoops, kraft for ergo, the team mean of geschwindigkeit
+   * for volleyball (simulated tries only).
+   */
+  stat: Stat;
 }
 export interface EreignisView {
   id: string; // ereignisse.json id; text "data.ereignis.<id>.name|description"
@@ -459,6 +469,14 @@ export interface HoopThrows {
   hits: number /* int */;
 }
 /**
+ * Rallies is the team's result in the volleyball mini game: rallies played and won. The engine
+ * simulates the remaining rallies.
+ */
+export interface Rallies {
+  played: number /* int */;
+  won: number /* int */;
+}
+/**
  * Decision is a tagged union by Kind (must match Phase.Kind). Only the matching fields are read.
  */
 export interface Decision {
@@ -467,6 +485,7 @@ export interface Decision {
   training?: TrainingAlloc[];
   rowerIds?: string[]; // selection
   throws?: HoopThrows[]; // mini game selection; missing tries are simulated
+  rallies?: Rallies; // volleyball; missing rallies are simulated
   swap?: Stat[]; // eventswap; nil = skip
   trainerId?: string; // regatta (ignored for ergocup if none)
   entries?: Entry[]; // regatta; omitted race = no entry

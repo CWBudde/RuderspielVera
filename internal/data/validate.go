@@ -596,6 +596,28 @@ func (d *Data) checkStationRefs(p *problems, station Station) {
 	case station.Type == "selection":
 		d.checkSelection(p, station)
 	}
+
+	if station.Camp != "" {
+		if _, ok := d.Rules.Camps[station.Camp]; !ok || station.Type != "camp" {
+			p.addf("station %s: camp %q needs a camp station and a rules.camps entry", station.ID, station.Camp)
+		}
+	}
+}
+
+// validateCamp checks a camp's points, rower limits and volleyball mini game.
+func validateCamp(p *problems, id string, c Camp) {
+	if c.Points <= 0 || c.MaxRowers <= 0 || c.MinRowers < 0 || c.MinRowers > c.MaxRowers ||
+		c.MinRowers > c.Points {
+		p.addf("camp %s: needs points > 0 and 0 <= minRowers <= maxRowers, minRowers <= points", id)
+	}
+
+	if c.Volleyball != nil {
+		if c.MinRowers == 0 {
+			p.addf("camp %s: volleyball needs a team size (minRowers)", id)
+		}
+
+		validateMiniGame(p, "camp "+id, MiniGameVolleyball, c.Volleyball)
+	}
 }
 
 // checkSelection checks the selection of a selection station: a count and either a fixed effect
@@ -618,7 +640,7 @@ func (d *Data) checkSelection(p *problems, station Station) {
 	}
 
 	if mg, kind := sel.MiniGame(); mg != nil {
-		validateMiniGame(p, station.Selection, kind, mg)
+		validateMiniGame(p, "selection "+station.Selection, kind, mg)
 	}
 
 	for st := range sel.Effect {
@@ -634,15 +656,16 @@ func (d *Data) checkSelection(p *problems, station Station) {
 	}
 }
 
-// validateMiniGame checks the rewards and the simulated success chance of a selection mini game.
-func validateMiniGame(p *problems, id, kind string, mg *MiniGame) {
+// validateMiniGame checks the rewards and the simulated success chance of a mini game; where
+// names the selection or camp in messages.
+func validateMiniGame(p *problems, where, kind string, mg *MiniGame) {
 	if len(mg.Motivation) < 2 || mg.Motivation[0] <= 0 || !slices.IsSorted(mg.Motivation) {
-		p.addf("selection %s: %s needs at least one try and positive, non-decreasing motivation", id, kind)
+		p.addf("%s: %s needs at least one try and positive, non-decreasing motivation", where, kind)
 	}
 
 	c := mg.Chance
 	if !slices.Contains(StatNames, c.Stat) || c.PerStat < 0 || c.Min < 0 || c.Min > c.Max || c.Max > 100 {
-		p.addf("selection %s: %s chance needs a stat, perStat >= 0 and 0 <= min <= max <= 100", id, kind)
+		p.addf("%s: %s chance needs a stat, perStat >= 0 and 0 <= min <= max <= 100", where, kind)
 	}
 }
 
@@ -725,8 +748,14 @@ func (d *Data) checkRaces(p *problems, id string, c *Competition, races []Race) 
 // validateRules checks the remaining rule numbers.
 func (d *Data) validateRules(p *problems) {
 	rules := d.Rules
-	if rules.TrainingPoints <= 0 || rules.Camp.Points <= 0 || rules.Camp.MaxRowers <= 0 {
-		p.addf("rules: training/camp points must be > 0")
+	if rules.TrainingPoints <= 0 {
+		p.addf("rules: training points must be > 0")
+	}
+
+	validateCamp(p, "default", rules.Camp)
+
+	for id, c := range rules.Camps {
+		validateCamp(p, id, c)
 	}
 
 	d.validateIncidents(p)

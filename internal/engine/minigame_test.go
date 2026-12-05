@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -206,5 +207,194 @@ func testMiniGamePhase(t *testing.T, kind string) {
 
 	if mustJSON(t, g.View("p1")) != mustJSON(t, rg.View("p1")) || mustJSON(t, g.Log()) != mustJSON(t, rg.Log()) {
 		t.Error("replay differs")
+	}
+}
+
+// playUntilKasselCamp plays with the auto player until the camp with a team size opens.
+func playUntilKasselCamp(tb testing.TB, seed uint64) *Game {
+	tb.Helper()
+
+	g := newGame(tb, seed)
+	rng := rand.New(rand.NewPCG(seed, 77))
+
+	for !g.Over() {
+		if pv := g.CurrentPhase("p1"); pv.Kind == PhaseTraining && pv.MinRowers > 0 {
+			return g
+		}
+
+		for _, pid := range g.Pending() {
+			err := g.Submit(pid, autoDecision(g, pid, rng))
+			if err != nil {
+				tb.Fatal(err)
+			}
+		}
+	}
+
+	tb.Fatal("no camp with a team size")
+
+	return nil
+}
+
+// campAllocs gives one point to each of n rowers and the rest of points to the first.
+func campAllocs(pl *player, n, points int) []TrainingAlloc {
+	out := make([]TrainingAlloc, 0, n)
+	for i, r := range pl.rowers[:n] {
+		pts := 1
+		if i == 0 {
+			pts = points - n + 1
+		}
+
+		out = append(out, TrainingAlloc{RowerID: r.id, Stat: StatKraft, Points: pts})
+	}
+
+	return out
+}
+
+// TestKasselCampNeedsSix checks that the Kassel camp takes exactly 6 rowers and that the
+// volleyball game with exactly those six follows.
+func TestKasselCampNeedsSix(t *testing.T) {
+	t.Parallel()
+
+	g := playUntilKasselCamp(t, 3)
+	pv := g.CurrentPhase("p1")
+
+	if pv.MinRowers != 6 || pv.MaxRowers != 6 || pv.Points != 30 {
+		t.Fatalf("camp view: min %d, max %d, points %d", pv.MinRowers, pv.MaxRowers, pv.Points)
+	}
+
+	pl := g.playerByID("p1")
+	for _, n := range []int{5, 7} {
+		err := g.Submit("p1", Decision{PhaseID: pv.ID, Kind: PhaseTraining, Training: campAllocs(pl, n, 30)})
+		if err == nil {
+			t.Fatalf("camp accepted %d rowers", n)
+		}
+	}
+
+	allocs := campAllocs(pl, 6, 30)
+
+	err := g.Submit("p1", Decision{PhaseID: pv.ID, Kind: PhaseTraining, Training: allocs})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rng := rand.New(rand.NewPCG(3, 1))
+	for _, pid := range g.Pending() {
+		err := g.Submit(pid, autoDecision(g, pid, rng))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	vb := g.CurrentPhase("p1")
+	if vb.MiniGame == nil || vb.MiniGame.Game != data.MiniGameVolleyball || vb.MiniGame.Tries != 7 {
+		t.Fatalf("no volleyball after the camp: %+v", vb.MiniGame)
+	}
+
+	if len(vb.Team) != 6 {
+		t.Fatalf("team %v, want 6 rowers", vb.Team)
+	}
+
+	for i, a := range allocs {
+		if vb.Team[i] != a.RowerID {
+			t.Errorf("team[%d] = %s, want %s", i, vb.Team[i], a.RowerID)
+		}
+	}
+}
+
+// TestVolleyballDecision checks the validation and that all six get the same reward.
+func TestVolleyballDecision(t *testing.T) {
+	t.Parallel()
+
+	g := playUntilMiniGame(t, 3, data.MiniGameVolleyball)
+	pv := g.CurrentPhase("p1")
+	pl := g.playerByID("p1")
+	team := pv.Team
+
+	var outsider string
+
+	for _, r := range pl.rowers {
+		if !slices.Contains(team, r.id) {
+			outsider = r.id
+		}
+	}
+
+	bad := []Decision{
+		{RowerIDs: team[:5]},
+		{RowerIDs: append(slices.Clone(team[:5]), outsider)},
+		{RowerIDs: append(slices.Clone(team[:5]), team[0])},
+		{RowerIDs: team, Rallies: &Rallies{Played: 8, Won: 1}},
+		{RowerIDs: team, Rallies: &Rallies{Played: 3, Won: 4}},
+		{RowerIDs: team, Throws: []HoopThrows{{RowerID: team[0], Thrown: 1}}},
+	}
+	for i, d := range bad {
+		d.PhaseID, d.Kind = pv.ID, PhaseSelection
+
+		err := g.Submit("p1", d)
+		if err == nil {
+			t.Errorf("bad decision %d accepted", i)
+		}
+	}
+
+	before := map[string]int{}
+	for _, id := range team {
+		before[id] = pl.rower(id).stats[StatMotivation]
+	}
+
+	err := g.Submit("p1", Decision{
+		PhaseID: pv.ID, Kind: PhaseSelection, RowerIDs: team,
+		Rallies: &Rallies{Played: 7, Won: 7},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rng := rand.New(rand.NewPCG(3, 2))
+	for _, pid := range g.Pending() {
+		err := g.Submit(pid, autoDecision(g, pid, rng))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, id := range team {
+		if got := pl.rower(id).stats[StatMotivation] - before[id]; got != 8 {
+			t.Errorf("%s: +%d Motivation, want +8 for 7 of 7 rallies", id, got)
+		}
+	}
+
+	if res := g.CurrentPhase("p1"); res.Stage != StageMiniGame || !strings.Contains(res.Prompt.Key, "volleyball") {
+		t.Errorf("result phase: stage %q, prompt %q", res.Stage, res.Prompt.Key)
+	}
+}
+
+// TestVolleyballSimulated checks that simulated rallies follow the team's mean Geschwindigkeit:
+// a fast team wins more often than a slow one.
+func TestVolleyballSimulated(t *testing.T) {
+	t.Parallel()
+
+	mg := newGame(t, 1).d.Rules.Camps["kassel"].Volleyball
+	wins := func(speed int) int {
+		g := newGame(t, 9)
+		pl := testPlayer(g)
+		ids := make([]string, 0, 6)
+
+		for _, r := range pl.rowers[:6] {
+			r.stats[StatSpeed] = speed
+			ids = append(ids, r.id)
+		}
+
+		total := 0
+
+		for range 200 {
+			before := pl.rowers[0].stats[StatMotivation]
+			g.applyVolleyball(pl, mg, Decision{RowerIDs: ids})
+			total += slices.Index(mg.Motivation, pl.rowers[0].stats[StatMotivation]-before)
+		}
+
+		return total
+	}
+
+	if slow, fast := wins(2), wins(20); fast <= slow {
+		t.Errorf("rallies won: fast team %d, slow team %d", fast, slow)
 	}
 }

@@ -156,7 +156,15 @@ resolves and opens the next phase.
   `0 ≤ hits ≤ thrown ≤ phase.miniGame.tries`). The engine simulates all missing tries from `stat`,
   so `rowerIds` alone is a legal decision; `rewards[hits]` is the Motivation gained. An ack phase
   with stage `minigame` follows, whose prompt lists the viewer's results. `throws` at any other
-  selection is rejected. `phase.draftTurn` is the index into `draftOrder` of the
+  selection is rejected.
+  A camp with `phase.minRowers` takes at least that many different rowers (capped by the
+  viewer's roster; `err.campMinRowers`). After the Kassel camp (`minRowers = maxRowers = 6`) a
+  selection phase with `phase.miniGame.game = "volleyball"` and `phase.team` (the viewer's camp
+  rowers) follows: `rowerIds` must be exactly `team` (`err.volleyballTeam`), `throws` are not
+  allowed, and the decision may carry `rallies` (`{played, won}`,
+  `0 ≤ won ≤ played ≤ phase.miniGame.tries`, `err.ralliesCount`). The engine simulates the
+  missing rallies from the team's mean `stat`; every team rower gains `rewards[won]` Motivation.
+  `rallies` anywhere else is rejected (`err.ralliesNotAllowed`). `phase.draftTurn` is the index into `draftOrder` of the
   open pick (omitted = 0; `draftOrder` can name a player twice after a Sponsor Ereignis).
 - **Scoring hints** for lineup estimates: `competition.context` is matched against
   `TrainerEffect.context`, `competition.cityBoatMod` is added to städtische Boote.

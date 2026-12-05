@@ -56,7 +56,7 @@ import {
 } from "@/lib/score";
 import { ALL_STATS, CORE_STATS, statLabel } from "@/lib/labels";
 
-export type Step = "main" | "swap" | "result" | "draft" | "gameover";
+export type Step = "main" | "swap" | "volleyball" | "result" | "draft" | "gameover";
 
 export interface MockState {
   version: 1;
@@ -77,6 +77,8 @@ export interface MockState {
   activeEreignisse: string[];
   weather?: Weather;
   swapRowerId?: string;
+  /** Your volleyball team after the Kassel camp. */
+  volleyTeam?: string[];
   /** Your event cards dealt at the current event station. */
   newEvents?: EventCardView[];
   ereignis?: EreignisView;
@@ -388,7 +390,10 @@ function validateTraining(s: MockState, d: Decision, p: PlayerSummary) {
     throw new MockError(400, "Motivation kann man nicht trainieren.");
   if (sum !== points) throw new MockError(400, `Bitte genau ${points} Punkte verteilen (verteilt: ${sum}).`);
   const rowers = new Set(allocs.filter((a) => a.points > 0).map((a) => a.rowerId));
-  if (station(s).type === "camp" && rowers.size > 5) throw new MockError(400, "Im Trainingslager höchstens 5 Ruderer.");
+  if (isVolleyCamp(s) && rowers.size !== VOLLEY_TEAM)
+    throw new MockError(400, `Im Trainingslager Kassel genau ${VOLLEY_TEAM} Ruderer.`);
+  if (station(s).type === "camp" && !isVolleyCamp(s) && rowers.size > 5)
+    throw new MockError(400, "Im Trainingslager höchstens 5 Ruderer.");
   for (const id of rowers) {
     if (!p.rowers.some((r) => r.id === id)) throw new MockError(400, "Unbekannter Ruderer.");
   }
@@ -398,16 +403,57 @@ const HOOPS_STATION = "Basketballturnier";
 const HOOPS: MiniGameView = { game: "hoops", tries: 3, rewards: [2, 5, 8, 10], stat: "technik" };
 const ERGO_STATION = "WR5";
 const ERGO: MiniGameView = { game: "ergo", tries: 7, rewards: [6, 7, 8, 9, 10, 11, 12, 14], stat: "kraft" };
+const VOLLEY_TEAM = 6;
+const VOLLEYBALL: MiniGameView = {
+  game: "volleyball",
+  tries: 7,
+  rewards: [1, 2, 3, 4, 5, 6, 7, 8],
+  stat: "geschwindigkeit",
+};
 /** Success chance of a simulated try in percent (rules.json chance). */
 const MINI_CHANCE = {
   hoops: { base: 25, perStat: 2, min: 35, max: 85 },
   ergo: { base: 10, perStat: 3, min: 35, max: 85 },
+  volleyball: { base: 20, perStat: 3, min: 30, max: 80 },
 } as const;
+
+/** The Kassel camp: exactly six rowers, who then play volleyball. */
+function isVolleyCamp(s: MockState): boolean {
+  const st = station(s);
+  return st.type === "camp" && st.name === "Kassel";
+}
 
 function miniGameFor(name: string): MiniGameView | undefined {
   if (name === HOOPS_STATION) return HOOPS;
   if (name === ERGO_STATION) return ERGO;
   return undefined;
+}
+
+/** Your volleyball decision: simulate the missing rallies, the same Motivation for the team. */
+function playVolleyball(s: MockState, d: Decision) {
+  const you = player(s, YOU);
+  const team = s.volleyTeam ?? [];
+  const ids = d.rowerIds ?? [];
+  if (ids.length !== team.length || ids.some((id) => !team.includes(id)))
+    throw new MockError(400, "Volleyball spielt genau die Mannschaft aus dem Trainingslager.");
+  const rowers = you.rowers.filter((r) => team.includes(r.id));
+  const mean = rowers.reduce((a, r) => a + (r.stats.geschwindigkeit ?? 0), 0) / Math.max(1, rowers.length);
+  const c = MINI_CHANCE.volleyball;
+  const chance = Math.max(c.min, Math.min(c.max, c.base + c.perStat * Math.round(mean))) / 100;
+  withRng(s, (rng) => {
+    let won = d.rallies?.won ?? 0;
+    for (let k = d.rallies?.played ?? 0; k < VOLLEYBALL.tries; k++) if (rng.next() < chance) won++;
+    for (const r of rowers) addStat(r, "motivation", VOLLEYBALL.rewards[won]);
+    log(s, "info", `Volleyball: ${won} von ${VOLLEYBALL.tries} Ballwechseln gewonnen.`, YOU);
+    for (const p of s.players.filter((x) => x.isBot))
+      rng
+        .shuffle(p.rowers)
+        .slice(0, VOLLEY_TEAM)
+        .forEach((r) => addStat(r, "motivation", 4));
+  });
+  s.volleyTeam = undefined;
+  s.step = "main";
+  advance(s);
 }
 
 function selectionEffect(name: string): { text: string; apply: (r: RowerView) => void } {
@@ -831,9 +877,15 @@ export function decide(s: MockState, d: Decision) {
       applyTraining(s, you, d.training ?? []);
       withRng(s, (rng) => {
         for (const p of s.players.filter((x) => x.isBot)) {
-          applyTraining(s, p, botTraining(rng, p, points, st.type === "camp" ? 5 : 99));
+          applyTraining(s, p, botTraining(rng, p, points, isVolleyCamp(s) ? VOLLEY_TEAM : st.type === "camp" ? 5 : 99));
         }
       });
+      if (isVolleyCamp(s)) {
+        s.volleyTeam = [...new Set((d.training ?? []).filter((a) => a.points > 0).map((a) => a.rowerId))];
+        s.step = "volleyball";
+        s.phaseSeq++;
+        return;
+      }
       if (st.type === "training") {
         consumeEreignis(s, "Trainerstreik") || consumeEreignis(s, "Doppeltraining");
       }
@@ -841,6 +893,10 @@ export function decide(s: MockState, d: Decision) {
       return;
     }
     case "selection": {
+      if (s.step === "volleyball") {
+        playVolleyball(s, d);
+        return;
+      }
       const ids = d.rowerIds ?? [];
       const count = view.phase.count ?? 5;
       const ages = view.phase.selectionAges ?? [];
@@ -932,6 +988,17 @@ function phaseFor(s: MockState): PhaseView {
       waiting: onTurn !== YOU,
     };
   }
+  if (s.step === "volleyball") {
+    return {
+      ...base,
+      kind: "selection",
+      title: raw("Trainingslager Kassel"),
+      prompt: raw("Volleyball! Deine Trainingslager-Mannschaft spielt 7 Ballwechsel gegen die Gastgeber."),
+      count: s.volleyTeam?.length ?? VOLLEY_TEAM,
+      miniGame: VOLLEYBALL,
+      team: s.volleyTeam ?? [],
+    };
+  }
   if (s.step === "swap") {
     return {
       ...base,
@@ -961,6 +1028,17 @@ function phaseFor(s: MockState): PhaseView {
         points: trainingPoints(s),
       };
     case "camp":
+      if (isVolleyCamp(s)) {
+        return {
+          ...base,
+          kind: "training",
+          title: raw(`Trainingslager ${st.name}`),
+          prompt: raw("Verteile 30 Punkte auf genau 6 Ruderer. Diese sechs spielen danach Volleyball."),
+          points: 30,
+          minRowers: VOLLEY_TEAM,
+          maxRowers: VOLLEY_TEAM,
+        };
+      }
       return {
         ...base,
         kind: "training",
@@ -1045,6 +1123,7 @@ export type JumpTarget =
   | "selection"
   | "hoops"
   | "ergo"
+  | "volleyball"
   | "event"
   | "eventswap"
   | "ereignis"
@@ -1062,6 +1141,7 @@ export function jump(s: MockState, target: JumpTarget) {
   const typeFor: Record<string, string> = {
     hoops: "selection",
     ergo: "selection",
+    volleyball: "camp",
     eventswap: "event",
     result: "regatta",
     draft: "regatta",
@@ -1075,7 +1155,7 @@ export function jump(s: MockState, target: JumpTarget) {
   else {
     for (let k = 1; k <= s.calendar.length; k++) {
       const i = (s.current + k) % s.calendar.length;
-      const station = { hoops: HOOPS_STATION, ergo: ERGO_STATION }[target as string];
+      const station = { hoops: HOOPS_STATION, ergo: ERGO_STATION, volleyball: "Kassel" }[target as string];
       if (s.calendar[i].type === wantType && (!station || s.calendar[i].name === station)) {
         idx = i;
         break;
@@ -1111,6 +1191,12 @@ export function jump(s: MockState, target: JumpTarget) {
   s.current = idx;
   s.phaseSeq++;
   enterStation(s);
+  if (target === "volleyball") {
+    s.volleyTeam = player(s, YOU)
+      .rowers.slice(0, VOLLEY_TEAM)
+      .map((r) => r.id);
+    s.step = "volleyball";
+  }
   if (target === "eventswap") {
     const you = player(s, YOU);
     const r = you.rowers.find((x) => !x.event) ?? you.rowers[0];

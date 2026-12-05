@@ -317,12 +317,14 @@ type PhaseView struct {
 	Title           Msg              `json:"title"`
 	Prompt          Msg              `json:"prompt"`                    // instruction text
 	Points          int              `json:"points,omitempty"`          // training/camp
+	MinRowers       int              `json:"minRowers,omitempty"`       // camp: at least N rowers
 	MaxRowers       int              `json:"maxRowers,omitempty"`       // camp: at most N rowers
 	Count           int              `json:"count,omitempty"`           // selection: exactly N rowers
 	SelectionEffect string           `json:"selectionEffect,omitempty"` // German fallback, e.g. "+10 Motivation"
 	SelectionID     string           `json:"selectionId,omitempty"`     // rules.json key; text "data.selection.<id>.label"
 	SelectionAges   []AgeGroup       `json:"selectionAges,omitempty"`   // selection: pickable ages (empty = all)
-	MiniGame        *MiniGameView    `json:"miniGame,omitempty"`        // selection: Korbwurf or ergo mini game
+	MiniGame        *MiniGameView    `json:"miniGame,omitempty"`        // selection: Korbwurf, ergo, volleyball
+	Team            []string         `json:"team,omitempty"`            // volleyball: the viewer's fixed team (rower IDs)
 	Competition     *CompetitionView `json:"competition,omitempty"`
 	DraftOffer      []DraftCard      `json:"draftOffer,omitempty"`
 	DraftOrder      []string         `json:"draftOrder,omitempty"` // player IDs
@@ -355,10 +357,14 @@ const (
 
 // MiniGameView describes the mini game of a selection phase.
 type MiniGameView struct {
-	Game    string `json:"game"`    // "hoops" (Korbwurf: throws, hits) | "ergo" (strokes, good strokes)
-	Tries   int    `json:"tries"`   // throws or strokes per rower
+	// "hoops" (Korbwurf: throws, hits) | "ergo" (strokes, good strokes) | "volleyball" (team
+	// rallies, rallies won)
+	Game    string `json:"game"`
+	Tries   int    `json:"tries"`   // throws or strokes per rower; rallies of the whole team
 	Rewards []int  `json:"rewards"` // Motivation by number of successes; len = tries + 1
-	Stat    Stat   `json:"stat"`    // the stat that makes it easier (technik for hoops, kraft for ergo)
+	// Stat makes it easier: technik for hoops, kraft for ergo, the team mean of geschwindigkeit
+	// for volleyball (simulated tries only).
+	Stat Stat `json:"stat"`
 }
 
 type EreignisView struct {
@@ -481,6 +487,13 @@ type HoopThrows struct {
 	Hits    int    `json:"hits"`
 }
 
+// Rallies is the team's result in the volleyball mini game: rallies played and won. The engine
+// simulates the remaining rallies.
+type Rallies struct {
+	Played int `json:"played"`
+	Won    int `json:"won"`
+}
+
 // Decision is a tagged union by Kind (must match Phase.Kind). Only the matching fields are read.
 type Decision struct {
 	PhaseID     string          `json:"phaseId"`
@@ -488,6 +501,7 @@ type Decision struct {
 	Training    []TrainingAlloc `json:"training,omitempty"`
 	RowerIDs    []string        `json:"rowerIds,omitempty"`  // selection
 	Throws      []HoopThrows    `json:"throws,omitempty"`    // mini game selection; missing tries are simulated
+	Rallies     *Rallies        `json:"rallies,omitempty"`   // volleyball; missing rallies are simulated
 	Swap        *[2]Stat        `json:"swap,omitempty"`      // eventswap; nil = skip
 	TrainerID   string          `json:"trainerId,omitempty"` // regatta (ignored for ergocup if none)
 	Entries     []Entry         `json:"entries,omitempty"`   // regatta; omitted race = no entry

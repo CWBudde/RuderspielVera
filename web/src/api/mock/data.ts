@@ -126,6 +126,7 @@ const INFO: Record<string, string> = {
   setup: "Startkarten werden verteilt",
   training: "10 Trainingspunkte verteilen",
   camp: "Trainingslager: 30 Punkte auf höchstens 5 Ruderer",
+  Kassel: "Trainingslager: 30 Punkte auf genau 6 Ruderer, danach Volleyball: +1 bis +8 Motivation für alle sechs",
   event: "Persönliche Eventkarten werden gezogen",
   ereignis: "Ein Ereignis betrifft alle Teams",
   regatta: "Regatta auf dem Wasser",

@@ -57,6 +57,11 @@ func (g *Game) validateTraining(pl *player, p *phase, allocs []TrainingAlloc) er
 		return invalid("err.campMaxRowers", "maxRowers", p.maxRowers, "count", len(rowers))
 	}
 
+	// A camp team needs MinRowers different rowers, or the whole roster if it is smaller.
+	if want := min(p.minRowers, len(pl.rowers)); len(rowers) < want {
+		return invalid("err.campMinRowers", "minRowers", want, "count", len(rowers))
+	}
+
 	return nil
 }
 

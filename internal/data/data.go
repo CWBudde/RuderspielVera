@@ -216,6 +216,7 @@ type Station struct {
 	Info        string `json:"info"`
 	Competition string `json:"competition,omitempty"`
 	Selection   string `json:"selection,omitempty"`
+	Camp        string `json:"camp,omitempty"` // camp station: key into rules.camps; empty = rules.camp
 }
 
 type Race struct {
@@ -267,23 +268,30 @@ type Selection struct {
 	Effect map[string]int `json:"effect,omitempty"` // fixed effect per picked rower; or a mini game
 	Hoops  *MiniGame      `json:"hoops,omitempty"`  // Korbwurf mini game instead of a fixed effect
 	Ergo   *MiniGame      `json:"ergo,omitempty"`   // ergometer mini game instead of a fixed effect
-	Label  string         `json:"label"`
-	Ages   []string       `json:"ages,omitempty"` // allowed age groups; empty = everyone
+	// Volleyball is the team mini game after a camp (never in selections.json data): Tries() is
+	// the number of rallies and every team rower gets Motivation by the rallies won.
+	Volleyball *MiniGame `json:"-"`
+	Label      string    `json:"label"`
+	Ages       []string  `json:"ages,omitempty"` // allowed age groups; empty = everyone
 }
 
 // Mini game kinds of a selection.
 const (
-	MiniGameHoops = "hoops"
-	MiniGameErgo  = "ergo"
+	MiniGameHoops      = "hoops"
+	MiniGameErgo       = "ergo"
+	MiniGameVolleyball = "volleyball"
 )
 
-// MiniGame returns the selection's mini game and its kind (MiniGameHoops, MiniGameErgo), or nil.
+// MiniGame returns the selection's mini game and its kind (MiniGameHoops, MiniGameErgo,
+// MiniGameVolleyball), or nil.
 func (s Selection) MiniGame() (*MiniGame, string) {
 	switch {
 	case s.Hoops != nil:
 		return s.Hoops, MiniGameHoops
 	case s.Ergo != nil:
 		return s.Ergo, MiniGameErgo
+	case s.Volleyball != nil:
+		return s.Volleyball, MiniGameVolleyball
 	}
 
 	return nil, ""
@@ -337,16 +345,23 @@ func (h *MiniGame) ExpectedMotivation(stat int) float64 {
 	return sum
 }
 
+// Camp is a Trainingslager: Points on at least MinRowers (0 = no minimum) and at most MaxRowers
+// rowers. With Volleyball the trained rowers then play the volleyball mini game as a team.
+type Camp struct {
+	Points     int       `json:"points"`
+	MinRowers  int       `json:"minRowers,omitempty"`
+	MaxRowers  int       `json:"maxRowers"`
+	Volleyball *MiniGame `json:"volleyball,omitempty"`
+}
+
 type Rules struct {
-	TrainingPoints int `json:"trainingPoints"`
-	Camp           struct {
-		Points    int `json:"points"`
-		MaxRowers int `json:"maxRowers"`
-	} `json:"camp"`
-	Selections   map[string]Selection `json:"selections"`
-	Incidents    Incidents            `json:"incidents"`
-	KrebsPenalty int                  `json:"krebsPenalty"`
-	WeatherTable []string             `json:"weatherTable"` // default, equally likely entries
+	TrainingPoints int                  `json:"trainingPoints"`
+	Camp           Camp                 `json:"camp"`  // default camp
+	Camps          map[string]Camp      `json:"camps"` // camps of stations with a camp key
+	Selections     map[string]Selection `json:"selections"`
+	Incidents      Incidents            `json:"incidents"`
+	KrebsPenalty   int                  `json:"krebsPenalty"`
+	WeatherTable   []string             `json:"weatherTable"` // default, equally likely entries
 	// SectionSeasons maps a calendar section ("1".."12") to its season of the year
 	// (fruehling, sommer, herbst, winter); cards can be excluded by season (notInSeasons).
 	SectionSeasons       map[string]string `json:"sectionSeasons"`
@@ -667,4 +682,13 @@ func (d *Data) RacesFor(c *Competition, players int) []Race {
 // player count.
 func (d *Data) DealRowers(players int, age string) int {
 	return d.Rules.Deal.RowersByPlayers[strconv.Itoa(players)][age]
+}
+
+// CampOf returns the camp of a camp station: its rules.camps entry, or the default camp.
+func (d *Data) CampOf(st Station) Camp {
+	if c, ok := d.Rules.Camps[st.Camp]; ok {
+		return c
+	}
+
+	return d.Rules.Camp
 }

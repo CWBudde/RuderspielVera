@@ -30,10 +30,14 @@ type phase struct {
 	decisions map[string]Decision
 
 	points      int             // training / camp
+	minRowers   int             // camp
 	maxRowers   int             // camp
+	camp        *data.Camp      // camp: the volleyball game follows when it has one
 	count       int             // selection
 	selection   *data.Selection // selection effect
 	selectionID string
+	// team is the fixed volleyball team per player (the rowers trained at the camp, in order).
+	team map[string][]string
 	// miniGameResults is the result prompt per player, filled when a mini game selection resolves.
 	miniGameResults map[string]Msg
 	comp            *compState // regatta
@@ -96,10 +100,16 @@ func (g *Game) enterStation(i int) {
 			msg("prompt.training", "points", pts))
 		p.points = pts
 	case StationCamp:
-		c := g.d.Rules.Camp
-		p := g.newPhase(PhaseTraining, stageNone, all, dataMsg("station", st.ID, "name"),
-			msg("prompt.camp", "points", c.Points, "maxRowers", c.MaxRowers))
-		p.points, p.maxRowers = c.Points, c.MaxRowers
+		c := g.d.CampOf(*st)
+		prompt := msg("prompt.camp", "points", c.Points, "maxRowers", c.MaxRowers)
+
+		if c.Volleyball != nil {
+			prompt = msg("prompt.campVolleyball", "points", c.Points, "count", c.MinRowers,
+				"rallies", c.Volleyball.Tries())
+		}
+
+		p := g.newPhase(PhaseTraining, stageNone, all, dataMsg("station", st.ID, "name"), prompt)
+		p.points, p.minRowers, p.maxRowers, p.camp = c.Points, c.MinRowers, c.MaxRowers, &c
 	case StationSelection:
 		sel := g.d.Rules.Selections[st.Selection]
 		prompt := msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", st.Selection, "label"))
@@ -138,21 +148,14 @@ func (g *Game) nextStation() {
 // afterPhase opens whatever follows a resolved phase.
 func (g *Game) afterPhase(p *phase) {
 	switch p.kind {
+	case PhaseTraining:
+		if p.camp != nil && p.camp.Volleyball != nil {
+			g.openVolleyball(p)
+			return
+		}
 	case PhaseAck:
-		switch p.stage {
-		case stageEventReveal:
-			if g.openSwapPhase() {
-				return
-			}
-		case stageResult:
-			if g.station == len(g.d.Calendar)-1 {
-				g.gameOver()
-				return
-			}
-
-			if g.openDraft() {
-				return
-			}
+		if g.afterAck(p) {
+			return
 		}
 	case PhaseSelection:
 		if mg, kind := p.selection.MiniGame(); mg != nil {
@@ -173,6 +176,24 @@ func (g *Game) afterPhase(p *phase) {
 	}
 
 	g.nextStation()
+}
+
+// afterAck opens what follows an ack phase within the station (Tausch after the event reveal,
+// game over or draft after a result) and reports whether it did.
+func (g *Game) afterAck(p *phase) bool {
+	switch p.stage {
+	case stageEventReveal:
+		return g.openSwapPhase()
+	case stageResult:
+		if g.station == len(g.d.Calendar)-1 {
+			g.gameOver()
+			return true
+		}
+
+		return g.openDraft()
+	}
+
+	return false
 }
 
 func (g *Game) openResultAck() {

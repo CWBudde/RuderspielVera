@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"ruderspiel/internal/data"
 )
 
 // ErrStalePhase is returned when a decision names a phase that is no longer open (HTTP 409).
@@ -79,12 +81,19 @@ func (g *Game) validate(pl *player, p *phase, dec Decision) error {
 	case PhaseTraining:
 		return g.validateTraining(pl, p, dec.Training)
 	case PhaseSelection:
+		mg, kind := p.selection.MiniGame()
+		if kind == data.MiniGameVolleyball {
+			return validateVolleyball(mg, p.team[pl.id], dec)
+		}
+
 		err := validateSelection(pl, p, dec.RowerIDs)
 		if err != nil {
 			return err
 		}
 
-		mg, _ := p.selection.MiniGame()
+		if dec.Rallies != nil {
+			return invalid("err.ralliesNotAllowed")
+		}
 
 		return validateThrows(mg, dec.RowerIDs, dec.Throws)
 	case PhaseEventSwap:
@@ -111,9 +120,14 @@ func (g *Game) resolve(p *phase) {
 		}
 	case PhaseSelection:
 		for _, id := range p.required {
-			if mg, kind := p.selection.MiniGame(); mg != nil {
+			mg, kind := p.selection.MiniGame()
+
+			switch {
+			case kind == data.MiniGameVolleyball:
+				p.miniGameResults[id] = g.applyVolleyball(g.playerByID(id), mg, p.decisions[id])
+			case mg != nil:
 				p.miniGameResults[id] = g.applyMiniGame(g.playerByID(id), mg, kind, p.decisions[id])
-			} else {
+			default:
 				g.applySelection(g.playerByID(id), p, p.decisions[id].RowerIDs)
 			}
 		}
@@ -141,6 +155,11 @@ func cloneDecision(dec Decision) Decision {
 	case PhaseSelection:
 		cp.RowerIDs = slices.Clone(dec.RowerIDs)
 		cp.Throws = slices.Clone(dec.Throws)
+
+		if dec.Rallies != nil {
+			r := *dec.Rallies
+			cp.Rallies = &r
+		}
 	case PhaseEventSwap:
 		if dec.Swap != nil {
 			s := *dec.Swap

@@ -35,6 +35,8 @@ export function TrainingPhase() {
   const { view, you, submit, submitting } = useGame();
   const points = view.phase.points ?? 10;
   const maxRowers = view.phase.maxRowers ?? 0;
+  // A camp team needs this many rowers (all of them if the roster is smaller).
+  const minRowers = Math.min(view.phase.minRowers ?? 0, you.rowers.length);
   const [alloc, setAlloc] = useState<Alloc>({});
   const [open, setOpen] = useState<Set<string>>(new Set());
   const rowers = useMemo(() => sortRowers(you.rowers), [you.rowers]);
@@ -53,8 +55,14 @@ export function TrainingPhase() {
     });
   };
 
-  const canAddTo = (id: string) => remaining > 0 && (!atRowerLimit || rowerTotal(alloc, id) > 0);
-  const valid = remaining === 0 && (maxRowers === 0 || trainedRowers.length <= maxRowers);
+  // Keep one point for every rower the camp team still needs.
+  const reserved = Math.max(0, minRowers - trainedRowers.length);
+  const canAddTo = (id: string) =>
+    remaining > 0 &&
+    (!atRowerLimit || rowerTotal(alloc, id) > 0) &&
+    (rowerTotal(alloc, id) > 0 ? remaining > reserved : true);
+  const valid =
+    remaining === 0 && (maxRowers === 0 || trainedRowers.length <= maxRowers) && trainedRowers.length >= minRowers;
 
   const send = () => {
     const training: TrainingAlloc[] = [];
@@ -77,7 +85,9 @@ export function TrainingPhase() {
                 atRowerLimit ? "bg-st-training" : "bg-white",
               )}
             >
-              {t("training.rowerLimit", { max: maxRowers, picked: trainedRowers.length })}
+              {minRowers > 0 && minRowers === maxRowers
+                ? t("training.rowerExact", { count: minRowers, picked: trainedRowers.length })
+                : t("training.rowerLimit", { max: maxRowers, picked: trainedRowers.length })}
             </span>
           )}
         </div>

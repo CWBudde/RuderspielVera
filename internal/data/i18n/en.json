@@ -50,7 +50,7 @@
   "data.station.s6-ereignis.name": "Happening",
   "data.station.s6-ereignis.info": "A surprise for everyone.",
   "data.station.s6-kassel-camp.name": "Kassel Training Camp",
-  "data.station.s6-kassel-camp.info": "30 training points across at most 5 rowers.",
+  "data.station.s6-kassel-camp.info": "30 training points across exactly 6 rowers, who then play volleyball as a team: +1 to +8 Motivation for all six.",
   "data.station.s6-kassel.name": "Kassel Regatta",
   "data.station.s6-kassel.info": "Speed and Strength.",
   "data.station.s7-event.name": "Event",

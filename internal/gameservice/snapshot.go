@@ -32,8 +32,9 @@ import (
 // 20: coxswains: Kinder fours and the eight need a cox (Entry.coxId), other fours may have one;
 // a cox adds Technik + Motivation to the score and wins a medal;
 // 21: guest crews are real clubs per race and only play when the game config asks for them,
-// guest Ereignisse are not drawn without guests).
-const SnapshotVersion = 21
+// guest Ereignisse are not drawn without guests;
+// 22: Kassel camp on exactly 6 rowers, who then play the volleyball mini game).
+const SnapshotVersion = 22
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

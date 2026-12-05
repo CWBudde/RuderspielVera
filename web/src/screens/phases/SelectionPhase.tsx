@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { loadHoops, saveHoops } from "@/lib/hoopsProgress";
 import { cn } from "@/lib/utils";
 import { MiniGamePlay } from "@/screens/phases/MiniGamePlay";
+import { VolleyballPlay } from "@/screens/phases/VolleyballPlay";
 import { sortRowers } from "@/screens/TeamScreen";
 import { t, tm } from "@/i18n";
 import { selectionEffect } from "@/i18n/data";
@@ -26,6 +27,19 @@ export function SelectionPhase() {
   const [playing, setPlaying] = useState(saved !== null);
   const rowers = useMemo(() => sortRowers(you.rowers), [you.rowers]);
   const full = picked.length >= count;
+
+  const team = view.phase.team;
+  if (mini && team) {
+    return (
+      <VolleyballPlay
+        team={team.flatMap((id) => you.rowers.find((r) => r.id === id) ?? [])}
+        game={mini}
+        rallies={shots}
+        onRelease={(next) => saveHoops(hoopsId, { picked: team, shots: next })}
+        onLanded={setShots}
+      />
+    );
+  }
 
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < count ? [...p, id] : p));

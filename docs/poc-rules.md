@@ -168,9 +168,32 @@ random walk:
 - Training (§9.1): exactly 10 points per player, freely on own rowers and on Kraft, Ausdauer,
   Geschwindigkeit and Technik.
 - Trainingslager: exactly 30 points on **at most 5** rowers, free split (PoC assumption), same four
-  stats.
+  stats (`rules.json` `camp`).
+- Trainingslager Kassel (changed): exactly 30 points on **exactly 6** rowers (each at least 1
+  point; the whole roster if it has fewer), who then play the **Volleyball** mini game as a team
+  (`rules.json` `camps.kassel`, calendar station `"camp": "kassel"`). Hankensbüttel is unchanged.
+  - The team plays 7 rallies against the hosts; 0 to 7 rallies won give every one of the six
+    +1 / +2 / +3 / +4 / +5 / +6 / +7 / +8 Motivation.
+  - Seelenzwilling mirrors do not count as camp rowers and do not join the team.
+  - Side view (`web/src/lib/volleyball.ts`): the hosts send the ball over; the player moves the
+    receiver under it (the shadow shows where it comes down); pass and set are automatic; the
+    player swings while the set ball is in the green hitting window. A clean spike goes where the
+    host defender is least likely to reach it; a late or early swing gives the hosts a free ball,
+    a far-off one goes into the net. The hosts return a dug ball (10 % of their returns go out,
+    always after 6). Receiver and attacker rotate through the team every rally: the receiver's
+    Geschwindigkeit sets the running speed and Technik the reach, the attacker's Technik the
+    hitting window and Kraft the spike speed.
+  - Rallies that were not played (simulate button, bots, turn timeout) are simulated with the game
+    RNG: win chance 20 % + 3 % per point of the team's mean Geschwindigkeit, at least 30 % and at
+    most 80 %. Everybody then sees their result.
+  - The client reports the played rallies (`rallies: {played, won}`). The server only checks that
+    the numbers are possible and that exactly the camp team plays.
+  - Sim, all rallies simulated, 500 games from seed 1001 (before → after): final points
+    162.9 → 168.9, Taktiker win rate 39.0 → 40.8 %, guest crew 1st on water 41.0 → 36.6 %, at
+    JTFO 26.1 → 15.3 %.
 - **Motivation cannot be trained** (designer rule), neither at training nor in a camp; the engine
-  rejects it. Motivation comes only from selections (WR5, Basketball, Wanderfahrt), the temporary
+  rejects it. Motivation comes only from selections (WR5, Basketball, Wanderfahrt), Volleyball at
+  the Kassel camp, the temporary
   Siegesmotivation (4.1), events (Motivations-Event, Phönix, Verdopplung, Seelenzwilling, Livestream-Liebling,
   Maschseelauf, mission rewards; Nachtschicht im Kraftraum and Liebeskummer cost Motivation) and
   Ereignisse.

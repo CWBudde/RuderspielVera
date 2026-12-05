@@ -27,7 +27,17 @@ function decide(view) {
   const me = view.players.find((x) => x.id === view.you);
   const d = { phaseId: p.id, kind: p.kind };
   if (p.kind === "training" && p.points > 0) {
-    d.training = [{ rowerId: me.rowers[0].id, stat: "technik", points: p.points }];
+    // A camp team (minRowers): one point each, the rest on the first rower.
+    const n = Math.max(1, Math.min(p.minRowers ?? 0, me.rowers.length));
+    d.training = me.rowers.slice(0, n).map((r, i) => ({
+      rowerId: r.id,
+      stat: "technik",
+      points: i === 0 ? p.points - n + 1 : 1,
+    }));
+  } else if (p.kind === "selection" && p.team) {
+    // Volleyball: the camp team plays, two rallies reported, the rest simulated.
+    d.rowerIds = p.team;
+    d.rallies = { played: 2, won: 1 };
   } else if (p.kind === "selection") {
     d.rowerIds = me.rowers.slice(0, p.count).map((r) => r.id);
   } else if (p.kind === "draft" && p.draftOffer?.length) {

@@ -75,7 +75,7 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 
 	pv := PhaseView{
 		ID: p.id, Kind: p.kind, Title: p.title, Prompt: p.prompt,
-		Points: p.points, MaxRowers: p.maxRowers, Count: p.count,
+		Points: p.points, MinRowers: p.minRowers, MaxRowers: p.maxRowers, Count: p.count,
 		Waiting: p.kind != PhaseGameOver && (decided || !p.isRequired(playerID)),
 	}
 	if m, ok := p.prompts[playerID]; ok {
@@ -134,6 +134,11 @@ func (g *Game) fillSelectionView(pv *PhaseView, playerID string) {
 
 	if pl := g.playerByID(playerID); pl != nil {
 		pv.Count = selectionWant(pl, p)
+	}
+
+	if team, ok := p.team[playerID]; ok {
+		pv.Team = slices.Clone(team)
+		pv.Count = len(team)
 	}
 }
 

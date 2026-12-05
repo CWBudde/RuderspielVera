@@ -24,8 +24,13 @@ func autoDecision(g *Game, pid string, rng *rand.Rand) Decision {
 		alloc := map[[2]string]int{}
 		var keys [][2]string
 
-		for range pv.Points {
-			k := [2]string{ids[rng.IntN(len(ids))], string(TrainableStats[rng.IntN(len(TrainableStats))])}
+		for i := range pv.Points {
+			r := ids[rng.IntN(len(ids))]
+			if i < min(pv.MinRowers, len(ids)) { // a camp team: one point each first
+				r = ids[i]
+			}
+
+			k := [2]string{r, string(TrainableStats[rng.IntN(len(TrainableStats))])}
 			if alloc[k] == 0 {
 				keys = append(keys, k)
 			}
@@ -37,6 +42,12 @@ func autoDecision(g *Game, pid string, rng *rand.Rand) Decision {
 			dec.Training = append(dec.Training, TrainingAlloc{RowerID: k[0], Stat: Stat(k[1]), Points: alloc[k]})
 		}
 	case PhaseSelection:
+		if pv.Team != nil {
+			dec.RowerIDs = pv.Team
+
+			break
+		}
+
 		for _, id := range shuffledRowerIDs(pl, rng) {
 			if len(dec.RowerIDs) < pv.Count && pv.SelectionAllows(pl.rower(id).age) {
 				dec.RowerIDs = append(dec.RowerIDs, id)

@@ -161,7 +161,8 @@
     "section": 6,
     "type": "camp",
     "name": "Trainingslager Kassel",
-    "info": "30 Trainingspunkte auf höchstens 5 Ruderer."
+    "camp": "kassel",
+    "info": "30 Trainingspunkte auf genau 6 Ruderer, die danach als Mannschaft Volleyball spielen: +1 bis +8 Motivation für alle sechs."
   },
   {
     "id": "s6-kassel",

@@ -170,31 +170,35 @@ func twinPartners(rowers []engine.RowerView) map[string]string {
 	return out
 }
 
-func (b *brain) training(points, maxRowers int) []engine.TrainingAlloc {
+// training spends points one by one on the best gain, on at most maxRowers rowers; once the
+// remaining points are just enough for the missing rowers of minRowers, only new rowers count.
+func (b *brain) training(points, minRowers, maxRowers int) []engine.TrainingAlloc {
 	ol := b.outlook(3)
 	twins := twinPartners(b.me.Rowers)
 	alloc := map[[2]string]int{}
 	var order [][2]string
 	chosen := map[string]bool{}
+	minRowers = min(minRowers, len(b.me.Rowers))
 
-	for range points {
+	for i := range points {
 		bestV := -1e18
 		var bestR string
 		var bestS engine.Stat
+		mustSpread := minRowers-len(chosen) >= points-i
 
-		for _, r := range b.me.Rowers {
-			if maxRowers > 0 && len(chosen) >= maxRowers && !chosen[r.ID] {
+		for _, rw := range b.me.Rowers {
+			if !trainable(rw.ID, chosen, maxRowers, mustSpread) {
 				continue
 			}
 
 			for _, s := range engine.TrainableStats {
-				v := b.gain(ol, r.ID, engine.Stats{s: 1})
-				if p, ok := twins[r.ID]; ok {
+				v := b.gain(ol, rw.ID, engine.Stats{s: 1})
+				if p, ok := twins[rw.ID]; ok {
 					v += b.gain(ol, p, engine.Stats{s: 1})
 				}
 
 				if v > bestV {
-					bestV, bestR, bestS = v, r.ID, s
+					bestV, bestR, bestS = v, rw.ID, s
 				}
 			}
 		}
@@ -224,6 +228,16 @@ func (b *brain) training(points, maxRowers int) []engine.TrainingAlloc {
 	}
 
 	return out
+}
+
+// trainable reports whether a rower may get the next training point: not a new rower once
+// maxRowers are chosen, only a new one while the camp team still needs every remaining point.
+func trainable(id string, chosen map[string]bool, maxRowers int, mustSpread bool) bool {
+	if maxRowers > 0 && len(chosen) >= maxRowers && !chosen[id] {
+		return false
+	}
+
+	return !mustSpread || !chosen[id]
 }
 
 func (b *brain) selection(count int) []string {
