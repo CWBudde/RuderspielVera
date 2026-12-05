@@ -137,6 +137,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "crew.mixedGender": "Mixed: at least one girl and one boy",
   "crew.mixedAge": "Mixed: at least two age groups",
   "crew.noBoat": "No boat",
+  "crew.coxMissing": "Cox missing",
   // Dev phase switcher (mock mode)
   "dev.target.setup": "Setup (ack)",
   "dev.target.training": "Training",
@@ -252,6 +253,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   // Result view
   "result.guestHint": "Guest crew: races for places and medals, but scores no points.",
   "result.part.crew": "Crew",
+  "result.part.cox": "Cox",
   "result.part.boat": "Boat",
   "result.part.trainer": "Coach",
   "result.part.bonus": "Bonus",
@@ -263,6 +265,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "result.guest": "Guest",
   "result.dnf": "DNF",
   "result.boatName": "boat {name}",
+  "result.coxNames": "cox {names}",
   "result.yourHaul": "Your haul:",
   // Common
   "common.continue": "Continue",
@@ -433,6 +436,17 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "regatta.noEligible": "No eligible rower in the team.",
   "regatta.swapInBoat": "already in this boat – will be swapped",
   "regatta.raceValue": "Race value",
+  "regatta.cox": "Cox",
+  "regatta.coxOptional": "Cox (optional)",
+  "regatta.coxFill": "Choose a cox",
+  "regatta.coxChange": "Cox: {name} – change",
+  "regatta.coxHint": "Counts only with Technique and Motivation and wins a medal too.",
+  "regatta.coxPickerTitle": "{race}, cox",
+  "regatta.coxPickerSorted":
+    "Sorted by cox value (Technique and Motivation). Anyone in your team may cox, even if they already row in another boat.",
+  "regatta.noCox": "No cox",
+  "regatta.inThisBoat": "rows in this boat",
+  "regatta.coxValue": "Cox value",
   // Misc components
   "common.close": "Close",
   "flip.revealAria": "Reveal {card}",

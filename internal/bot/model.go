@@ -65,6 +65,7 @@ func raceSpec(r data.Race) engine.RaceSpec {
 	rs := engine.RaceSpec{
 		ID: r.ID, Name: r.Name, Class: engine.BoatClass(r.Class),
 		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
+		Cox: engine.CoxMode(r.Cox),
 	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, engine.AgeGroup(a))
@@ -271,7 +272,8 @@ func (b *brain) scorer(
 	tm *team, c *compModel, trainerID string, noise map[string]float64,
 ) func(int, []int, int) float64 {
 	if c.current {
-		return func(r int, crew []int, boat int) float64 {
+		return func(ri int, crew []int, boat int) float64 {
+			race := c.races[ri]
 			ids := make([]string, len(crew))
 			pert := 0.0
 
@@ -285,7 +287,12 @@ func (b *brain) scorer(
 				boatID = tm.boats[boat].ID
 			}
 
-			return float64(engine.EstimateEntry(b.g, tm.id, c.races[r].ID, ids, boatID, trainerID)) + pert
+			coxID := ""
+			if cx := bestCox(tm.rowers, c.weights, race, crew); cx >= 0 {
+				coxID = tm.rowers[cx].ID
+			}
+
+			return float64(engine.EstimateEntry(b.g, tm.id, race.ID, ids, boatID, trainerID, coxID)) + pert
 		}
 	}
 
@@ -306,6 +313,9 @@ func (b *brain) scorer(
 		}
 
 		total += math.Round(engine.CrewValue(b.d, c.weights, stats))
+		if cx := bestCox(tm.rowers, c.weights, race, crew); cx >= 0 {
+			total += math.Round(engine.CoxValue(b.d, c.weights, tm.rowers[cx].Stats))
+		}
 
 		var bt *engine.BoatView
 		if boat >= 0 {
@@ -411,16 +421,17 @@ func (b *brain) guestTeam(c *compModel) (float64, bool) {
 const rawEps = 0.002 // tie-break: prefer stronger lineups when medal chances are equal
 
 // objective returns the expected medal points of a plan against the field.
-func (b *brain) objective(c *compModel, fd *field) func(pl *plan) float64 {
+func (b *brain) objective(c *compModel, fd *field, pr *problem) func(pl *plan) float64 {
 	if c.team() {
 		return func(pl *plan) float64 {
 			total, size, races := 0.0, 0, 0.0
 
 			for r, cr := range pl.crew {
 				if cr != nil {
+					m := pr.medals(r, cr)
 					total += pl.score[r]
-					size += len(cr)
-					races += b.expMedals(pl.score[r], fd.race[r], len(cr))
+					size += m
+					races += b.expMedals(pl.score[r], fd.race[r], m)
 				}
 			}
 
@@ -437,7 +448,7 @@ func (b *brain) objective(c *compModel, fd *field) func(pl *plan) float64 {
 
 		for r, cr := range pl.crew {
 			if cr != nil {
-				v += b.expMedals(pl.score[r], fd.race[r], len(cr)) + rawEps*pl.score[r]
+				v += b.expMedals(pl.score[r], fd.race[r], pr.medals(r, cr)) + rawEps*pl.score[r]
 			}
 		}
 
@@ -450,7 +461,7 @@ func (b *brain) lineup(t *team, c *compModel, f *field, trainerID string, passes
 	t = c.at(t)
 	pr := newProblem(c.races, t, c.weights, b.noise)
 	pr.score = b.scorer(t, c, trainerID, b.noise)
-	pr.value = b.objective(c, f)
+	pr.value = b.objective(c, f, pr)
 
 	pl := pr.greedy()
 	if passes > 0 {

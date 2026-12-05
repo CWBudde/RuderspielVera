@@ -29,6 +29,12 @@ const (
 	AggMedianMax  = "medianMax"  // (median + max) / 2
 )
 
+// Race cox modes (competitions.json race "cox").
+const (
+	CoxRequired = "required" // the boat must row with a cox
+	CoxOptional = "optional" // a cox may be added
+)
+
 // AggModes are the valid crew aggregation modes.
 var AggModes = []string{AggMean, AggMedian, AggMeanMedian, AggMedianMax}
 
@@ -221,6 +227,9 @@ type Race struct {
 	Mixed    bool     `json:"mixed,omitempty"`
 	Seats    int      `json:"seats"`
 	LoanBoat bool     `json:"loanBoat,omitempty"` // a loan boat is provided when no own boat is given
+	// Cox is whether the boat rows with a cox (Steuerperson): CoxRequired, CoxOptional or empty
+	// (no cox). The cox is not a seat; see Rules.CoxFactor.
+	Cox string `json:"cox,omitempty"`
 	// GuestOffset is added to the competition's GuestOffset in this race (ergo fours: the crew
 	// needs more than each team's best rowers).
 	GuestOffset float64 `json:"guestOffset,omitempty"`
@@ -374,8 +383,11 @@ type Rules struct {
 	// CrewAggregation is how each stat is aggregated over a crew's rowers (Agg* constants); the
 	// crew score is seats × Σ weight × aggregate.
 	CrewAggregation map[string]string `json:"crewAggregation"`
-	Guests          Guests            `json:"guests"`
-	TrainerMood     TrainerMood       `json:"trainerMood"`
+	// CoxFactor scales a cox's part of a crew score: CoxFactor × (w_technik × Technik +
+	// w_motivation × Motivation) with the competition weights. Other cox stats do not count.
+	CoxFactor   float64     `json:"coxFactor"`
+	Guests      Guests      `json:"guests"`
+	TrainerMood TrainerMood `json:"trainerMood"`
 }
 
 // WinMotivation is the temporary Motivation bonus (Siegesmotivation) of every rower of a crew

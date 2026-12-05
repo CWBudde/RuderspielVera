@@ -12,6 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { ageLabel, boatClassLabel, genderPlural, statLabel, weatherLabel } from "@/lib/labels";
 import {
   boatPart,
+  coxPart,
+  coxValue,
   crewProblems,
   crewScore,
   isEligible,
@@ -30,6 +32,8 @@ type Step = "weather" | "trainer" | "lineup";
 interface Draft {
   seats: (string | undefined)[];
   boatId?: string;
+  /** The cox (races with race.cox): any own rower outside this crew, also one rowing elsewhere. */
+  coxId?: string;
 }
 
 export function RegattaPhase() {
@@ -272,6 +276,7 @@ function LineupBuilder({
 }) {
   const { you, view } = useGame();
   const [slot, setSlot] = useState<{ raceId: string; seat: number } | null>(null);
+  const [coxSlot, setCoxSlot] = useState<string | null>(null);
   // Points per seat today: card effect + mood, × rules.json trainerFactor.
   const tBonus = trainerBonus(trainer, comp) * trainerFactor(comp);
   const rowerById = useMemo(() => new Map(you.rowers.map((r) => [r.id, r])), [you.rowers]);
@@ -306,11 +311,12 @@ function LineupBuilder({
     const crew = d.seats.map((id) => (id ? rowerById.get(id) : undefined));
     const filled = crew.filter(Boolean).length;
     const boat = needsBoat(race) ? you.boats.find((b) => b.id === d.boatId) : undefined;
-    const problems = crewProblems(race, crew, !!boat);
+    const cox = race.cox && d.coxId ? rowerById.get(d.coxId) : undefined;
+    const problems = crewProblems(race, crew, !!boat, !!cox);
     const owner = boat ? boatUsedIn.get(boat.id) : undefined;
     if (filled > 0 && owner && owner !== race.id)
       problems.push(t("regatta.boatAlreadyStarts", { boat: boat ? boatName(boat) : "", race: raceName(owner) }));
-    return { race, d, crew, filled, boat, problems, complete: filled === race.seats && problems.length === 0 };
+    return { race, d, crew, cox, filled, boat, problems, complete: filled === race.seats && problems.length === 0 };
   });
   const complete = status.filter((s) => s.complete);
   const blocking = status.filter((s) => s.filled > 0 && !s.complete);
@@ -321,11 +327,13 @@ function LineupBuilder({
         raceId: s.race.id,
         rowerIds: s.d.seats as string[],
         boatId: needsBoat(s.race) ? s.d.boatId : undefined,
+        coxId: s.cox?.id,
       })),
     );
   };
 
   const activeRace = slot ? comp.races.find((r) => r.id === slot.raceId) : undefined;
+  const coxRace = coxSlot ? comp.races.find((r) => r.id === coxSlot) : undefined;
 
   return (
     <PhaseFrame
@@ -378,10 +386,11 @@ function LineupBuilder({
       }
     >
       <ul className="grid gap-3 lg:grid-cols-2">
-        {status.map(({ race, d, crew, boat, problems, complete: ok, filled }) => {
+        {status.map(({ race, d, crew, cox, boat, problems, complete: ok, filled }) => {
           const rowers = crew.filter((r): r is RowerView => !!r);
           const est =
             crewScore(rowers, comp) +
+            coxPart(race, cox, comp) +
             boatPart(race, boat, comp) +
             (filled ? trainerPart(race, trainer, comp, rowers) : 0);
           const boats = you.boats.filter((b) => b.class === race.class).sort((a, b) => b.value - a.value);
@@ -466,6 +475,45 @@ function LineupBuilder({
                 })}
               </div>
 
+              {race.cox && (
+                <div className="mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCoxSlot(race.id)}
+                    className={cn(
+                      "flex min-h-12 w-full items-center gap-2 rounded-xl border-2 px-1.5 text-left",
+                      cox ? "border-ink bg-white" : "border-dashed border-ink/50 bg-white/40 text-ink/60",
+                    )}
+                    aria-label={cox ? t("regatta.coxChange", { name: rowerName(cox) }) : t("regatta.coxFill")}
+                    title={t("regatta.coxHint")}
+                  >
+                    {cox ? (
+                      <>
+                        <span className="size-8 shrink-0 overflow-hidden rounded-md border-2 border-ink">
+                          <Art artKey={cox.artKey} cardId={cox.id} label={cox.name} thumb />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-display text-base font-bold">
+                          {rowerName(cox)}
+                        </span>
+                        <span className="rounded-md bg-navy px-1.5 py-0.5 text-[11px] font-bold text-white">
+                          {t("regatta.cox")}
+                        </span>
+                        <span className="text-xs font-bold tabular-nums text-muted-foreground">
+                          {coxPart(race, cox, comp)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="size-4 shrink-0" />
+                        <span className="text-sm font-semibold">
+                          {race.cox === "required" ? t("regatta.cox") : t("regatta.coxOptional")}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
               {needsBoat(race) && (
                 <BoatPicker
                   scale={race.boatScale}
@@ -540,6 +588,8 @@ function LineupBuilder({
                 const existing = seats.indexOf(rowerId);
                 if (existing >= 0) seats[existing] = seats[slot.seat];
                 seats[slot.seat] = rowerId;
+                // A rower cannot row and cox in the same boat.
+                const coxId = d.coxId === rowerId ? undefined : d.coxId;
                 // Preselect the best own boat of the class on first placement.
                 const best = you.boats
                   .filter(
@@ -550,7 +600,7 @@ function LineupBuilder({
                 const beatsLoan = !activeRace.loanBoat || (best?.value ?? 0) > (activeRace.fixedBoatValue ?? 0);
                 const first = !d.seats.some(Boolean);
                 const boatId = d.boatId ?? (first && needsBoat(activeRace) && beatsLoan ? best?.id : undefined);
-                setDraft(activeRace.id, { ...d, seats, boatId });
+                setDraft(activeRace.id, { ...d, seats, boatId, coxId });
                 // Advance to the next empty seat in this race, or close.
                 const nextEmpty = seats.findIndex((s) => !s);
                 setSlot(nextEmpty >= 0 ? { raceId: activeRace.id, seat: nextEmpty } : null);
@@ -561,6 +611,25 @@ function LineupBuilder({
                 seats[slot.seat] = undefined;
                 setDraft(activeRace.id, { ...d, seats });
                 setSlot(null);
+              }}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!coxSlot} onOpenChange={(o) => !o && setCoxSlot(null)}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] gap-2 rounded-t-[22px] border-t-2 border-ink bg-cream pb-[calc(var(--safe-bottom)+0.75rem)] md:mx-auto md:max-w-2xl"
+        >
+          {coxRace && (
+            <CoxPicker
+              race={coxRace}
+              comp={comp}
+              draft={draftFor(coxRace)}
+              onPick={(coxId) => {
+                setDraft(coxRace.id, { ...draftFor(coxRace), coxId });
+                setCoxSlot(null);
               }}
             />
           )}
@@ -647,6 +716,82 @@ function BoatPicker({
         })}
       </div>
     </div>
+  );
+}
+
+/** Picks the cox of a race: every own rower except this boat's crew, sorted by cox value. */
+function CoxPicker({
+  race,
+  comp,
+  draft,
+  onPick,
+}: {
+  race: RaceSpec;
+  comp: CompetitionView;
+  draft: Draft;
+  onPick: (id: string | undefined) => void;
+}) {
+  const { you } = useGame();
+  const rowers = you.rowers
+    .map((r) => ({ r, value: coxPart(race, r, comp), inBoat: draft.seats.includes(r.id) }))
+    .sort((a, b) => Number(a.inBoat) - Number(b.inBoat) || b.value - a.value);
+  return (
+    <>
+      <SheetHeader className="pr-14 pb-0">
+        <SheetTitle className="font-display text-2xl leading-tight">
+          {t("regatta.coxPickerTitle", { race: raceLabel(race) })}
+        </SheetTitle>
+        <SheetDescription>{t("regatta.coxPickerSorted")}</SheetDescription>
+      </SheetHeader>
+      <div className="overflow-y-auto px-4">
+        {draft.coxId && (
+          <Button variant="outline" className="mb-2 w-full" onClick={() => onPick(undefined)}>
+            <Eraser /> {race.cox === "optional" ? t("regatta.noCox") : t("regatta.clearSeat")}
+          </Button>
+        )}
+        <ul className="flex flex-col gap-1.5 pb-2">
+          {rowers.map(({ r, value, inBoat }) => {
+            const isCurrent = r.id === draft.coxId;
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  disabled={inBoat || isCurrent}
+                  onClick={() => onPick(r.id)}
+                  className={cn(
+                    "flex min-h-14 w-full items-center gap-2.5 rounded-xl border-2 border-ink bg-white p-1.5 pr-2.5 text-left disabled:cursor-not-allowed",
+                    inBoat && "opacity-45",
+                    isCurrent && "bg-st-regatta",
+                  )}
+                >
+                  <span className="size-11 shrink-0 overflow-hidden rounded-lg border-2 border-ink">
+                    <Art artKey={r.artKey} cardId={r.id} label={r.name} thumb />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate num text-lg leading-none text-navy">{rowerName(r)}</span>
+                      <AgeBadge age={r.age} short className="h-5 px-1.5 text-xs" />
+                      <GenderMark gender={r.gender} className="size-5 text-[11px]" />
+                    </span>
+                    {inBoat ? (
+                      <span className="mt-1 block text-xs font-semibold">{t("regatta.inThisBoat")}</span>
+                    ) : (
+                      <MiniStats rower={r} highlight={["technik", "motivation"]} />
+                    )}
+                  </span>
+                  <span className="text-right">
+                    <span className="block num text-2xl leading-none">
+                      {race.coxScale ? value : Math.round(coxValue(r, comp.weights))}
+                    </span>
+                    <span className="text-[10px] font-semibold text-muted-foreground">{t("regatta.coxValue")}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
   );
 }
 

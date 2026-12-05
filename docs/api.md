@@ -123,9 +123,16 @@ resolves and opens the next phase.
   eight rows, Kraftwerk or a bought Pizza-Express / Paintrain; the result's `boatId` names it), and may be empty
   in races with `loanBoat: true` (JTFO and Hildesheim: a loan boat is used; it is not an own boat,
   so any number of entries may use one).
+- Coxswains: `race.cox` is `required` (Kinder fours, the Mixed-Achter), `optional` (other water
+  fours) or absent (no cox). `entry.coxId` names the cox: any own rower, whatever age or gender,
+  also one who rows in another race or coxes another one, but not one of this entry's `rowerIds`
+  (`err.coxRequired`, `err.coxNotAllowed`, `err.coxInCrew`). The cox is not a seat: `rowerIds`
+  still has `seats` rowers. The result row lists it in `coxIds` (all coxes on the JTFO `team`
+  row) and its part in `cox`.
 - Medals: an `EntryResult` with `medal` set also has `medals`, the number of medals it wins (one
-  per crew member: 1x → 1, 2x → 2, 4x → 4, JTFO team row → team size, on top of the race medals). Player `gold`/`silver`
-  count medals, not placements.
+  per crew member and one per cox: 1x → 1, 2x → 2, 4x → 4, coxed 4x → 5, Mixed-Achter → 9, JTFO
+  team row → team size plus coxes, on top of the race medals). Player `gold`/`silver` count
+  medals, not placements.
 - Engine errors: `engine.ErrStalePhase` → 409; `*engine.ValidationError` (a `Msg`) → 400.
 - Hidden info: other players' regatta decisions are never in a view before resolution.
 - Guest crews (Gastmannschaften, `rules.json` `guests`): every contested race has one extra
@@ -156,8 +163,10 @@ resolves and opens the next phase.
   two). Per race: `boatScale` and `trainerScale` (may be fractional) multiply the boat value and
   the per-seat trainer effect (`rules.json` `boatValuePerSeat`/`boatValueFactor`,
   `trainerPerSeat`/`trainerFactor`), `fixedBoatValue` is the base value without a chosen boat (the
-  viewer's best eight, loan boat) and `guestScore` the guest crew's total. Entry total =
-  round(seats × Σ weight_s · aggregate_s) + round(boat·boatScale) + round((trainer effect +
+  viewer's best eight, loan boat) and `guestScore` the guest crew's total; `coxScale` (races
+  with a cox, `rules.json` `coxFactor`) multiplies the cox's weighted Technik + Motivation.
+  Entry total = round(seats × Σ weight_s · aggregate_s) + round((weights.technik · cox Technik +
+  weights.motivation · cox Motivation)·coxScale) + round(boat·boatScale) + round((trainer effect +
   trainer.mood)·trainerScale) + round(trainer age bonus) + event bonus − penalty. A
   `TrainerEffect` with `ages` is an age bonus: it is not part of the per-seat effect but counts
   once per crew rower of one of those ages (× `trainerScale / seats`). `entry.crew` is the rounded
@@ -192,7 +201,7 @@ resolves and opens the next phase.
   11–14: see `SnapshotVersion` in `internal/gameservice/snapshot.go`; 15: mutual Seelenzwilling
   cards no longer mirror training twice, a Sponsor extra pick is no longer lost when no draft opens;
   16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
-  trainer factor 2.5, retuned guest crews).
+  trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

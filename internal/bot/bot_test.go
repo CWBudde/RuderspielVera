@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -382,5 +383,43 @@ func TestBotsUseLoanBoatsAtHildesheim(t *testing.T) {
 
 	if perPlayer <= 2.5 || loans == 0 {
 		t.Errorf("Hildesheim: %.1f entries per player, %d loan boats; want > 2.5 and some loan boats", perPlayer, loans)
+	}
+}
+
+// TestBotsAlwaysCox checks that bots put a cox in every entry of a race with a cox (a cox never
+// hurts and wins a medal), and never one of the crew.
+func TestBotsAlwaysCox(t *testing.T) {
+	t.Parallel()
+
+	coxed := 0
+	check := func(g *engine.Game, pid string, rng *rand.Rand) (engine.Decision, error) {
+		dec, err := Decide(g, pid, Taktiker, rng)
+		if err != nil || dec.Kind != engine.PhaseRegatta {
+			return dec, err
+		}
+
+		for _, e := range dec.Entries {
+			for _, race := range g.View(pid).Phase.Competition.Races {
+				if race.ID != e.RaceID {
+					continue
+				}
+
+				if (race.Cox == "") != (e.CoxID == "") || slices.Contains(e.RowerIDs, e.CoxID) {
+					t.Errorf("%s %s: cox %q (race cox %q, crew %v)", pid, race.ID, e.CoxID, race.Cox, e.RowerIDs)
+				}
+
+				if e.CoxID != "" {
+					coxed++
+				}
+			}
+		}
+
+		return dec, nil
+	}
+
+	playSeason(t, 3, []decider{check, check, check})
+
+	if coxed == 0 {
+		t.Error("no coxed entry in a whole season")
 	}
 }

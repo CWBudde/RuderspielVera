@@ -529,7 +529,14 @@ function race(id: string, cls: string, ages: AgeGroup[], genders: Gender[], mixe
       ? `${groupName(ages[0], genders[0])} ${CLASS_NAME[cls]}`
       : `${genders.length === 1 ? (genders[0] === "w" ? "Frauen" : "Männer") : "Offen"} ${CLASS_NAME[cls]}`);
   const seats = SEATS[cls];
-  // Mirrors rules.json: boat value counts once, trainer effect per seat.
+  // Mirrors competitions.json: Kinder fours and the eight need a cox, other fours may have one.
+  const cox =
+    cls === "8x" || (cls === "4x" && ages.length === 1 && ages[0] === "kinder")
+      ? "required"
+      : cls === "4x"
+        ? "optional"
+        : undefined;
+  // Mirrors rules.json: boat value counts once, trainer effect per seat, coxFactor 1.
   return {
     id,
     name: label,
@@ -541,6 +548,8 @@ function race(id: string, cls: string, ages: AgeGroup[], genders: Gender[], mixe
     seats,
     boatScale: cls === "ergo" ? 0 : 1,
     trainerScale: seats,
+    cox,
+    coxScale: cox ? 1 : undefined,
   };
 }
 

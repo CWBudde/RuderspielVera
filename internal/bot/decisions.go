@@ -55,8 +55,10 @@ func (b *brain) outlook(n int) *outlook {
 		sc := make([]float64, len(c.races)+1)
 		total, teamSize := 0.0, 0
 
-		for _, crew := range pl.crew {
-			teamSize += len(crew)
+		for race, crew := range pl.crew {
+			if crew != nil {
+				teamSize += pr.medals(race, crew)
+			}
 		}
 
 		for race, crew := range pl.crew {
@@ -75,7 +77,8 @@ func (b *brain) outlook(n int) *outlook {
 
 			for i, x := range crew {
 				id := pr.rowers[x].ID
-				ol.starts[id] = append(ol.starts[id], start{k: ci, race: race, crew: stats, seat: i, size: len(crew)})
+				ol.starts[id] = append(ol.starts[id],
+					start{k: ci, race: race, crew: stats, seat: i, size: pr.medals(race, crew)})
 
 				if c.team() { // JTFO: the race medal plus the team medal
 					ol.starts[id] = append(ol.starts[id], start{k: ci, race: -1, crew: stats, seat: i, size: teamSize})

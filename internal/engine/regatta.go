@@ -38,6 +38,7 @@ func raceSpec(r data.Race) RaceSpec {
 	rs := RaceSpec{
 		ID: r.ID, Name: r.Name, NameKey: r.TextKey, Class: BoatClass(r.Class),
 		Mixed: r.Mixed, Seats: r.Seats, LoanBoat: r.LoanBoat, GuestOffset: r.GuestOffset,
+		Cox: CoxMode(r.Cox),
 	}
 	for _, a := range r.Ages {
 		rs.Ages = append(rs.Ages, AgeGroup(a))
@@ -202,6 +203,38 @@ func (g *Game) validateEntries(pl *player, cs *compState, trainerID string, entr
 		if err != nil {
 			return err
 		}
+
+		err = validateCox(pl, race, en)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// validateCox checks the cox of one entry. Any own rower may cox, whatever age or gender, also
+// one who rows in another boat or coxes another race, but not one of this crew.
+func validateCox(pl *player, race *RaceSpec, en Entry) error {
+	if en.CoxID == "" {
+		if race.Cox == CoxRequired {
+			return invalid("err.coxRequired", "race", raceName(race))
+		}
+
+		return nil
+	}
+
+	if race.Cox == "" {
+		return invalid("err.coxNotAllowed", "race", raceName(race))
+	}
+
+	rw := pl.rower(en.CoxID)
+	if rw == nil {
+		return invalid("err.rowerNotOwned", "rower", en.CoxID)
+	}
+
+	if slices.Contains(en.RowerIDs, en.CoxID) {
+		return invalid("err.coxInCrew", "rower", rowerName(rw), "race", raceName(race))
 	}
 
 	return nil
@@ -297,10 +330,15 @@ type raceEntry struct {
 	rowers  []*rower
 	boat    *boat
 	trainer *trainer
+	cox     *rower // nil without a cox
 }
 
 func (g *Game) buildEntry(pl *player, trainerID string, e Entry) raceEntry {
 	re := raceEntry{pl: pl, boat: pl.boat(e.BoatID), trainer: pl.trainer(trainerID)}
+	if e.CoxID != "" {
+		re.cox = pl.rower(e.CoxID)
+	}
+
 	for _, id := range e.RowerIDs {
 		re.rowers = append(re.rowers, pl.rower(id))
 	}
@@ -341,11 +379,14 @@ func addToTeam(team map[string]*teamAcc, er EntryResult) {
 	acc.found = true
 
 	acc.entry.RowerIDs = append(acc.entry.RowerIDs, er.RowerIDs...)
+	acc.entry.CoxIDs = append(acc.entry.CoxIDs, er.CoxIDs...)
+
 	if er.Incident == IncidentKentern || er.Incident == IncidentMaterial {
 		return // this boat contributes nothing to the team score
 	}
 
 	acc.entry.Crew += er.Crew
+	acc.entry.Cox += er.Cox
 	acc.entry.BoatValue += er.BoatValue
 	acc.entry.Trainer += er.Trainer
 	acc.entry.EventBonus += er.EventBonus
@@ -478,8 +519,8 @@ func (g *Game) updateWinMotivation(outcomes map[string]rowerOutcome) {
 	}
 }
 
-// awardMedal credits the medals (one per crew member) to the player and records rower outcomes for missions and the
-// Siegesmotivation.
+// awardMedal credits the medals (one per crew member and cox) to the player and records rower
+// outcomes for missions and the Siegesmotivation; a cox's medal counts like a rower's.
 func (g *Game) awardMedal(er EntryResult, class BoatClass, outcomes map[string]rowerOutcome) {
 	pl := g.playerByID(er.PlayerID)
 	if pl == nil {
@@ -493,7 +534,7 @@ func (g *Game) awardMedal(er EntryResult, class BoatClass, outcomes map[string]r
 		pl.silver += er.Medals
 	}
 
-	for _, id := range er.RowerIDs {
+	for _, id := range slices.Concat(er.RowerIDs, er.CoxIDs) {
 		// JTFO rowers get a race and a team outcome: keep the better medal, the race one on a tie
 		// (it knows the boat class for missions).
 		if prev, ok := outcomes[id]; ok && medalRank(prev.medal) >= medalRank(er.Medal) {

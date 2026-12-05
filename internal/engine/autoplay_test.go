@@ -149,14 +149,24 @@ func autoEntries(g *Game, pl *player, cv *CompetitionView, rng *rand.Rand) (stri
 			}
 		}
 
-		e := Entry{RaceID: race.ID, BoatID: boatID}
+		entry := Entry{RaceID: race.ID, BoatID: boatID}
 
 		for _, r := range crew {
 			usedR[r.id] = true
-			e.RowerIDs = append(e.RowerIDs, r.id)
+			entry.RowerIDs = append(entry.RowerIDs, r.id)
 		}
 
-		entries = append(entries, e)
+		// Any own rower outside the crew may cox, also one rowing in another race.
+		if race.Cox != "" {
+			for _, r := range pl.rowers {
+				if !slices.Contains(crew, r) {
+					entry.CoxID = r.id
+					break
+				}
+			}
+		}
+
+		entries = append(entries, entry)
 	}
 
 	return trainerID, entries

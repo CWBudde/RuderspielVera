@@ -189,6 +189,10 @@ func (g *Game) raceViews(cs *compState, viewer *player) []RaceSpec {
 		race.BoatScale = g.d.Rules.BoatScale(race.Seats)
 
 		race.TrainerScale = g.d.Rules.TrainerScale(race.Seats)
+		if race.Cox != "" {
+			race.CoxScale = g.d.Rules.CoxFactor
+		}
+
 		switch {
 		case race.Class == BoatErgo:
 			race.BoatScale = 0

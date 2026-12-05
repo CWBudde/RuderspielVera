@@ -8,8 +8,8 @@ import (
 )
 
 // scoreEntry computes an entry without incident:
-// total = round(seats × Σ weight·aggregate) + boat + (trainer effect + trainer mood) × scale +
-// trainer age bonus + event bonuses. See CrewValue for the crew part.
+// total = round(seats × Σ weight·aggregate) + cox part + boat + (trainer effect + trainer mood) ×
+// scale + trainer age bonus + event bonuses. See CrewValue and CoxValue.
 func (g *Game) scoreEntry(cs *compState, race RaceSpec, re raceEntry) EntryResult {
 	er := EntryResult{PlayerID: re.pl.id}
 	crew := make([]Stats, 0, len(re.rowers))
@@ -41,9 +41,22 @@ func (g *Game) scoreEntry(cs *compState, race RaceSpec, re raceEntry) EntryResul
 			g.trainerAgeBonus(re.trainer, cs, re.rowers)
 	}
 
-	er.Total = er.Crew + er.BoatValue + er.Trainer + er.EventBonus
+	if re.cox != nil {
+		er.CoxIDs = []string{re.cox.id}
+		er.Cox = int(math.Round(CoxValue(g.d, cs.weights, re.cox.effectiveStats())))
+	}
+
+	er.Total = er.Crew + er.Cox + er.BoatValue + er.Trainer + er.EventBonus
 
 	return er
+}
+
+// CoxValue is the unrounded cox part of an entry: coxFactor × (w_technik × Technik +
+// w_motivation × Motivation) of the cox, with the stats as they count (Siegesmotivation
+// included). No other stat of the cox counts.
+func CoxValue(d *data.Data, weights map[Stat]float64, cox Stats) float64 {
+	return d.Rules.CoxFactor * (weights[StatTechnik]*float64(cox[StatTechnik]) +
+		weights[StatMotivation]*float64(cox[StatMotivation]))
 }
 
 // CrewValue is the unrounded crew part of an entry: seats × Σ_s weight_s × A_s, where A_s
@@ -195,7 +208,7 @@ func effectMatches(e data.TrainerEffect, cs *compState) bool {
 }
 
 // rankEntries assigns places and medals in place and sorts the entries by place. A medal counts
-// once per rower of the crew (Medals), so crew boats win more medals than singles.
+// once per rower of the crew and once per cox (Medals), so crew boats win more medals than singles.
 // Finishers (clean or Krebs) are ranked by total with competition ranking (1,1,3). Capsized
 // crews share the place after all finishers and get no medal. Material damage = DNF (place 0).
 func rankEntries(es []EntryResult) {
@@ -232,7 +245,7 @@ func rankEntries(es []EntryResult) {
 
 		finishers[pos].Medals = 0
 		if finishers[pos].Medal != MedalNone {
-			finishers[pos].Medals = max(1, len(finishers[pos].RowerIDs))
+			finishers[pos].Medals = max(1, len(finishers[pos].RowerIDs)) + len(finishers[pos].CoxIDs)
 		}
 	}
 
@@ -252,9 +265,9 @@ func rankEntries(es []EntryResult) {
 
 // EstimateEntry returns the expected score of a hypothetical entry in the currently open
 // competition (no randomness, no incident). It returns 0 if no competition is open or the
-// player, race, rowers, boat or trainer are unknown. Eligibility is not checked; use it for
-// lineup estimates in bots and the UI.
-func EstimateEntry(g *Game, playerID, raceID string, rowerIDs []string, boatID, trainerID string) int {
+// player, race, rowers, boat, trainer or cox are unknown. Eligibility is not checked; use it for
+// lineup estimates in bots and the UI. coxID may be empty (no cox).
+func EstimateEntry(g *Game, playerID, raceID string, rowerIDs []string, boatID, trainerID, coxID string) int {
 	if g.phase == nil || g.phase.comp == nil {
 		return 0
 	}
@@ -276,6 +289,12 @@ func EstimateEntry(g *Game, playerID, raceID string, rowerIDs []string, boatID, 
 
 	if trainerID != "" && re.trainer == nil {
 		return 0
+	}
+
+	if coxID != "" {
+		if re.cox = pl.rower(coxID); re.cox == nil {
+			return 0
+		}
 	}
 
 	for _, id := range rowerIDs {

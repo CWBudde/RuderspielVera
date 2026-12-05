@@ -2,6 +2,7 @@ package data
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -309,6 +310,57 @@ func TestValidateDrawabilityAndRefs(t *testing.T) {
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing problem %q in:\n%v", want, err)
+		}
+	}
+}
+
+// TestRaceCox checks the cox modes: Kinder fours and the eight require a cox, other water fours
+// allow one, and no other race has one.
+func TestRaceCox(t *testing.T) {
+	t.Parallel()
+
+	d := MustLoad()
+
+	for id, c := range d.Competitions {
+		races := slices.Clone(c.Races)
+		for _, v := range c.Variants {
+			races = append(races, v...)
+		}
+
+		for _, r := range races {
+			want := ""
+
+			switch {
+			case !c.Water || (r.Class != "4x" && r.Class != "8x"):
+			case r.Class == "8x" || slices.Equal(r.Ages, []string{"kinder"}):
+				want = CoxRequired
+			default:
+				want = CoxOptional
+			}
+
+			if r.Cox != want {
+				t.Errorf("%s/%s: cox %q, want %q", id, r.ID, r.Cox, want)
+			}
+		}
+	}
+
+	bremen := d.Competitions["bremen"]
+	cases := []struct {
+		raceID, cox string
+	}{
+		{"2x-a-w", CoxOptional}, // no cox in a double
+		{"4x-kinder-w", ""},     // Kinder four without a cox
+		{"4x-kinder-w", CoxOptional},
+		{"4x-a-w", "sometimes"},
+	}
+
+	for _, tc := range cases {
+		i := slices.IndexFunc(bremen.Races, func(r Race) bool { return r.ID == tc.raceID })
+		race := bremen.Races[i]
+		race.Cox = tc.cox
+
+		if checkRaceSpec(bremen, race) == nil {
+			t.Errorf("%s with cox %q accepted", tc.raceID, tc.cox)
 		}
 	}
 }

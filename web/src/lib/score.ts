@@ -13,7 +13,7 @@ import type {
 /**
  * Client-side estimates of the engine's race scoring (docs/poc-rules.md "Scoring"):
  * crew = round(seats × Σ weight_s · A_s), where A_s aggregates stat s over the crew as
- * comp.crewAggregation says (mean, median, …); race = crew + boat + trainer (+ events − penalties).
+ * comp.crewAggregation says (mean, median, …); race = crew + cox + boat + trainer (+ events − penalties).
  * The engine is authoritative; these numbers only guide lineup choices.
  */
 
@@ -55,6 +55,19 @@ export function crewScore(rowers: RowerView[], comp: Pick<CompetitionView, "weig
     total += w * aggregate(comp.crewAggregation?.[stat as Stat], values);
   }
   return Math.round(rowers.length * total);
+}
+
+/** A cox's strength: only Technik and Motivation count, weighted like the competition (engine CoxValue). */
+export function coxValue(rower: RowerView, weights: CompetitionView["weights"]): number {
+  return (
+    (weights.technik ?? 0) * (rower.stats.technik ?? 0) + (weights.motivation ?? 0) * (rower.stats.motivation ?? 0)
+  );
+}
+
+/** Cox part of an entry: coxValue × race.coxScale (rules.json coxFactor), rounded; 0 without a cox. */
+export function coxPart(race: RaceSpec, cox: RowerView | undefined, comp: Pick<CompetitionView, "weights">): number {
+  if (!cox || !race.cox) return 0;
+  return Math.round(coxValue(cox, comp.weights) * (race.coxScale ?? 0));
 }
 
 function effectApplies(e: TrainerEffect, comp: CompetitionView): boolean {
@@ -129,7 +142,12 @@ export function isEligible(rower: RowerView, race: RaceSpec): boolean {
 }
 
 /** Translated validation messages for a (partial) crew; empty array = valid. */
-export function crewProblems(race: RaceSpec, crew: (RowerView | undefined)[], hasBoat: boolean): string[] {
+export function crewProblems(
+  race: RaceSpec,
+  crew: (RowerView | undefined)[],
+  hasBoat: boolean,
+  hasCox: boolean,
+): string[] {
   const filled = crew.filter((r): r is RowerView => !!r);
   if (filled.length === 0) return [];
   const problems: string[] = [];
@@ -143,5 +161,6 @@ export function crewProblems(race: RaceSpec, crew: (RowerView | undefined)[], ha
     if (ages.size < 2) problems.push(t("crew.mixedAge"));
   }
   if (needsBoat(race) && !hasBoat && !race.loanBoat) problems.push(t("crew.noBoat"));
+  if (race.cox === "required" && !hasCox) problems.push(t("crew.coxMissing"));
   return problems;
 }

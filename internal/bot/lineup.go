@@ -10,13 +10,14 @@ import (
 // competition. Every rower and boat is used at most once, at most one entry per race, and all
 // eligibility rules of the engine hold (age, gender, mixed, boat class, loan boats).
 type problem struct {
-	races  []engine.RaceSpec
-	rowers []engine.RowerView
-	boats  []engine.BoatView
-	elig   [][]bool    // race x rower
-	indiv  [][]float64 // race x rower: perceived single-rower strength, for crew ordering
-	score  func(r int, crew []int, boat int) float64
-	value  func(pl *plan) float64
+	races   []engine.RaceSpec
+	rowers  []engine.RowerView
+	boats   []engine.BoatView
+	weights map[engine.Stat]float64
+	elig    [][]bool    // race x rower
+	indiv   [][]float64 // race x rower: perceived single-rower strength, for crew ordering
+	score   func(r int, crew []int, boat int) float64
+	value   func(pl *plan) float64
 }
 
 // plan is a lineup: crew[r] == nil means no entry in race r; boat[r] == -1 means no own boat.
@@ -27,7 +28,7 @@ type plan struct {
 }
 
 func newProblem(races []engine.RaceSpec, t *team, w map[engine.Stat]float64, noise map[string]float64) *problem {
-	pr := &problem{races: races, rowers: t.rowers, boats: t.boats}
+	pr := &problem{races: races, rowers: t.rowers, boats: t.boats, weights: w}
 	pr.elig = make([][]bool, len(races))
 
 	pr.indiv = make([][]float64, len(races))
@@ -57,6 +58,46 @@ func (pr *problem) newPlan() *plan {
 
 func needsBoat(race engine.RaceSpec) bool {
 	return race.Class != engine.BoatErgo && race.Class != engine.Boat8x
+}
+
+// cox returns the cox of race r for crew (an index into rowers), or -1 when the race has none.
+func (pr *problem) cox(r int, crew []int) int {
+	return bestCox(pr.rowers, pr.weights, pr.races[r], crew)
+}
+
+// medals is how many medals an entry of crew in race r wins: one per rower and one for the cox.
+func (pr *problem) medals(r int, crew []int) int {
+	n := len(crew)
+	if pr.cox(r, crew) >= 0 {
+		n++
+	}
+
+	return n
+}
+
+// bestCox picks the cox of a race: the rower with the best weighted Technik + Motivation (the
+// only stats a cox scores with) who is not in the crew. A cox never hurts and wins a medal, so
+// optional races get one too. Ties go to the first rower. -1 for races without a cox.
+func bestCox(rowers []engine.RowerView, w map[engine.Stat]float64, race engine.RaceSpec, crew []int) int {
+	if race.Cox == "" {
+		return -1
+	}
+
+	best, bestV := -1, -1.0
+
+	for x, rw := range rowers {
+		if slices.Contains(crew, x) {
+			continue
+		}
+
+		v := w[engine.StatTechnik]*float64(rw.Stats[engine.StatTechnik]) +
+			w[engine.StatMotivation]*float64(rw.Stats[engine.StatMotivation])
+		if v > bestV {
+			best, bestV = x, v
+		}
+	}
+
+	return best
 }
 
 func (pr *problem) mixedMissing(crew []int) int {
@@ -536,6 +577,10 @@ func (pr *problem) entries(pl *plan) []engine.Entry {
 
 		for _, x := range c {
 			e.RowerIDs = append(e.RowerIDs, pr.rowers[x].ID)
+		}
+
+		if cx := pr.cox(r, c); cx >= 0 {
+			e.CoxID = pr.rowers[cx].ID
 		}
 
 		out = append(out, e)

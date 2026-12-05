@@ -182,7 +182,7 @@ func phi(x float64) float64 { return 0.5 * (1 + math.Erf(x/math.Sqrt2)) }
 
 func sigma(x float64) float64 { return 0.05*math.Abs(x) + 4 }
 
-// expMedals is the expected medal points of a crew of the given size (one medal per rower) with
+// expMedals is the expected medal points of a crew of the given size (one medal per rower and cox) with
 // a score against competitor scores (normal model).
 func (b *brain) expMedals(me float64, opps []float64, size int) float64 {
 	gold, silver := float64(b.d.Rules.MedalPoints.Gold), float64(b.d.Rules.MedalPoints.Silver)

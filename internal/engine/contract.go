@@ -56,6 +56,14 @@ const (
 	BoatErgo BoatClass = "ergo" // ergometer, no boat card
 )
 
+// CoxMode is whether a race's boat rows with a cox (Steuerperson); empty means no cox.
+type CoxMode string
+
+const (
+	CoxRequired CoxMode = "required"
+	CoxOptional CoxMode = "optional"
+)
+
 type Weather string
 
 const (
@@ -248,6 +256,10 @@ type RaceSpec struct {
 	// LoanBoat: boatId may be empty; a loan boat (rules.json loanBoatValue) is used instead (JTFO,
 	// Hildesheim). A loan boat is not an own boat, so it never counts against one start per boat.
 	LoanBoat bool `json:"loanBoat,omitempty"`
+	// Cox is whether the boat rows with a cox (Steuerperson): coxId is then required or optional;
+	// empty means no cox. The cox is any own rower except one of this crew, may row in other
+	// boats and cox several boats, and wins a medal with the crew.
+	Cox CoxMode `json:"cox,omitempty"`
 
 	// Scoring hints for client-side estimates (set in competition views):
 	// boat part = (boat value [+ cityBoatMod for city boats], or FixedBoatValue) × BoatScale;
@@ -255,6 +267,9 @@ type RaceSpec struct {
 	// scales may be fractional (rules.json boatValueFactor, trainerFactor).
 	BoatScale    float64 `json:"boatScale"`
 	TrainerScale float64 `json:"trainerScale"`
+	// CoxScale: cox part = (weights.technik × Technik + weights.motivation × Motivation of the
+	// cox) × CoxScale, rounded once (rules.json coxFactor). 0 without a cox.
+	CoxScale float64 `json:"coxScale,omitempty"`
 	// FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
 	// or the loan boat (loanBoat races). 0 for ergo.
 	FixedBoatValue int `json:"fixedBoatValue,omitempty"`
@@ -359,12 +374,16 @@ type DraftCard struct {
 // ---------- results / log ----------
 
 type EntryResult struct {
-	PlayerID   string       `json:"playerId"`        // empty for a guest crew
-	Guest      string       `json:"guest,omitempty"` // German name of a guest crew; the UI shows "data.guest.name"
-	RowerIDs   []string     `json:"rowerIds"`
+	PlayerID string   `json:"playerId"`        // empty for a guest crew
+	Guest    string   `json:"guest,omitempty"` // German name of a guest crew; the UI shows "data.guest.name"
+	RowerIDs []string `json:"rowerIds"`
+	// CoxIDs is the cox of a race entry (at most one) or all coxes of a JTFO team entry. A cox
+	// also appears in RowerIDs of the team entry when it rowed in another of the team's boats.
+	CoxIDs     []string     `json:"coxIds,omitempty"`
 	BoatID     string       `json:"boatId,omitempty"`
 	TrainerID  string       `json:"trainerId,omitempty"`
-	Crew       int          `json:"crew"` // round(seats × Σ weight × crew aggregate per stat)
+	Crew       int          `json:"crew"`          // round(seats × Σ weight × crew aggregate per stat)
+	Cox        int          `json:"cox,omitempty"` // cox part (see RaceSpec.CoxScale)
 	BoatValue  int          `json:"boatValue"`
 	Trainer    int          `json:"trainer"`
 	EventBonus int          `json:"eventBonus"`
@@ -373,8 +392,9 @@ type EntryResult struct {
 	Incident   IncidentKind `json:"incident,omitempty"`
 	Place      int          `json:"place"` // 1-based, ties share; 0 = DNF
 	Medal      Medal        `json:"medal,omitempty"`
-	// Medals is how many medals of kind Medal the entry wins: one per rower in the crew (a 2x
-	// gold is two golds, a JTFO team medal one per team member). 0 without a medal.
+	// Medals is how many medals of kind Medal the entry wins: one per rower in the crew and one
+	// per cox (a 2x gold is two golds, a coxed 4x gold five, a JTFO team medal one per team
+	// member and cox). 0 without a medal.
 	Medals int `json:"medals,omitempty"`
 }
 
@@ -439,6 +459,7 @@ type Entry struct {
 	RaceID   string   `json:"raceId"`
 	RowerIDs []string `json:"rowerIds"`         // len == race seats
 	BoatID   string   `json:"boatId,omitempty"` // empty for ergo and 8x (the best own eight rows)
+	CoxID    string   `json:"coxId,omitempty"`  // the cox (see RaceSpec.Cox); empty for none
 }
 
 // HoopThrows are the tries a player made for one picked rower in a selection mini game: Korbwurf

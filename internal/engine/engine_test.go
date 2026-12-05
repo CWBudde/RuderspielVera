@@ -438,11 +438,11 @@ func TestWinMotivationScoring(t *testing.T) {
 	// EstimateEntry (bots, UI preview) sees the bonus of the open competition.
 	g.phase = &phase{comp: cs}
 	rw.winBonus, rw.winLeft = 0, 0
-	plain := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, "")
+	plain := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, "", "")
 	rw.winBonus, rw.winLeft = 1, 1
 
 	want := plain + int(cs.weights[StatMotivation])
-	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, ""); got != want {
+	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, pl.boats[0].id, "", ""); got != want {
 		t.Errorf("EstimateEntry with Siegesmotivation %d, want %d", got, want)
 	}
 }
@@ -797,6 +797,7 @@ func TestValidateEntries(t *testing.T) {
 		{"eight without boat", rvb, tr, []Entry{{
 			RaceID:   "mixed-8x",
 			RowerIDs: []string{"aw1", "aw2", "am1", "bw1", "bm1", "bm2", "kw1", "km1"},
+			CoxID:    "kw2",
 		}}, ""},
 		{"jtfo loan boats", jtfo, tr, []Entry{
 			{RaceID: "jtfo-1-2x", RowerIDs: []string{"aw1", "am1"}, BoatID: b2},
@@ -1249,8 +1250,8 @@ func TestJTFOTeamScore(t *testing.T) {
 			golds++
 		}
 
-		if te.Medal != MedalNone && te.Medals != len(te.RowerIDs) {
-			t.Errorf("%s: team medal counts %d, want one per team member (%d)", te.PlayerID, te.Medals, len(te.RowerIDs))
+		if members := len(te.RowerIDs) + len(te.CoxIDs); te.Medal != MedalNone && te.Medals != members {
+			t.Errorf("%s: team medal counts %d, want one per team member and cox (%d)", te.PlayerID, te.Medals, members)
 		}
 	}
 
@@ -1325,11 +1326,11 @@ func TestEstimateMatchesScore(t *testing.T) {
 	tr := pl.trainers[0]
 
 	want := g.scoreEntry(cs, *race, raceEntry{pl: pl, rowers: []*rower{rw}, boat: b, trainer: tr}).Total
-	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, b.id, tr.def.ID); got != want || got == 0 {
+	if got := EstimateEntry(g, pl.id, race.ID, []string{rw.id}, b.id, tr.def.ID, ""); got != want || got == 0 {
 		t.Errorf("estimate %d, want %d", got, want)
 	}
 
-	if EstimateEntry(g, "nobody", race.ID, []string{rw.id}, b.id, "") != 0 {
+	if EstimateEntry(g, "nobody", race.ID, []string{rw.id}, b.id, "", "") != 0 {
 		t.Errorf("unknown player must estimate 0")
 	}
 }
@@ -1789,10 +1790,11 @@ func TestDecisionLogStripsForeignFields(t *testing.T) {
 
 	regatta := Decision{
 		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t",
-		Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}}}, RowerIDs: []string{"x"},
+		Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}, CoxID: "c"}}, RowerIDs: []string{"x"},
 	}
 	if got := cloneDecision(regatta); !reflect.DeepEqual(got, Decision{
-		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t", Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}}},
+		PhaseID: "p", Kind: PhaseRegatta, TrainerID: "t",
+		Entries: []Entry{{RaceID: "r", RowerIDs: []string{"a"}, CoxID: "c"}},
 	}) {
 		t.Errorf("regatta clone %+v", got)
 	}

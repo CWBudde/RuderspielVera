@@ -153,7 +153,7 @@ func TestCrewScoreMatchesEstimate(t *testing.T) {
 	}
 
 	g.phase = &phase{comp: cs}
-	if est := EstimateEntry(g, pl.id, race.ID, ids, "", ""); est != got.Total {
+	if est := EstimateEntry(g, pl.id, race.ID, ids, "", "", ""); est != got.Total {
 		t.Errorf("EstimateEntry %d, score %d", est, got.Total)
 	}
 }

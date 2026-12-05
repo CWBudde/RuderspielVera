@@ -66,14 +66,13 @@ export function WeatherChip({ weather, className }: { weather?: string; classNam
 function rowerNames(players: PlayerSummary[], e: EntryResult): string {
   if (e.guest) return t("result.guestHint");
   const p = players.find((x) => x.id === e.playerId);
-  return (e.rowerIds ?? [])
-    .map((id) =>
-      (() => {
-        const r = p?.rowers.find((x) => x.id === id);
-        return r ? rowerName(r) : "?";
-      })(),
-    )
-    .join(", ");
+  const name = (id: string) => {
+    const r = p?.rowers.find((x) => x.id === id);
+    return r ? rowerName(r) : "?";
+  };
+  const crew = (e.rowerIds ?? []).map(name).join(", ");
+  const coxes = e.coxIds ?? [];
+  return coxes.length ? `${crew}, ${t("result.coxNames", { names: coxes.map(name).join(", ") })}` : crew;
 }
 
 function entryBoatName(players: PlayerSummary[], e: EntryResult): string | undefined {
@@ -85,6 +84,7 @@ function entryBoatName(players: PlayerSummary[], e: EntryResult): string | undef
 function Breakdown({ e }: { e: EntryResult }) {
   const parts: [UiKey, number][] = [
     ["result.part.crew", e.crew],
+    ["result.part.cox", e.cox ?? 0],
     ["result.part.boat", e.boatValue],
     ["result.part.trainer", e.trainer],
     ["result.part.bonus", e.eventBonus],

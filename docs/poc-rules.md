@@ -246,9 +246,18 @@ random walk:
   and JTFO team totals stay comparable. A weak rower drags the Kraft and Technik means down, but
   the median-based stats forgive one outlier, and Motivation rewards one fired-up rower.
   `weight` is the competition's weight **+ 1 for every stat** (`baseStatWeight`, 4.3).
-  `total = crew + boat value × boatValueFactor + (trainer effect + trainer mood) × seats ×
+  `total = crew + cox + boat value × boatValueFactor + (trainer effect + trainer mood) × seats ×
 trainerFactor + trainer age bonus + event bonuses − Krebs penalty` (the boat value counts once
   per entry, `boatValuePerSeat: false`; both factors 2.5, each part rounded once).
+
+- **Coxswains (Steuerpersonen)** (designer rule; race field `cox` in `competitions.json`): Kinder
+  fours (4x races open only to Kinder) and the Mixed-Achter always row with a cox; every other
+  water four (B, A, open, Mixed-Vierer, JTFO fours) may take one. Doubles, singles and ergo races
+  have none. Any own rower may cox, whatever age or gender, also one who rows in another boat or
+  coxes another race of the same competition, but not one of the same crew. The cox is not a seat:
+  crew part, boat and trainer scaling, Kentern and Krebs still use the rowers only. Only Technik
+  and Motivation of the cox count: `cox = round(coxFactor × (weight_technik × Technik +
+weight_motivation × Motivation))` (`rules.json` `coxFactor` 1, Siegesmotivation included).
 
 - PoC assumption: per competition each player enters **at most one crew per race**; every rower
   starts **at most once** per competition and every boat is used **at most once** per competition.
@@ -260,8 +269,10 @@ trainerFactor + trainer age bonus + event bonuses − Krebs penalty` (the boat v
 - Ties are kept (§1). Ranking uses competition ranking (1, 1, 3): two golds → the next is third,
   no silver (PoC). A tie for second gives two silvers.
 - One medal per **crew member** (designer rule): a 1x wins one medal, a 2x two, a 4x four, the
-  Mixed-Achter eight; an ergo four four. Gold = 2 points, silver = 1 point per medal (§1). This
-  favours crew boats over singles. `EntryResult.medals` carries the count.
+  Mixed-Achter eight; an ergo four four. A cox wins one more medal (coxed four five, Mixed-Achter
+  nine) and gets the Siegesmotivation and mission credit like a rower. Gold = 2 points, silver =
+  1 point per medal (§1). This favours crew boats over singles and coxed fours over coxless ones.
+  `EntryResult.medals` carries the count.
 - **Siegesmotivation** (designer rule, replaces the permanent Gold motivation of §1; `rules.json`
   `winMotivation`): every winning placement – **Gold or Silber** (1st and 2nd place; there is no
   bronze) – gives every rower of that crew a temporary **+1 Motivation**:

@@ -28,8 +28,10 @@ import (
 // (no Eisbaden / Nikolausrudern in summer) and own weather tables for Hildesheim and Bremen;
 // 18: Ergo-Sprint at WR5, Motivation depends on clean strokes and a result phase follows;
 // 19: one medal per crew member, so a 2x gold counts twice and bots plan for it; JTFO races
-// award their own medals with guest crews, the team medal on top; lower guest offsets).
-const SnapshotVersion = 19
+// award their own medals with guest crews, the team medal on top; lower guest offsets;
+// 20: coxswains: Kinder fours and the eight need a cox (Entry.coxId), other fours may have one;
+// a cox adds Technik + Motivation to the score and wins a medal).
+const SnapshotVersion = 20
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

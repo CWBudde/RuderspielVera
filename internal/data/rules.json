@@ -73,6 +73,7 @@
   "boatValueFactor": 2.5,
   "trainerFactor": 2.5,
   "baseStatWeight": 1,
+  "coxFactor": 1,
   "crewAggregation": {
     "kraft": "mean",
     "ausdauer": "meanMedian",

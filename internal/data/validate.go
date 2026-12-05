@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	validAges     = []string{"kinder", "b", "a"}
+	validAges     = []string{ageKinder, "b", "a"}
 	validGenders  = []string{"w", "m"}
 	validWeather  = []string{"regen", "hitze", "wind", "kaelte", "normal"}
 	validSeasons  = []string{"fruehling", "sommer", "herbst", "winter"}
@@ -23,6 +23,7 @@ var (
 
 const (
 	classErgo     = "ergo"    // boat class of ergometer races
+	ageKinder     = "kinder"  // the youngest age group
 	ergoFourSeats = 4         // crew size of an Ergometer-Vierer
 	kindErgoCup   = "ergocup" // competition kind / station type of ergometer cups
 	kindJTFO      = "jtfo"    // competition kind / station type of Jugend trainiert für Olympia
@@ -831,7 +832,7 @@ func (d *Data) checkRace(c *Competition, r Race) error {
 }
 
 // checkRaceSpec validates class, seats, age groups and genders of a race.
-func checkRaceSpec(c *Competition, race Race) error {
+func checkRaceSpec(comp *Competition, race Race) error {
 	seats, ok := seatsByClass[race.Class]
 	if !ok {
 		return problemf("bad class %q", race.Class)
@@ -842,7 +843,7 @@ func checkRaceSpec(c *Competition, race Race) error {
 		return problemf("seats %d != %d for class %s", race.Seats, seats, race.Class)
 	}
 
-	if (race.Class == classErgo) != (c.Kind == kindErgoCup) {
+	if (race.Class == classErgo) != (comp.Kind == kindErgoCup) {
 		return dataError("ergo class only in ergo cups")
 	}
 
@@ -864,6 +865,27 @@ func checkRaceSpec(c *Competition, race Race) error {
 
 	if race.Mixed && (len(race.Genders) < 2 || len(race.Ages) < 2) {
 		return dataError("mixed race needs two genders and two ages")
+	}
+
+	return checkRaceCox(comp, race)
+}
+
+// checkRaceCox validates a race's cox mode: only water fours and eights row with a cox, and a
+// Kinder four always does.
+func checkRaceCox(comp *Competition, race Race) error {
+	switch race.Cox {
+	case "":
+	case CoxRequired, CoxOptional:
+		if !comp.Water || (race.Class != "4x" && race.Class != "8x") {
+			return problemf("cox %q only on water 4x/8x races", race.Cox)
+		}
+	default:
+		return problemf("bad cox %q", race.Cox)
+	}
+
+	kinderFour := comp.Water && race.Class == "4x" && slices.Equal(race.Ages, []string{ageKinder})
+	if kinderFour && race.Cox != CoxRequired {
+		return dataError("Kinder 4x must require a cox")
 	}
 
 	return nil

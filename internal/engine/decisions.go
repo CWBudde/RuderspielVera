@@ -152,7 +152,9 @@ func cloneDecision(dec Decision) Decision {
 		if len(dec.Entries) > 0 {
 			cp.Entries = make([]Entry, len(dec.Entries))
 			for i, e := range dec.Entries {
-				cp.Entries[i] = Entry{RaceID: e.RaceID, RowerIDs: slices.Clone(e.RowerIDs), BoatID: e.BoatID}
+				cp.Entries[i] = Entry{
+					RaceID: e.RaceID, RowerIDs: slices.Clone(e.RowerIDs), BoatID: e.BoatID, CoxID: e.CoxID,
+				}
 			}
 		}
 	case PhaseDraft:

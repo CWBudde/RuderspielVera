@@ -136,6 +136,7 @@ export const uiDe = {
   "crew.mixedGender": "Mixed: mindestens ein Mädchen und ein Junge",
   "crew.mixedAge": "Mixed: mindestens zwei Altersklassen",
   "crew.noBoat": "Boot fehlt",
+  "crew.coxMissing": "Steuerperson fehlt",
   // Dev phase switcher (mock mode)
   "dev.target.setup": "Spielvorbereitung (ack)",
   "dev.target.training": "Training",
@@ -251,6 +252,7 @@ export const uiDe = {
   // Result view
   "result.guestHint": "Gastmannschaft: fährt um Platz und Medaille mit, bekommt aber keine Punkte.",
   "result.part.crew": "Crew",
+  "result.part.cox": "Steuer",
   "result.part.boat": "Boot",
   "result.part.trainer": "Trainer",
   "result.part.bonus": "Bonus",
@@ -262,6 +264,7 @@ export const uiDe = {
   "result.guest": "Gast",
   "result.dnf": "DNF",
   "result.boatName": "Boot {name}",
+  "result.coxNames": "Steuer {names}",
   "result.yourHaul": "Deine Ausbeute:",
   // Common
   "common.continue": "Weiter",
@@ -434,6 +437,17 @@ export const uiDe = {
   "regatta.noEligible": "Kein passender Ruderer im Team.",
   "regatta.swapInBoat": "schon in diesem Boot – wird getauscht",
   "regatta.raceValue": "Rennwert",
+  "regatta.cox": "Steuer",
+  "regatta.coxOptional": "Steuer (optional)",
+  "regatta.coxFill": "Steuerperson wählen",
+  "regatta.coxChange": "Steuer: {name} – ändern",
+  "regatta.coxHint": "Zählt nur mit Technik und Motivation und gewinnt eine Medaille mit.",
+  "regatta.coxPickerTitle": "{race}, Steuerperson",
+  "regatta.coxPickerSorted":
+    "Sortiert nach Steuerwert (Technik und Motivation). Jede Person aus deinem Team darf steuern, auch wer schon in einem anderen Boot sitzt.",
+  "regatta.noCox": "Ohne Steuerperson",
+  "regatta.inThisBoat": "rudert in diesem Boot",
+  "regatta.coxValue": "Steuerwert",
   // Misc components
   "common.close": "Schließen",
   "flip.revealAria": "{card} aufdecken",

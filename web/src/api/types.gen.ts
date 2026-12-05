@@ -39,6 +39,12 @@ export const Boat2x: BoatClass = "2x";
 export const Boat4x: BoatClass = "4x";
 export const Boat8x: BoatClass = "8x"; // only RVB-Endspurt; the best own eight rows (not chosen)
 export const BoatErgo: BoatClass = "ergo"; // ergometer, no boat card
+/**
+ * CoxMode is whether a race's boat rows with a cox (Steuerperson); empty means no cox.
+ */
+export type CoxMode = string;
+export const CoxRequired: CoxMode = "required";
+export const CoxOptional: CoxMode = "optional";
 export type Weather = string;
 export const WeatherRegen: Weather = "regen";
 export const WeatherHitze: Weather = "hitze";
@@ -221,6 +227,12 @@ export interface RaceSpec {
    */
   loanBoat?: boolean;
   /**
+   * Cox is whether the boat rows with a cox (Steuerperson): coxId is then required or optional;
+   * empty means no cox. The cox is any own rower except one of this crew, may row in other
+   * boats and cox several boats, and wins a medal with the crew.
+   */
+  cox?: CoxMode;
+  /**
    * Scoring hints for client-side estimates (set in competition views):
    * boat part = (boat value [+ cityBoatMod for city boats], or FixedBoatValue) × BoatScale;
    * trainer part = matching trainer effects × TrainerScale. Each part is rounded once; the
@@ -228,6 +240,11 @@ export interface RaceSpec {
    */
   boatScale: number /* float64 */;
   trainerScale: number /* float64 */;
+  /**
+   * CoxScale: cox part = (weights.technik × Technik + weights.motivation × Motivation of the
+   * cox) × CoxScale, rounded once (rules.json coxFactor). 0 without a cox.
+   */
+  coxScale?: number /* float64 */;
   /**
    * FixedBoatValue is the base value used without a chosen boat: the viewer's best own eight (8x)
    * or the loan boat (loanBoat races). 0 for ergo.
@@ -346,9 +363,15 @@ export interface EntryResult {
   playerId: string; // empty for a guest crew
   guest?: string; // German name of a guest crew; the UI shows "data.guest.name"
   rowerIds: string[];
+  /**
+   * CoxIDs is the cox of a race entry (at most one) or all coxes of a JTFO team entry. A cox
+   * also appears in RowerIDs of the team entry when it rowed in another of the team's boats.
+   */
+  coxIds?: string[];
   boatId?: string;
   trainerId?: string;
   crew: number /* int */; // round(seats × Σ weight × crew aggregate per stat)
+  cox?: number /* int */; // cox part (see RaceSpec.CoxScale)
   boatValue: number /* int */;
   trainer: number /* int */;
   eventBonus: number /* int */;
@@ -358,8 +381,9 @@ export interface EntryResult {
   place: number /* int */; // 1-based, ties share; 0 = DNF
   medal?: Medal;
   /**
-   * Medals is how many medals of kind Medal the entry wins: one per rower in the crew (a 2x
-   * gold is two golds, a JTFO team medal one per team member). 0 without a medal.
+   * Medals is how many medals of kind Medal the entry wins: one per rower in the crew and one
+   * per cox (a 2x gold is two golds, a coxed 4x gold five, a JTFO team medal one per team
+   * member and cox). 0 without a medal.
    */
   medals?: number /* int */;
 }
@@ -413,6 +437,7 @@ export interface Entry {
   raceId: string;
   rowerIds: string[]; // len == race seats
   boatId?: string; // empty for ergo and 8x (the best own eight rows)
+  coxId?: string; // the cox (see RaceSpec.Cox); empty for none
 }
 /**
  * HoopThrows are the tries a player made for one picked rower in a selection mini game: Korbwurf

@@ -43,7 +43,17 @@ import {
   namedBoats,
   splitStats,
 } from "./data";
-import { boatPart, crewScore, isEligible, needsBoat, rowerScore, trainerBonus, trainerPart } from "@/lib/score";
+import {
+  boatPart,
+  coxPart,
+  coxValue,
+  crewScore,
+  isEligible,
+  needsBoat,
+  rowerScore,
+  trainerBonus,
+  trainerPart,
+} from "@/lib/score";
 import { ALL_STATS, CORE_STATS, statLabel } from "@/lib/labels";
 
 export type Step = "main" | "swap" | "result" | "draft" | "gameover";
@@ -423,7 +433,7 @@ function selectionEffect(name: string): { text: string; apply: (r: RowerView) =>
 
 interface Lineup {
   trainerId?: string;
-  entries: { raceId: string; rowerIds: string[]; boatId?: string }[];
+  entries: { raceId: string; rowerIds: string[]; boatId?: string; coxId?: string }[];
 }
 
 function botLineup(p: PlayerSummary, comp: CompetitionView): Lineup {
@@ -454,7 +464,13 @@ function botLineup(p: PlayerSummary, comp: CompetitionView): Lineup {
       boatId = boat?.id;
     }
     crew.forEach((r) => used.add(r.id));
-    entries.push({ raceId: race.id, rowerIds: crew.map((r) => r.id), boatId });
+    // The best cox outside the crew; a cox may also row or cox elsewhere.
+    const cox = race.cox
+      ? p.rowers
+          .filter((r) => !crew.includes(r))
+          .sort((a, b) => coxValue(b, comp.weights) - coxValue(a, comp.weights))[0]
+      : undefined;
+    entries.push({ raceId: race.id, rowerIds: crew.map((r) => r.id), boatId, coxId: cox?.id });
   }
   return { trainerId: trainer?.id, entries };
 }
@@ -480,6 +496,12 @@ function validateLineup(p: PlayerSummary, comp: CompetitionView, d: Decision) {
     ) {
       throw new MockError(400, `${race.name}: Bitte ein passendes Boot wählen.`);
     }
+    if (!e.coxId && race.cox === "required") throw new MockError(400, `${race.name} braucht eine Steuerperson.`);
+    if (e.coxId) {
+      if (!race.cox) throw new MockError(400, `${race.name} fährt ohne Steuerperson.`);
+      if (!p.rowers.some((r) => r.id === e.coxId)) throw new MockError(400, "Unbekannte Steuerperson.");
+      if (e.rowerIds.includes(e.coxId)) throw new MockError(400, "Wer rudert, kann nicht im selben Boot steuern.");
+    }
   }
   if (comp.kind !== "ergocup" && d.trainerId && !p.trainers.some((t) => t.id === d.trainerId)) {
     throw new MockError(400, "Dieser Trainer gehört nicht zu deinem Team.");
@@ -499,7 +521,7 @@ function rankEntries(entries: EntryResult[]): EntryResult[] {
   for (const e of finished) {
     if (e.place === 1) e.medal = "gold";
     else if (e.place === 2) e.medal = "silber";
-    if (e.medal) e.medals = Math.max(1, e.rowerIds.length);
+    if (e.medal) e.medals = Math.max(1, e.rowerIds.length) + (e.coxIds?.length ?? 0);
   }
   return [...finished, ...capsized, ...dnf];
 }
@@ -538,12 +560,15 @@ function resolveCompetition(s: MockState, yours: Lineup) {
           crew.some((r) => r.event?.type === "wetter") && comp.weather && comp.weather !== "normal" ? 4 : 0;
         let boatValue = boatPart(race, boat, comp);
         if (renovation && boat?.city) boatValue -= Math.round(race.boatScale);
+        const cox = race.cox ? p.rowers.find((r) => r.id === e.coxId) : undefined;
         const res: EntryResult = {
           playerId: p.id,
           rowerIds: e.rowerIds,
+          coxIds: cox ? [cox.id] : undefined,
           boatId: boat?.id,
           trainerId: trainer?.id,
           crew: crewScore(crew, comp),
+          cox: coxPart(race, cox, comp),
           boatValue,
           trainer: trainerPart(race, trainer, comp, crew),
           eventBonus,
@@ -562,7 +587,7 @@ function resolveCompetition(s: MockState, yours: Lineup) {
             res.penalty = 10;
           }
         }
-        res.total = res.crew + res.boatValue + res.trainer + res.eventBonus - res.penalty;
+        res.total = res.crew + (res.cox ?? 0) + res.boatValue + res.trainer + res.eventBonus - res.penalty;
         entries.push(res);
       }
       if (entries.length > 0) {
@@ -595,12 +620,14 @@ function resolveCompetition(s: MockState, yours: Lineup) {
       .map((p) => {
         const mine = races.flatMap((r) => r.entries.filter((e) => e.playerId === p.id));
         if (mine.length === 0) return undefined;
-        const sum = (k: "crew" | "boatValue" | "trainer" | "eventBonus" | "penalty") =>
-          mine.reduce((a, e) => a + (e.incident === "material" ? 0 : e[k]), 0);
+        const sum = (k: "crew" | "cox" | "boatValue" | "trainer" | "eventBonus" | "penalty") =>
+          mine.reduce((a, e) => a + (e.incident === "material" ? 0 : (e[k] ?? 0)), 0);
         const t: EntryResult = {
           playerId: p.id,
           rowerIds: mine.flatMap((e) => e.rowerIds),
+          coxIds: mine.flatMap((e) => e.coxIds ?? []),
           crew: sum("crew"),
+          cox: sum("cox"),
           boatValue: sum("boatValue"),
           trainer: sum("trainer"),
           eventBonus: sum("eventBonus"),
@@ -608,7 +635,7 @@ function resolveCompetition(s: MockState, yours: Lineup) {
           total: 0,
           place: 0,
         };
-        t.total = t.crew + t.boatValue + t.trainer + t.eventBonus - t.penalty;
+        t.total = t.crew + (t.cox ?? 0) + t.boatValue + t.trainer + t.eventBonus - t.penalty;
         return t;
       })
       .filter((e): e is EntryResult => !!e);
