@@ -8,6 +8,7 @@ import {
   catalog,
   createState,
   decide,
+  suggest,
   jump,
   tick,
   type JumpTarget,
@@ -86,6 +87,7 @@ export const mockApi: Backend = {
       const s = check(sess);
       return { log: s.log, results: s.results };
     }),
+  getSuggestion: (sess) => delay(() => suggest(check(sess))),
   getCatalog: () => delay(() => catalog()),
 };
 

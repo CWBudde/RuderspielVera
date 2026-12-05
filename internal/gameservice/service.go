@@ -24,6 +24,10 @@ import (
 // (seeded from game seed and seat); it must not be shared with the game.
 type Decider func(g *engine.Game, playerID string, seat int, rng *mrand.Rand) (engine.Decision, error)
 
+// Suggester proposes a decision for a human's open phase (the "auto" buttons of the training and
+// lineup screens). It must not change the game or draw from the game's RNG.
+type Suggester func(g *engine.Game, playerID string) (engine.Decision, error)
+
 // Status codes of service errors. They match HTTP so both transports report the same numbers.
 const (
 	StatusBadRequest   = 400
@@ -66,10 +70,11 @@ type Store interface {
 
 // Options configures a Service.
 type Options struct {
-	Decider Decider      // bot brain (required)
-	Store   Store        // optional persistence
-	Logger  *slog.Logger // defaults to slog.Default()
-	Now     func() time.Time
+	Decider   Decider      // bot brain (required)
+	Suggester Suggester    // optional: proposals for humans; without it Suggest reports 404
+	Store     Store        // optional persistence
+	Logger    *slog.Logger // defaults to slog.Default()
+	Now       func() time.Time
 
 	// TurnTimeout (> 0) lets the janitor decide for humans who keep a multiplayer game waiting
 	// longer than this. 0 disables it.
@@ -87,14 +92,15 @@ type Options struct {
 
 // Service holds all games. The maps are guarded by mu; each game has its own mutex.
 type Service struct {
-	mu     sync.RWMutex
-	games  map[string]*gameEntry
-	codes  map[string]string // lobby join code -> game ID
-	decide Decider
-	store  Store
-	log    *slog.Logger
-	now    func() time.Time
-	events *notifier
+	mu      sync.RWMutex
+	games   map[string]*gameEntry
+	codes   map[string]string // lobby join code -> game ID
+	decide  Decider
+	suggest Suggester
+	store   Store
+	log     *slog.Logger
+	now     func() time.Time
+	events  *notifier
 
 	turnTimeout    time.Duration
 	lobbyMaxAge    time.Duration
@@ -136,13 +142,14 @@ func New(opts Options) (*Service, error) {
 	}
 
 	return &Service{
-		games:  map[string]*gameEntry{},
-		codes:  map[string]string{},
-		decide: opts.Decider,
-		store:  opts.Store,
-		log:    opts.Logger,
-		now:    opts.Now,
-		events: newNotifier(),
+		games:   map[string]*gameEntry{},
+		codes:   map[string]string{},
+		decide:  opts.Decider,
+		suggest: opts.Suggester,
+		store:   opts.Store,
+		log:     opts.Logger,
+		now:     opts.Now,
+		events:  newNotifier(),
 
 		turnTimeout:    opts.TurnTimeout,
 		lobbyMaxAge:    opts.LobbyMaxAge,
@@ -370,6 +377,43 @@ func (s *Service) Submit(gameID, token string, dec engine.Decision) (engine.Game
 	}
 
 	return e.game.View(pid), nil
+}
+
+// Suggest proposes a decision for the token's player in the open phase without submitting it.
+// Only training and regatta phases have suggestions.
+func (s *Service) Suggest(gameID, token string) (engine.Decision, error) {
+	e, pid, err := s.authorize(gameID, token)
+	if err != nil {
+		return engine.Decision{}, err
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	err = e.started()
+	if err != nil {
+		return engine.Decision{}, err
+	}
+
+	switch {
+	case e.game.Over():
+		return engine.Decision{}, newError(StatusConflict, "err.gameOver")
+	case !slices.Contains(e.game.Pending(), pid):
+		return engine.Decision{}, newError(StatusConflict, "err.notYourTurn")
+	}
+
+	kind := e.game.CurrentPhase(pid).Kind
+	if s.suggest == nil || (kind != engine.PhaseTraining && kind != engine.PhaseRegatta) {
+		return engine.Decision{}, newError(StatusNotFound, "err.noSuggestion")
+	}
+
+	d, err := s.suggest(e.game, pid)
+	if err != nil {
+		s.log.Error("suggest failed", "game", e.id, "player", pid, "phase", e.game.PhaseID(), "err", err)
+		return engine.Decision{}, newError(StatusInternal, "err.suggestFailed")
+	}
+
+	return d, nil
 }
 
 // Log returns the game log and all competition results (never nil slices).

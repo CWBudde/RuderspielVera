@@ -51,6 +51,7 @@ export const uiDe = {
   "context.langstrecke": "auf Langstrecke",
   // App and client
   "common.unknownError": "Unbekannter Fehler.",
+  "common.auto": "Auto",
   "app.startFailed": "Spiel konnte nicht gestartet werden.",
   "app.unreachable": "Spielstand nicht erreichbar",
   "app.retry": "Nochmal versuchen",
@@ -398,6 +399,7 @@ export const uiDe = {
   "training.pointsLeft_one": "von 1 Punkt übrig",
   "training.pointsLeft_other": "von {count} Punkten übrig",
   "training.reset": "Zurücksetzen",
+  "training.autoHint": "Punkte automatisch verteilen",
   "training.train": "Trainieren",
   "training.decrease": "{stat} von {name} verringern",
   "training.increase": "{stat} von {name} erhöhen",
@@ -445,6 +447,7 @@ export const uiDe = {
   "regatta.ownEight": "Dein bestes eigenes Achter-Boot rudert, Bootswert {value}.",
   "regatta.ready": "Bereit zum Melden",
   "regatta.clear": "Leeren",
+  "regatta.autoHint": "Automatisch aufstellen: erst Achter, dann Vierer, Zweier und Einer, jeweils mit den Besten",
   "regatta.noBoatOfClass": "Du hast kein Boot dieser Klasse.",
   "regatta.boat": "Boot",
   "regatta.boatScaled": "Boot (Wert zählt ×{scale})",

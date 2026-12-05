@@ -484,11 +484,12 @@ interface Lineup {
   entries: { raceId: string; rowerIds: string[]; boatId?: string; coxId?: string }[];
 }
 
-function botLineup(p: PlayerSummary, comp: CompetitionView): Lineup {
+function botLineup(p: PlayerSummary, comp: CompetitionView, bigFirst = false): Lineup {
   const trainer = [...p.trainers].sort((a, b) => trainerBonus(b, comp) - trainerBonus(a, comp))[0];
   const used = new Set<string>();
   const entries: Lineup["entries"] = [];
-  for (const race of comp.races) {
+  const races = bigFirst ? [...comp.races].sort((a, b) => b.seats - a.seats) : comp.races;
+  for (const race of races) {
     const pool = p.rowers
       .filter((r) => !used.has(r.id) && isEligible(r, race))
       .sort((a, b) => rowerScore(b, comp.weights) - rowerScore(a, comp.weights));
@@ -950,6 +951,39 @@ export function decide(s: MockState, d: Decision) {
     default:
       throw new MockError(400, "Das Spiel ist vorbei.");
   }
+}
+
+/** The "auto" proposal for the human (GET suggestion): simple, not the Go bot. */
+export function suggest(s: MockState): Decision {
+  const view = buildView(s);
+  const { phase } = view;
+  const you = player(s, YOU);
+  const base = { phaseId: phase.id, kind: phase.kind };
+  if (phase.kind === "training") {
+    // One point at a time, round robin over the strongest rowers the phase allows.
+    const n = Math.min(phase.maxRowers || you.rowers.length, you.rowers.length);
+    const sum = (r: RowerView) => CORE_STATS.reduce((t, st) => t + (r.stats[st] ?? 0), 0);
+    const chosen = [...you.rowers].sort((a, b) => sum(b) - sum(a)).slice(0, n);
+    const alloc = new Map<string, number>();
+    for (let i = 0; i < (phase.points ?? 0); i++) {
+      const id = chosen[i % chosen.length].id;
+      alloc.set(id, (alloc.get(id) ?? 0) + 1);
+    }
+    const training = [...alloc].map(([rowerId, points]) => ({
+      rowerId,
+      stat: weakestCore(chosen.find((r) => r.id === rowerId) as RowerView),
+      points,
+    }));
+    return { ...base, training };
+  }
+  if (phase.kind === "regatta" && phase.competition) {
+    return { ...base, ...botLineup(you, phase.competition, true) };
+  }
+  throw new MockError(404, "Für diese Phase gibt es keinen Vorschlag.");
+}
+
+function weakestCore(r: RowerView): Stat {
+  return [...CORE_STATS].sort((a, b) => (r.stats[a] ?? 0) - (r.stats[b] ?? 0))[0];
 }
 
 // ---------- view ----------

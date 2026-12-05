@@ -124,6 +124,8 @@ export const messagesEn: Record<keyof typeof messagesDe, string> = {
   "err.snapshotGameID": "Invalid game ID in the saved game.",
   "err.snapshotReplay": "The saved game could not be restored.",
   "err.stalePhase": "This decision belongs to a phase that has already ended. Please reload.",
+  "err.noSuggestion": "There is no automatic proposal for this phase.",
+  "err.suggestFailed": "The automatic proposal could not be made.",
   "err.gameOver": "The game is already over.",
   "err.unknownPlayer": "Unknown player.",
   "err.notYourTurn": "It is not your turn in this phase.",

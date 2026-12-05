@@ -58,7 +58,7 @@ func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	slog.SetDefault(log)
 
-	opts.Decider, opts.Logger = botDecider, log
+	opts.Decider, opts.Suggester, opts.Logger = botDecider, suggester, log
 
 	srv, err := api.New(opts)
 	if err != nil {

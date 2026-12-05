@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Decision, GameView, PlayerSummary } from "@/api/types.gen";
-import { ApiError, getGame, getLog, submitDecision, type LogResponse, type Session } from "@/api/client";
+import { ApiError, getGame, getLog, getSuggestion, submitDecision, type LogResponse, type Session } from "@/api/client";
 import { FALLBACK_POLL_MS, LIVE_POLL_MS } from "@/api/useGameEvents";
 import { t } from "@/i18n";
 
@@ -91,4 +91,27 @@ export function useGameLog() {
 
 export function playerName(view: GameView, id: string): string {
   return view.players.find((p) => p.id === id)?.name ?? id;
+}
+
+/**
+ * The "auto" proposal for the open training or regatta phase. suggest() resolves to the proposed
+ * decision, or undefined after an error (shown as a toast) or when the phase changed meanwhile.
+ */
+export function useSuggestion() {
+  const { session, view } = useGame();
+  const [loading, setLoading] = useState(false);
+  const phaseId = view.phase.id;
+  const suggest = useCallback(async (): Promise<Decision | undefined> => {
+    setLoading(true);
+    try {
+      const d = await getSuggestion(session);
+      return d.phaseId === phaseId ? d : undefined;
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("common.unknownError"));
+      return undefined;
+    } finally {
+      setLoading(false);
+    }
+  }, [session, phaseId]);
+  return { suggest, loading };
 }

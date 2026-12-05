@@ -139,6 +139,8 @@ export const messagesDe = {
   "err.snapshotGameID": "Ungültige Spiel-ID im Spielstand.",
   "err.snapshotReplay": "Der Spielstand konnte nicht wiederhergestellt werden.",
   "err.stalePhase": "Diese Entscheidung gehört zu einer bereits abgeschlossenen Phase. Bitte neu laden.",
+  "err.noSuggestion": "Für diese Phase gibt es keinen automatischen Vorschlag.",
+  "err.suggestFailed": "Der automatische Vorschlag konnte nicht erstellt werden.",
   "err.gameOver": "Das Spiel ist bereits beendet.",
   "err.unknownPlayer": "Unbekannter Spieler.",
   "err.notYourTurn": "Du bist in dieser Phase nicht an der Reihe.",

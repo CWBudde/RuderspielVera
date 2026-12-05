@@ -31,7 +31,7 @@ var svc *gameservice.Service
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	var err error
-	svc, err = gameservice.New(gameservice.Options{Decider: botDecider, Logger: log})
+	svc, err = gameservice.New(gameservice.Options{Decider: botDecider, Suggester: suggester, Logger: log})
 	if err != nil {
 		panic(err)
 	}
@@ -63,6 +63,10 @@ func main() {
 	api.Set("getLog", export(2, func(a []js.Value) (int, any, error) {
 		lr, err := svc.Log(a[0].String(), a[1].String())
 		return 200, lr, err
+	}))
+	api.Set("getSuggestion", export(2, func(a []js.Value) (int, any, error) {
+		d, err := svc.Suggest(a[0].String(), a[1].String())
+		return 200, d, err
 	}))
 	api.Set("getCatalog", export(0, func([]js.Value) (int, any, error) {
 		c, err := svc.Catalog()

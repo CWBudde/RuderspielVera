@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Minus, Plus, RotateCcw, Send } from "lucide-react";
+import { ChevronDown, Minus, Plus, RotateCcw, Send, Wand2 } from "lucide-react";
 import type { RowerView, Stat, TrainingAlloc } from "@/api/types.gen";
-import { useGame } from "@/hooks/game";
+import { useGame, useSuggestion } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Art } from "@/components/Art";
 import { AgeBadge, GenderMark, MiniStats, SumTag, winMotivationText } from "@/components/RowerCard";
@@ -41,6 +41,17 @@ export function TrainingPhase() {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const rowers = useMemo(() => sortRowers(you.rowers), [you.rowers]);
   const twins = useMemo(() => twinPartners(you.rowers), [you.rowers]);
+  const { suggest, loading: suggesting } = useSuggestion();
+
+  const auto = async () => {
+    const d = await suggest();
+    if (!d?.training) return;
+    const next: Alloc = {};
+    for (const a of d.training)
+      next[a.rowerId] = { ...next[a.rowerId], [a.stat]: (next[a.rowerId]?.[a.stat] ?? 0) + a.points };
+    setAlloc(next);
+    setOpen(new Set(Object.keys(next)));
+  };
 
   const used = Object.keys(alloc).reduce((s, id) => s + rowerTotal(alloc, id), 0);
   const remaining = points - used;
@@ -108,6 +119,9 @@ export function TrainingPhase() {
               />
             </div>
           </div>
+          <Button variant="outline" size="lg" onClick={auto} disabled={suggesting} title={t("training.autoHint")}>
+            <Wand2 /> <span className="max-sm:sr-only">{t("common.auto")}</span>
+          </Button>
           <Button
             variant="outline"
             size="icon"

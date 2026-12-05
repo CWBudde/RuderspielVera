@@ -53,6 +53,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "context.langstrecke": "over long distance",
   // App and client
   "common.unknownError": "Unknown error.",
+  "common.auto": "Auto",
   "app.startFailed": "Could not start the game.",
   "app.unreachable": "Saved game not reachable",
   "app.retry": "Try again",
@@ -397,6 +398,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "training.pointsLeft_one": "of 1 point left",
   "training.pointsLeft_other": "of {count} points left",
   "training.reset": "Reset",
+  "training.autoHint": "Distribute the points automatically",
   "training.train": "Train",
   "training.decrease": "Lower {name}'s {stat}",
   "training.increase": "Raise {name}'s {stat}",
@@ -443,6 +445,7 @@ export const uiEn: Record<keyof typeof uiDe, string> = {
   "regatta.ownEight": "Your best own eight rows, boat value {value}.",
   "regatta.ready": "Ready to enter",
   "regatta.clear": "Clear",
+  "regatta.autoHint": "Line up automatically: eights first, then fours, pairs and singles, each with the best rowers",
   "regatta.noBoatOfClass": "You have no boat of this class.",
   "regatta.boat": "Boat",
   "regatta.boatScaled": "Boat (value counts ×{scale})",

@@ -1,7 +1,7 @@
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Eraser, Plus, Send, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Eraser, Plus, Send, Users, Wand2 } from "lucide-react";
 import type { BoatView, CompetitionView, Entry, RaceSpec, RowerView, TrainerView } from "@/api/types.gen";
-import { useGame } from "@/hooks/game";
+import { useGame, useSuggestion } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Art } from "@/components/Art";
 import { AgeBadge, GenderMark, MiniStats, SumTag } from "@/components/RowerCard";
@@ -277,6 +277,16 @@ function LineupBuilder({
   const { you, view } = useGame();
   const [slot, setSlot] = useState<{ raceId: string; seat: number } | null>(null);
   const [coxSlot, setCoxSlot] = useState<string | null>(null);
+  const { suggest, loading: suggesting } = useSuggestion();
+
+  /** Replace the whole lineup by the proposal: biggest boats first, each with the best free crew. */
+  const auto = async () => {
+    const d = await suggest();
+    if (!d) return;
+    const next: Record<string, Draft> = {};
+    for (const e of d.entries ?? []) next[e.raceId] = { seats: [...e.rowerIds], boatId: e.boatId, coxId: e.coxId };
+    setLineup(next);
+  };
   // Points per seat today: card effect + mood, × rules.json trainerFactor.
   const tBonus = trainerBonus(trainer, comp) * trainerFactor(comp);
   const rowerById = useMemo(() => new Map(you.rowers.map((r) => [r.id, r])), [you.rowers]);
@@ -368,6 +378,16 @@ function LineupBuilder({
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" aria-label={t("regatta.backToTrainer")} onClick={onBack}>
             <ArrowLeft />
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={auto}
+            disabled={suggesting}
+            title={t("regatta.autoHint")}
+            aria-label={t("regatta.autoHint")}
+          >
+            <Wand2 /> <span className="max-sm:sr-only">{t("common.auto")}</span>
           </Button>
           <div className="min-w-0 flex-1 text-sm leading-tight">
             <p className="font-bold">{t("regatta.entered", { n: complete.length, count: comp.races.length })}</p>

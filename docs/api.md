@@ -17,13 +17,20 @@ The game token goes in the header `X-Game-Token: <token>` ("bearer token" below)
 also accepts `Authorization: Bearer <token>`, but the web client does not use it: on the deployed site
 `Authorization` carries the HTTP Basic Auth login, and a Bearer header would replace it.
 
-| Method | Path                        | Body                                                                         | Response                                                                                              |
-| ------ | --------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| POST   | `/api/games`                | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2, "guests": false}` | `{"gameId", "playerId", "token", "view": GameView}`                                                   |
-| GET    | `/api/games/{id}`           | header `X-Game-Token: <token>`                                               | `GameView` for the token's player                                                                     |
-| POST   | `/api/games/{id}/decisions` | `Decision` (bearer token)                                                    | `GameView` after bots acted and stations resolved as far as possible                                  |
-| GET    | `/api/games/{id}/log`       | bearer token                                                                 | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                 |
-| GET    | `/api/catalog`              | –                                                                            | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`) |
+| Method | Path                         | Body                                                                         | Response                                                                                                                                                         |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/games`                 | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2, "guests": false}` | `{"gameId", "playerId", "token", "view": GameView}`                                                                                                              |
+| GET    | `/api/games/{id}`            | header `X-Game-Token: <token>`                                               | `GameView` for the token's player                                                                                                                                |
+| POST   | `/api/games/{id}/decisions`  | `Decision` (bearer token)                                                    | `GameView` after bots acted and stations resolved as far as possible                                                                                             |
+| GET    | `/api/games/{id}/log`        | bearer token                                                                 | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                                                                            |
+| GET    | `/api/games/{id}/suggestion` | bearer token                                                                 | `Decision` proposed for the token's open training or regatta phase (not submitted); 404 `err.noSuggestion` in other phases, 409 when it is not the player's turn |
+| GET    | `/api/catalog`               | –                                                                            | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`)                                                            |
+
+The suggestion backs the "Auto" buttons of the training and lineup screens (`bot.Suggest`, no
+randomness, the player's view only): training spends the points like a Taktiker bot; a regatta gets
+the best trainer and a lineup that fills races by seats (8, 4, 2, 1; among equal sizes the race with
+fewer eligible rowers first), each with the strongest free eligible rowers and the most valuable
+free own boat. The wasm build exposes it as `getSuggestion(gameId, token)`.
 
 ### Multiplayer lobby (HTTP server only; the wasm build has no multiplayer)
 

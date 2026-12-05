@@ -41,6 +41,8 @@ export interface Backend {
   getGame(s: Session): Promise<GameView>;
   submitDecision(s: Session, d: Decision): Promise<GameView>;
   getLog(s: Session): Promise<LogResponse>;
+  /** A proposed decision for the open training or regatta phase ("auto"); not submitted. */
+  getSuggestion(s: Session): Promise<Decision>;
   getCatalog(): Promise<Catalog>;
 }
 
@@ -120,6 +122,7 @@ const httpBackend: Backend = {
       s.token,
     ),
   getLog: (s) => request<LogResponse>(`/api/games/${encodeURIComponent(s.gameId)}/log`, {}, s.token),
+  getSuggestion: (s) => request<Decision>(`/api/games/${encodeURIComponent(s.gameId)}/suggestion`, {}, s.token),
   getCatalog: () => request<Catalog>("/api/catalog"),
 };
 
@@ -133,6 +136,7 @@ const lazyMock: Backend = {
   getGame: async (s) => (await loadMock()).getGame(s),
   submitDecision: async (s, d) => (await loadMock()).submitDecision(s, d),
   getLog: async (s) => (await loadMock()).getLog(s),
+  getSuggestion: async (s) => (await loadMock()).getSuggestion(s),
   getCatalog: async () => (await loadMock()).getCatalog(),
 };
 
@@ -150,6 +154,7 @@ export async function createGame(playerName: string, seed: number | undefined, g
 export const getGame = (s: Session) => backendFor(s.mock).getGame(s);
 export const submitDecision = (s: Session, d: Decision) => backendFor(s.mock).submitDecision(s, d);
 export const getLog = (s: Session) => backendFor(s.mock).getLog(s);
+export const getSuggestion = (s: Session) => backendFor(s.mock).getSuggestion(s);
 export const getCatalog = (mock: boolean) => backendFor(mock).getCatalog();
 
 // ---------- Multiplayer lobby (HTTP server only; not in the wasm or mock build) ----------
