@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Gamepad2 } from "lucide-react";
-import { RiverRunner } from "@/components/RiverRunner";
+import { LaneKeeper } from "@/components/LaneKeeper";
 import { useGame } from "@/hooks/game";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -28,12 +28,12 @@ export function WaitingGame({ className }: { className?: string }) {
         className="flex min-h-12 w-full items-center gap-2 rounded-xl px-3 text-left font-display text-lg font-bold"
       >
         <Gamepad2 className="size-5 text-lake" aria-hidden />
-        <span className="flex-1">{t("runner.toggle")}</span>
+        <span className="flex-1">{t("lane.toggle")}</span>
         <ChevronDown className={cn("size-5 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
         <div className="px-3 pb-3">
-          <RiverRunner />
+          <LaneKeeper />
         </div>
       )}
     </section>

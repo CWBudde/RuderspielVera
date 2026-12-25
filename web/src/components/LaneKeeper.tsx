@@ -1,29 +1,27 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CALM, CRASH_SECONDS, hop, metres, newRun, NORMAL, step, WORLD, type RunnerState } from "@/lib/riverRunner";
-import { drawRunner } from "@/lib/riverRunnerDraw";
+import { CALM, metres, newRun, NORMAL, OUT_SECONDS, steerTowards, step, WORLD, type LaneState } from "@/lib/laneKeeper";
+import { drawLane } from "@/lib/laneKeeperDraw";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { t, useLang } from "@/i18n";
 
 type Mode = "ready" | "running" | "paused" | "over";
 
-const BEST_KEY = "ruderspiel.riverRunner.best";
-/** Holding a press this long turns the stroke into lying flat, in ms. */
-const LONG_PRESS_MS = 260;
-/** After capsizing, presses are ignored this long so a held key does not restart at once, in ms. */
+const BEST_KEY = "ruderspiel.laneKeeper.best";
+/** After a run, presses are ignored this long so a held key does not restart at once, in ms. */
 const RESTART_GRACE_MS = 450;
-const HOP_KEYS = new Set([" ", "ArrowUp", "w", "W"]);
-const DUCK_KEYS = new Set(["ArrowDown", "s", "S"]);
+const UP_KEYS = new Set(["ArrowUp", "w", "W"]);
+const DOWN_KEYS = new Set(["ArrowDown", "s", "S"]);
 
 const loadBest = () => Number(readStorage(BEST_KEY)) || 0;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Skiff sprint: a one-button runner for waiting on other players. Keyboard input only reaches it
+ * Lane keeper: a steering game for waiting on other players. Keyboard input only reaches it
  * while it has focus; it pauses when the browser tab or the component is hidden.
  */
-export function RiverRunner() {
+export function LaneKeeper() {
   const lang = useLang();
   const helpId = useId();
   const [tuning] = useState(() => (reducedMotion() ? CALM : NORMAL));
@@ -31,9 +29,11 @@ export function RiverRunner() {
   const [best, setBest] = useState(loadBest);
   const [last, setLast] = useState({ m: 0, record: false });
   const [size, setSize] = useState(0);
-  const run = useRef<RunnerState>(newRun(tuning));
-  const duck = useRef({ key: false, pointer: false });
-  const press = useRef<{ id: number; timer: number } | null>(null);
+  const run = useRef<LaneState>(null!);
+  if (run.current === null) run.current = newRun(tuning, Math.random);
+  const keys = useRef({ up: false, down: false });
+  /** Active press: the boat heads for its height (world units). */
+  const press = useRef<{ id: number; y: number } | null>(null);
   const overAt = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -56,9 +56,9 @@ export function RiverRunner() {
     const scale = c.width / WORLD.width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const s = run.current;
-    drawRunner(ctx, s, {
-      distance: t("runner.distance", { m: metres(s) }),
-      best: t("runner.best", { m: Math.max(bestRef.current, metres(s)) }),
+    drawLane(ctx, s, {
+      distance: t("lane.distance", { m: metres(s) }),
+      best: t("lane.best", { m: Math.max(bestRef.current, metres(s)) }),
     });
   }, []);
 
@@ -91,9 +91,12 @@ export function RiverRunner() {
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const s = run.current;
-      step(s, dt, duck.current.key || duck.current.pointer, tuning, Math.random);
+      const steer = press.current
+        ? steerTowards(s, press.current.y)
+        : Number(keys.current.down) - Number(keys.current.up);
+      step(s, dt, steer, tuning, Math.random);
       paint();
-      if (s.crash !== null && s.crash >= CRASH_SECONDS) {
+      if (s.out !== null && s.out >= OUT_SECONDS) {
         setLast({ m: metres(s), record: saveBest() });
         overAt.current = performance.now();
         setMode("over");
@@ -126,57 +129,54 @@ export function RiverRunner() {
   );
 
   const begin = (fresh: boolean) => {
-    if (fresh) run.current = newRun(tuning);
-    duck.current = { key: false, pointer: false };
+    if (fresh) run.current = newRun(tuning, Math.random);
+    keys.current = { up: false, down: false };
     setMode("running");
     box.current?.focus({ preventScroll: true });
   };
 
-  /** A press: power stroke while playing, otherwise start or restart. */
-  const act = () => {
-    if (mode === "running") hop(run.current);
-    else if (mode === "over" && performance.now() - overAt.current > RESTART_GRACE_MS) begin(true);
-    else if (mode !== "over") begin(mode === "ready");
+  /** Starts, restarts or resumes, whichever fits the current mode. */
+  const play = () => {
+    if (mode === "over" && performance.now() - overAt.current <= RESTART_GRACE_MS) return;
+    begin(mode !== "paused");
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return; // the overlay buttons handle their own keys
-    if (HOP_KEYS.has(e.key) || (e.key === "Enter" && mode !== "running")) {
+    const up = UP_KEYS.has(e.key);
+    if (up || DOWN_KEYS.has(e.key)) {
       e.preventDefault();
-      if (!e.repeat) act();
-    } else if (DUCK_KEYS.has(e.key)) {
+      if (mode !== "running" && !e.repeat) play();
+      keys.current[up ? "up" : "down"] = true;
+    } else if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
-      duck.current.key = true;
+      if (mode !== "running" && !e.repeat) play();
     } else if ((e.key === "Escape" || e.key === "p" || e.key === "P") && mode === "running") {
       setMode("paused");
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    if (DUCK_KEYS.has(e.key)) duck.current.key = false;
+    if (UP_KEYS.has(e.key)) keys.current.up = false;
+    if (DOWN_KEYS.has(e.key)) keys.current.down = false;
   };
 
+  const pointerY = (e: PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return ((e.clientY - rect.top) / rect.height) * WORLD.height;
+  };
   const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
     if (press.current || e.button !== 0) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     box.current?.focus({ preventScroll: true });
-    if (mode !== "running") {
-      act();
-      return;
-    }
-    // Lower part of the river: lie flat at once. Elsewhere: power stroke, lie flat if held.
-    const rect = e.currentTarget.getBoundingClientRect();
-    const low = (e.clientY - rect.top) / rect.height > WORLD.water / WORLD.height;
-    if (low) duck.current.pointer = true;
-    else hop(run.current);
-    const timer = window.setTimeout(() => (duck.current.pointer = true), LONG_PRESS_MS);
-    press.current = { id: e.pointerId, timer };
+    if (mode !== "running") play();
+    press.current = { id: e.pointerId, y: pointerY(e) };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (press.current?.id === e.pointerId) press.current.y = pointerY(e);
   };
   const endPress = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (press.current?.id !== e.pointerId) return;
-    window.clearTimeout(press.current.timer);
-    press.current = null;
-    duck.current.pointer = false;
+    if (press.current?.id === e.pointerId) press.current = null;
   };
 
   return (
@@ -185,11 +185,11 @@ export function RiverRunner() {
         ref={box}
         role="application"
         tabIndex={0}
-        aria-label={t("runner.aria")}
+        aria-label={t("lane.aria")}
         aria-describedby={helpId}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
-        onBlur={() => (duck.current.key = false)}
+        onBlur={() => (keys.current = { up: false, down: false })}
         className="relative overflow-hidden rounded-[16px] border-2 border-ink bg-water outline-none focus-visible:ring-4 focus-visible:ring-lake"
       >
         <canvas
@@ -197,6 +197,7 @@ export function RiverRunner() {
           className="block w-full touch-none select-none"
           style={{ aspectRatio: `${WORLD.width} / ${WORLD.height}` }}
           onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
           onPointerUp={endPress}
           onPointerCancel={endPress}
           onContextMenu={(e) => e.preventDefault()}
@@ -209,32 +210,30 @@ export function RiverRunner() {
             size="icon"
             className="absolute top-2 left-2 size-9 bg-cream/90"
             onClick={() => setMode("paused")}
-            aria-label={t("runner.pause")}
+            aria-label={t("lane.pause")}
           >
             <Pause />
           </Button>
         ) : (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/25">
             {mode === "over" && (
-              <p className="num text-4xl leading-none text-white drop-shadow-[0_2px_0_var(--ink)]">
-                {t("runner.capsized")}
-              </p>
+              <p className="num text-4xl leading-none text-white drop-shadow-[0_2px_0_var(--ink)]">{t("lane.out")}</p>
             )}
             {mode === "over" && (
               <p className="rounded-lg bg-cream px-2 py-0.5 text-sm font-bold" role="status">
-                {t(last.record ? "runner.newBest" : "runner.result", { m: last.m })}
+                {t(last.record ? "lane.newBest" : "lane.result", { m: last.m })}
               </p>
             )}
-            {mode === "paused" && <p className="num text-3xl leading-none text-white">{t("runner.paused")}</p>}
+            {mode === "paused" && <p className="num text-3xl leading-none text-white">{t("lane.paused")}</p>}
             <Button type="button" className="pointer-events-auto" onClick={() => begin(mode !== "paused")}>
               {mode === "over" ? <RotateCcw /> : <Play className="fill-current" />}
-              {t(mode === "over" ? "runner.restart" : mode === "paused" ? "runner.resume" : "runner.start")}
+              {t(mode === "over" ? "lane.restart" : mode === "paused" ? "lane.resume" : "lane.start")}
             </Button>
           </div>
         )}
       </div>
       <p id={helpId} className="text-sm text-ink/75">
-        {t("runner.help")}
+        {t("lane.help")}
       </p>
     </div>
   );
