@@ -105,8 +105,8 @@ func TestNewDeal(t *testing.T) {
 		}
 	}
 
-	if rowers != 1 || boats != 14 || trainers != 4 {
-		t.Errorf("pool = %d rowers, %d boats, %d trainers; want 1/14/4", rowers, boats, trainers)
+	if rowers != 7 || boats != 14 || trainers != 4 {
+		t.Errorf("pool = %d rowers, %d boats, %d trainers; want 7/14/4", rowers, boats, trainers)
 	}
 
 	if g.CurrentPhase("p1").Kind != PhaseAck {
@@ -175,9 +175,9 @@ func TestDealByPlayerCount(t *testing.T) {
 		perAge     map[AgeGroup]int
 		poolRowers int
 	}{
-		{2, map[AgeGroup]int{AgeKinder: 6, AgeB: 13, AgeA: 7}, 3},
-		{3, map[AgeGroup]int{AgeKinder: 4, AgeB: 9, AgeA: 5}, 1},
-		{4, map[AgeGroup]int{AgeKinder: 3, AgeB: 4, AgeA: 3}, 15},
+		{2, map[AgeGroup]int{AgeKinder: 6, AgeB: 13, AgeA: 7}, 9},
+		{3, map[AgeGroup]int{AgeKinder: 4, AgeB: 9, AgeA: 5}, 7},
+		{4, map[AgeGroup]int{AgeKinder: 3, AgeB: 4, AgeA: 3}, 21},
 	} {
 		cfg := Config{Seed: 7}
 		for i := range tc.players {

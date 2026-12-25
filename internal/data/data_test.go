@@ -15,8 +15,8 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	if len(d.Rowers) != 55 {
-		t.Errorf("rowers = %d, want 55", len(d.Rowers))
+	if len(d.Rowers) != 61 {
+		t.Errorf("rowers = %d, want 61", len(d.Rowers))
 	}
 
 	if len(d.Calendar) != 53 {
@@ -65,8 +65,8 @@ func TestRowers(t *testing.T) {
 		}
 	}
 
-	if perAge["kinder"] != 13 || perAge["b"] != 27 || perAge["a"] != 15 {
-		t.Errorf("age split = %v, want kinder 13, b 27, a 15", perAge)
+	if perAge["kinder"] != 14 || perAge["b"] != 30 || perAge["a"] != 17 {
+		t.Errorf("age split = %v, want kinder 14, b 30, a 17", perAge)
 	}
 
 	for _, id := range []string{"michel-a", "matilda-a", "matilda-a-2", "lea-b", "lea-a", "johanna-kinder", "johanna-a"} {

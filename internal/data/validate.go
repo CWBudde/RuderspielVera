@@ -66,8 +66,8 @@ func (d *Data) Validate() error {
 
 // validateRowers checks the rower cards and returns their IDs.
 func (d *Data) validateRowers(p *problems) map[string]bool {
-	if len(d.Rowers) != 55 {
-		p.addf("rowers: want 55, got %d", len(d.Rowers))
+	if len(d.Rowers) != 61 {
+		p.addf("rowers: want 61, got %d", len(d.Rowers))
 	}
 
 	ids := map[string]bool{}

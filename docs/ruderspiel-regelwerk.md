@@ -170,7 +170,7 @@ Die Eigenschaften können durch Training, Events und Sonderveranstaltungen dauer
 
 Für die erste Version wird eine gemeinsame Leistungsrangfolge verwendet. Michel (A-Junior) erhält als stärkster Ruderer einen anfänglichen Gesamtrichtwert von 100. Die folgenden Karten erhalten Richtwerte von 99, 98, 97 usw. Die schwächsten Karten liegen damit im zweistelligen Bereich.
 
-Die konkreten Werte je Karte stehen in `docs/ruderspiel-basiswerte.md` (jeder Wert von 46 bis 100 genau einmal).
+Die konkreten Werte je Karte stehen in `docs/ruderspiel-basiswerte.md` (bei den 55 ursprünglichen Karten jeder Wert von 46 bis 100 genau einmal; ergänzte Karten teilen sich Werte).
 
 Der Richtwert ist die **Summe der fünf anfänglichen Eigenschaften**, kein zusätzlicher sechster Wert. Er dient der internen Kartenerstellung und Sortierung. Auf der Karte selbst muss die Summe nicht angezeigt werden.
 
@@ -475,21 +475,21 @@ Als Ideen wurden unter anderem Trainerstreik, Trainer-Rebellion, Maschsee-Monste
 
 Die folgenden Namen wurden nach bestem Lesen übertragen. Namen mit gleicher Schreibweise werden nicht automatisch zusammengeführt, da unterschiedliche Personen gemeint sein können. Die individuellen Werte und Kartenidentitäten sind noch nicht definiert.
 
-### 14.1 Kinder (13 Einträge)
+### 14.1 Kinder (14 Einträge)
 
-Pauline, Mara, Nella, Johanna, Hannah, Paul, Johann, Justus, Joel, Ella, Yasmin, Malte, Sophia.
+Pauline, Mara, Nella, Johanna, Hannah, Paul, Johann, Justus, Joel, Ella, Yasmin, Malte, Sophia, Mala.
 
-### 14.2 B-Junioren (27 Einträge)
+### 14.2 B-Junioren (30 Einträge)
 
-Vera, Lotti, Ida, Lea, Anton, Mailo, Luka, Jonas, Nilo, Julius, Sophia, Noah, Elin, Arun, Leni, Catha, Hannah, Tobias, Jacob, Christoph, Justus, Johann, Jan, Fabian, Lenn, Yukari, Mia.
+Vera, Lotti, Ida, Lea, Anton, Mailo, Luka, Jonas, Nilo, Julius, Sophia, Noah, Elin, Arun, Leni, Catha, Hannah, Tobias, Jacob, Christoph, Justus, Johann, Jan, Fabian, Lenn, Yukari, Mia, Leyla, Paul, Manuel.
 
-### 14.3 A-Junioren (15 Einträge)
+### 14.3 A-Junioren (17 Einträge)
 
-Yara, Matilda, Lea, Annabelle, Emilie, Jonathan, Maxi, Fabi, Niclas, Michel, Jonte, Simon, Tara, Johanna, Matilda.
+Yara, Matilda, Lea, Annabelle, Emilie, Jonathan, Maxi, Fabi, Niclas, Michel, Jonte, Simon, Tara, Johanna, Matilda, Leonie, Alida.
 
 Die zweite Matilda ist ein eigener handschriftlicher Eintrag; noch zu prüfen ist, ob zwei verschiedene Personen oder eine Dopplung gemeint sind. Yara wurde mündlich auch Jara genannt. Insbesondere die Schreibweisen Mailo, Nilo, Arun, Catha, Lenn, Niclas und Jonte sind vor dem Kartendruck zu überprüfen.
 
-Insgesamt ergeben die drei Listen 55 Einträge, entsprechend dem handschriftlich vermerkten Kartenbestand.
+Insgesamt ergeben die drei Listen 61 Einträge: 55 aus dem handschriftlich vermerkten Kartenbestand und sechs am 25. Dezember 2026 ergänzte (Leonie, Alida, Leyla, Paul (B), Manuel, Mala).
 
 ### 14.4 Trainer (10 Einträge)
 
