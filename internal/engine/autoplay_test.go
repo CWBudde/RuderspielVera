@@ -59,6 +59,21 @@ func autoDecision(g *Game, pid string, rng *rand.Rand) Decision {
 		}
 	case PhaseRegatta:
 		dec.TrainerID, dec.Entries = autoEntries(g, pl, pv.Competition, rng)
+	case PhaseMurderDay:
+		for _, p := range pv.Murder.People {
+			if p.PlayerID == pid && p.Out == "" {
+				place := pv.Murder.Places[rng.IntN(len(pv.Murder.Places))]
+				dec.Places = append(dec.Places, MurderPlace{RowerID: p.RowerID, Place: place})
+			}
+		}
+
+		dec.ShowClip = pv.Murder.MurdererID != "" && rng.IntN(4) > 0
+	case PhaseMurderVote:
+		for _, i := range rng.Perm(len(pv.Murder.People)) {
+			if p := pv.Murder.People[i]; p.Out == "" {
+				dec.AccusedID = p.RowerID
+			}
+		}
 	case PhaseDraft:
 		dec.DraftCardID = pv.DraftOffer[rng.IntN(len(pv.DraftOffer))].ID
 	}

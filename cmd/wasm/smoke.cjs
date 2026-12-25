@@ -40,6 +40,12 @@ function decide(view) {
     d.rallies = { played: 2, won: 1 };
   } else if (p.kind === "selection") {
     d.rowerIds = me.rowers.slice(0, p.count).map((r) => r.id);
+  } else if (p.kind === "murderday") {
+    d.places = p.murder.people
+      .filter((x) => x.playerId === view.you && !x.out)
+      .map((x, i) => ({ rowerId: x.rowerId, place: p.murder.places[i % p.murder.places.length] }));
+  } else if (p.kind === "murdervote") {
+    d.accusedId = p.murder.people.find((x) => !x.out).rowerId;
   } else if (p.kind === "draft" && p.draftOffer?.length) {
     d.draftCardId = p.draftOffer[0].id;
   }

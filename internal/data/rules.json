@@ -31,8 +31,15 @@
     },
     "wanderfahrt": {
       "count": 5,
-      "effect": { "ausdauer": 4, "motivation": 3 },
-      "label": "+4 Ausdauer, +3 Motivation",
+      "effect": { "ausdauer": 4 },
+      "murder": {
+        "days": 3,
+        "places": ["zelt", "badestelle"],
+        "base": 1,
+        "perEvening": 1,
+        "bonus": 2
+      },
+      "label": "+4 Ausdauer, +1 bis +6 Motivation",
       "ages": ["b", "a"]
     }
   },

@@ -100,6 +100,10 @@ func (g *Game) validate(pl *player, p *phase, dec Decision) error {
 		return validateSwap(dec.Swap)
 	case PhaseRegatta:
 		return g.validateEntries(pl, p.comp, dec.TrainerID, dec.Entries)
+	case PhaseMurderDay:
+		return p.murder.validatePlaces(pl.id, dec)
+	case PhaseMurderVote:
+		return p.murder.validateVote(dec)
 	case PhaseDraft:
 		if !g.draft.valid(dec.DraftCardID) {
 			return invalid("err.cardNotOffered")
@@ -135,6 +139,10 @@ func (g *Game) resolve(p *phase) {
 		for _, id := range p.required {
 			g.applySwap(g.playerByID(id), p.swap[id], p.decisions[id].Swap)
 		}
+	case PhaseMurderDay:
+		g.resolveMurderDay(p)
+	case PhaseMurderVote:
+		g.resolveMurderVote(p)
 	case PhaseRegatta:
 		g.resolveCompetition(p)
 	case PhaseDraft:
@@ -176,6 +184,11 @@ func cloneDecision(dec Decision) Decision {
 				}
 			}
 		}
+	case PhaseMurderDay:
+		cp.Places = slices.Clone(dec.Places)
+		cp.ShowClip = dec.ShowClip
+	case PhaseMurderVote:
+		cp.AccusedID = dec.AccusedID
 	case PhaseDraft:
 		cp.DraftCardID = dec.DraftCardID
 	case PhaseAck, PhaseGameOver:

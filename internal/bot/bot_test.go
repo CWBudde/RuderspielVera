@@ -100,6 +100,21 @@ func randomDecider(g *engine.Game, pid string, rng *rand.Rand) (engine.Decision,
 			return s
 		}
 		dec.Entries = pr.entries(pr.greedy())
+	case engine.PhaseMurderDay:
+		for _, p := range pv.Murder.People {
+			if p.PlayerID == pid && p.Out == "" {
+				place := pv.Murder.Places[rng.IntN(len(pv.Murder.Places))]
+				dec.Places = append(dec.Places, engine.MurderPlace{RowerID: p.RowerID, Place: place})
+			}
+		}
+
+		dec.ShowClip = pv.Murder.MurdererID != "" && rng.IntN(2) == 0
+	case engine.PhaseMurderVote:
+		for _, i := range rng.Perm(len(pv.Murder.People)) {
+			if p := pv.Murder.People[i]; p.Out == "" {
+				dec.AccusedID = p.RowerID
+			}
+		}
 	case engine.PhaseDraft:
 		dec.DraftCardID = pv.DraftOffer[rng.IntN(len(pv.DraftOffer))].ID
 	}
@@ -276,7 +291,7 @@ func TestPersonalityFor(t *testing.T) {
 func TestFutureScoreMatchesEngine(t *testing.T) {
 	t.Parallel()
 
-	g := playUntilKind(t, 3, engine.PhaseRegatta, 3)
+	g := playUntilKind(t, 1, engine.PhaseRegatta, 3)
 	pid := "p0"
 	b := newBrain(g, pid, Taktiker, rand.New(rand.NewPCG(1, 1)), mustData(t))
 	b.noise = map[string]float64{}

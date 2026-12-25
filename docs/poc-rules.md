@@ -192,8 +192,8 @@ random walk:
     162.9 → 168.9, Taktiker win rate 39.0 → 40.8 %, guest crew 1st on water 41.0 → 36.6 %, at
     JTFO 26.1 → 15.3 %.
 - **Motivation cannot be trained** (designer rule), neither at training nor in a camp; the engine
-  rejects it. Motivation comes only from selections (WR5, Basketball, Wanderfahrt), Volleyball at
-  the Kassel camp, the temporary
+  rejects it. Motivation comes only from selections (WR5, Basketball, Wanderfahrt), the
+  Mörderspiel on the Wanderfahrt, Volleyball at the Kassel camp, the temporary
   Siegesmotivation (4.1), events (Motivations-Event, Phönix, Verdopplung, Seelenzwilling, Livestream-Liebling,
   Maschseelauf, mission rewards; Nachtschicht im Kraftraum and Liebeskummer cost Motivation) and
   Ereignisse.
@@ -231,8 +231,32 @@ random walk:
   - Sim, all throws simulated, 500 games each from seed 1001 / 5001 (before → after): final points
     64.7 → 63.8 / 64.8 → 63.9, Taktiker win rate 40.3 → 40.9 % / 39.6 → 38.3 %, guest crew 1st at
     water regattas 43.0 → 45.6 % / 42.9 → 45.4 %, at JTFO 22.2 → 36.2 % / 23.0 → 36.6 %.
-- Wanderfahrt: choose exactly 5 Junioren (A or B; Kinder may not take part), each +4 Ausdauer and
-  +3 Motivation (PoC assumption). With fewer than 5 Junioren, all of them go.
+- Wanderfahrt: choose exactly 5 Junioren (A or B; Kinder may not take part), each +4 Ausdauer
+  (PoC assumption). With fewer than 5 Junioren, all of them go. Then all players play the
+  **Mörderspiel** together (idea by Vera; `rules.json` `selections.wanderfahrt.murder`,
+  `internal/engine/murder.go`). It is the first mini game the players play against each other.
+  - Everybody on the tour draws a card. One random rower has the green wizard and is the murderer;
+    only the owner of that rower knows.
+  - 3 days. By day every player secretly sends each rower still in to the Zeltplatz or the
+    Badestelle, and the murderer's owner may show the clothes peg: one random other rower at the
+    same place (own team mates included) sees it and is out. If nobody else is there, nothing
+    happens.
+  - In the evening everybody sees who was where and who is out. Every player, also one without
+    rowers left, accuses one rower still in. Whoever is named by at least half of the players must
+    show the card and is out.
+  - The game ends when the murderer is exposed, after the third evening, or when at most one
+    innocent rower is left.
+  - Motivation: +1, +1 per evening survived (evenings no longer played count for everybody still
+    in), +2 bonus for the murderer who was never exposed and for all rowers of a player whose last
+    vote named the murderer (not for the murderer's owner). So +1 to +6 instead of the former
+    fixed +3.
+  - Bots accuse a rival who was most often at the place where somebody saw the peg; Bauchgefühl
+    guesses in 25 % of the votes. Bot murderers show the peg on 90 % of the days.
+  - Sim, 250 games each, seed 1: the murderer is caught in 96 / 52 / 66 % of the games with 2 / 3 /
+    4 players; innocent rowers get 3.9 / 4.5 / 4.5 Motivation on average. Three places instead of
+    two gave about 99 / 75 / 88 %. With 2 players the innocent side knows at once that the murderer
+    is one of the other player's five rowers, so escaping is rare (open point). Final points stay
+    the same (3 players: 233.2 → 233.0).
 
 ## 4. Competitions
 

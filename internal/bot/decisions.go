@@ -248,6 +248,10 @@ func (b *brain) selection(count int) []string {
 		delta[engine.Stat(s)] = v
 	}
 
+	if sel.Murder != nil {
+		delta[engine.StatMotivation] += int(math.Round(sel.Murder.ExpectedMotivation()))
+	}
+
 	look := b.outlook(3)
 	type cand struct {
 		id string

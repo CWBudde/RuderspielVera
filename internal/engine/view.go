@@ -86,6 +86,10 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 		g.fillSelectionView(&pv, playerID)
 	}
 
+	if p.murder != nil {
+		pv.Murder = p.murder.view(playerID, len(g.players))
+	}
+
 	if p.swap != nil {
 		pv.SwapRowerID = p.swap[playerID]
 	}
@@ -181,7 +185,7 @@ func (g *Game) newEventViews(playerID string) []EventCardView {
 
 var stageNames = map[stage]PhaseStage{
 	stageSetup: StageSetup, stageEventReveal: StageEvent, stageEreignisReveal: StageEreignis, stageResult: StageResult,
-	stageMiniGame: StageMiniGame,
+	stageMiniGame: StageMiniGame, stageMurder: StageMurder,
 }
 
 // raceViews returns the open competition's races with the scoring hints for client estimates.

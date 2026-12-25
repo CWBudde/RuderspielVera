@@ -9,7 +9,7 @@ import (
 // SimpleDecider is a minimal, always-legal decider that only uses the public view: it trains one
 // random rower (a camp team: one point each for the next rowers, the rest on the first), picks the
 // first rowers (the camp team for volleyball), never swaps, never enters races and drafts the
-// first card.
+// first card. In the Mörderspiel everybody stays at the first place and the last rival is accused.
 // It is a fallback for tests and for running the server without internal/bot.
 func SimpleDecider(g *engine.Game, playerID string, _ int, rng *mrand.Rand) (engine.Decision, error) {
 	v := g.View(playerID)
@@ -25,21 +25,7 @@ func SimpleDecider(g *engine.Game, playerID string, _ int, rng *mrand.Rand) (eng
 
 	switch pv.Kind {
 	case engine.PhaseTraining:
-		if len(rowers) > 0 && pv.Points > 0 {
-			first := rng.IntN(len(rowers))
-			stat := engine.TrainableStats[rng.IntN(len(engine.TrainableStats))]
-			n := max(1, min(pv.MinRowers, len(rowers), pv.Points))
-
-			for i := range n {
-				pts := 1
-				if i == 0 {
-					pts = pv.Points - n + 1
-				}
-
-				id := rowers[(first+i)%len(rowers)].ID
-				dec.Training = append(dec.Training, engine.TrainingAlloc{RowerID: id, Stat: stat, Points: pts})
-			}
-		}
+		dec.Training = simpleTraining(pv, rowers, rng)
 	case engine.PhaseSelection:
 		if pv.Team != nil {
 			dec.RowerIDs = pv.Team
@@ -52,6 +38,10 @@ func SimpleDecider(g *engine.Game, playerID string, _ int, rng *mrand.Rand) (eng
 				dec.RowerIDs = append(dec.RowerIDs, r.ID)
 			}
 		}
+	case engine.PhaseMurderDay:
+		dec.Places = simplePlaces(pv.Murder, playerID)
+	case engine.PhaseMurderVote:
+		dec.AccusedID = simpleAccused(pv.Murder, playerID)
 	case engine.PhaseDraft:
 		if len(pv.DraftOffer) > 0 {
 			dec.DraftCardID = pv.DraftOffer[0].ID
@@ -59,4 +49,54 @@ func SimpleDecider(g *engine.Game, playerID string, _ int, rng *mrand.Rand) (eng
 	}
 
 	return dec, nil
+}
+
+// simplePlaces sends every living rower of the player to the first place.
+func simplePlaces(murder *engine.MurderView, playerID string) []engine.MurderPlace {
+	var out []engine.MurderPlace
+
+	for _, p := range murder.People {
+		if p.PlayerID == playerID && p.Out == "" {
+			out = append(out, engine.MurderPlace{RowerID: p.RowerID, Place: murder.Places[0]})
+		}
+	}
+
+	return out
+}
+
+// simpleAccused is the last living rival, or any living rower if no rival is left.
+func simpleAccused(murder *engine.MurderView, playerID string) string {
+	accused := ""
+
+	for _, p := range murder.People {
+		if p.Out == "" && (accused == "" || p.PlayerID != playerID) {
+			accused = p.RowerID
+		}
+	}
+
+	return accused
+}
+
+// simpleTraining puts all points on one random rower and stat; a camp team gets one point each
+// for the next rowers.
+func simpleTraining(pv engine.PhaseView, rowers []engine.RowerView, rng *mrand.Rand) []engine.TrainingAlloc {
+	if len(rowers) == 0 || pv.Points <= 0 {
+		return nil
+	}
+
+	first := rng.IntN(len(rowers))
+	stat := engine.TrainableStats[rng.IntN(len(engine.TrainableStats))]
+	count := max(1, min(pv.MinRowers, len(rowers), pv.Points))
+	out := make([]engine.TrainingAlloc, 0, count)
+
+	for i := range count {
+		pts := 1
+		if i == 0 {
+			pts = pv.Points - count + 1
+		}
+
+		out = append(out, engine.TrainingAlloc{RowerID: rowers[(first+i)%len(rowers)].ID, Stat: stat, Points: pts})
+	}
+
+	return out
 }

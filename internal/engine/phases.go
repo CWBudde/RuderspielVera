@@ -17,6 +17,7 @@ const (
 	stageEreignisReveal
 	stageResult
 	stageMiniGame
+	stageMurder
 )
 
 // phase is one decision round. It is resolved when every required player has decided.
@@ -40,7 +41,8 @@ type phase struct {
 	team map[string][]string
 	// miniGameResults is the result prompt per player, filled when a mini game selection resolves.
 	miniGameResults map[string]Msg
-	comp            *compState // regatta
+	comp            *compState   // regatta
+	murder          *murderState // Mörderspiel, handed on from phase to phase
 	swap            map[string]string
 	prompts         map[string]Msg      // per-player prompt override
 	newEvents       map[string][]string // event reveal: rower IDs that got a card, per player
@@ -112,13 +114,8 @@ func (g *Game) enterStation(i int) {
 		p.points, p.minRowers, p.maxRowers, p.camp = c.Points, c.MinRowers, c.MaxRowers, &c
 	case StationSelection:
 		sel := g.d.Rules.Selections[st.Selection]
-		prompt := msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", st.Selection, "label"))
-
-		if mg, kind := sel.MiniGame(); mg != nil {
-			prompt = miniGameMsg(kind, "prompt.hoops", "prompt.ergo", "count", sel.Count, "throws", mg.Tries())
-		}
-
-		p := g.newPhase(PhaseSelection, stageNone, all, dataMsg("station", st.ID, "name"), prompt)
+		p := g.newPhase(PhaseSelection, stageNone, all, dataMsg("station", st.ID, "name"),
+			selectionPrompt(st.Selection, sel))
 		p.miniGameResults = map[string]Msg{}
 		p.count, p.selection, p.selectionID = sel.Count, &sel, st.Selection
 	case StationEvent:
@@ -134,6 +131,19 @@ func (g *Game) enterStation(i int) {
 	case StationRegatta, StationErgoCup, StationJTFO:
 		g.openCompetition()
 	}
+}
+
+// selectionPrompt explains the selection and the game that comes with it.
+func selectionPrompt(id string, sel data.Selection) Msg {
+	if mg, kind := sel.MiniGame(); mg != nil {
+		return miniGameMsg(kind, "prompt.hoops", "prompt.ergo", "count", sel.Count, "throws", mg.Tries())
+	}
+
+	if sel.Murder != nil {
+		return msg("prompt.murderSelect", "count", sel.Count, "days", sel.Murder.Days)
+	}
+
+	return msg("prompt.selection", "count", sel.Count, "effect", dataMsg("selection", id, "label"))
 }
 
 func (g *Game) nextStation() {
@@ -158,10 +168,12 @@ func (g *Game) afterPhase(p *phase) {
 			return
 		}
 	case PhaseSelection:
-		if mg, kind := p.selection.MiniGame(); mg != nil {
-			g.openMiniGameResult(p, kind)
+		if g.afterSelection(p) {
 			return
 		}
+	case PhaseMurderDay, PhaseMurderVote:
+		g.afterMurderPhase(p)
+		return
 	case PhaseEventSwap:
 		if g.openSwapPhase() {
 			return
@@ -176,6 +188,16 @@ func (g *Game) afterPhase(p *phase) {
 	}
 
 	g.nextStation()
+}
+
+// afterSelection opens the mini game results or the Mörderspiel and reports whether it did.
+func (g *Game) afterSelection(p *phase) bool {
+	if mg, kind := p.selection.MiniGame(); mg != nil {
+		g.openMiniGameResult(p, kind)
+		return true
+	}
+
+	return p.selection.Murder != nil && g.openMurder(p)
 }
 
 // afterAck opens what follows an ack phase within the station (Tausch after the event reveal,

@@ -18,6 +18,7 @@ import type {
   Gender,
   LogEntry,
   MiniGameView,
+  MurderView,
   PhaseView,
   PlayerSummary,
   RaceResult,
@@ -56,7 +57,7 @@ import {
 } from "@/lib/score";
 import { ALL_STATS, CORE_STATS, statLabel } from "@/lib/labels";
 
-export type Step = "main" | "swap" | "volleyball" | "result" | "draft" | "gameover";
+export type Step = "main" | "swap" | "volleyball" | "murder" | "result" | "draft" | "gameover";
 
 export interface MockState {
   version: 1;
@@ -79,6 +80,8 @@ export interface MockState {
   swapRowerId?: string;
   /** Your volleyball team after the Kassel camp. */
   volleyTeam?: string[];
+  /** The running Mörderspiel; the mock knows the murderer all along. */
+  murder?: MockMurder;
   /** Your event cards dealt at the current event station. */
   newEvents?: EventCardView[];
   ereignis?: EreignisView;
@@ -88,6 +91,12 @@ export interface MockState {
   /** epoch ms; while set and the turn is a bot's, the human sees waiting=true. */
   draftWaitSince?: number;
   winners?: string[];
+}
+
+interface MockMurder {
+  stage: "day" | "vote" | "done";
+  murdererId: string;
+  view: MurderView;
 }
 
 export const YOU = "p1";
@@ -459,11 +468,8 @@ function playVolleyball(s: MockState, d: Decision) {
 function selectionEffect(name: string): { text: string; apply: (r: RowerView) => void } {
   if (name === "Wanderfahrt") {
     return {
-      text: "+4 Ausdauer, +3 Motivation",
-      apply: (r) => {
-        addStat(r, "ausdauer", 4);
-        addStat(r, "motivation", 3);
-      },
+      text: "+4 Ausdauer, +1 bis +6 Motivation",
+      apply: (r) => addStat(r, "ausdauer", 4),
     };
   }
   if (name === HOOPS_STATION) {
@@ -475,6 +481,127 @@ function selectionEffect(name: string): { text: string; apply: (r: RowerView) =>
     return { text: "+6 bis +14 Motivation", apply: (r) => addStat(r, "motivation", 10) };
   }
   return { text: "+10 Motivation", apply: (r) => addStat(r, "motivation", 10) };
+}
+
+// ----- Mörderspiel (simplified: bots guess at random) -----
+
+const MURDER_DAYS = 3;
+
+function startMurder(s: MockState, yours: string[]) {
+  withRng(s, (rng) => {
+    const people = s.players.flatMap((p) => {
+      const juniors = p.rowers.filter((r) => r.age !== "kinder").map((r) => r.id);
+      const ids = p.id === YOU ? yours : rng.shuffle(juniors).slice(0, 5);
+      return ids.map((rowerId) => ({ rowerId, playerId: p.id }));
+    });
+    s.murder = {
+      stage: "day",
+      murdererId: rng.pick(people).rowerId,
+      view: {
+        day: 1,
+        days: MURDER_DAYS,
+        places: ["zelt", "badestelle"],
+        people,
+        votesNeeded: Math.ceil(s.players.length / 2),
+        history: [],
+      },
+    };
+  });
+  s.step = "murder";
+  s.phaseSeq++;
+}
+
+function playMurder(s: MockState, d: Decision) {
+  const m = s.murder;
+  if (!m) throw new MockError(500, "Kein Mörderspiel aktiv.");
+  const v = m.view;
+  const living = () => v.people.filter((p) => !p.out);
+  const ownerOf = (id: string) => v.people.find((p) => p.rowerId === id)?.playerId;
+  const out = (id: string, how: string) => {
+    const p = v.people.find((x) => x.rowerId === id);
+    if (p) p.out = how;
+  };
+  withRng(s, (rng) => {
+    if (m.stage === "day") {
+      const places = living().map((p) => {
+        const mine = d.places?.find((x) => x.rowerId === p.rowerId)?.place;
+        if (p.playerId === YOU && !mine) throw new MockError(400, "Schicke jeden deiner Ruderer an einen Ort.");
+        return { rowerId: p.rowerId, place: mine ?? rng.pick(v.places) };
+      });
+      const spot = places.find((x) => x.rowerId === m.murdererId)?.place;
+      const near = places.filter((x) => x.place === spot && x.rowerId !== m.murdererId);
+      const shows = ownerOf(m.murdererId) === YOU ? !!d.showClip : true;
+      const victimId = shows && near.length > 0 ? rng.pick(near).rowerId : undefined;
+      if (victimId) out(victimId, "clip");
+      v.history.push({ day: v.day, places, victimId, votes: [], exposed: [] });
+      m.stage = "vote";
+    } else {
+      if (!living().some((p) => p.rowerId === d.accusedId))
+        throw new MockError(400, "Beschuldige jemanden, der noch dabei ist.");
+      const today = v.history[v.history.length - 1];
+      today.votes = s.players.map((p) => ({
+        playerId: p.id,
+        accusedId: p.id === YOU ? (d.accusedId ?? "") : rng.pick(living()).rowerId,
+      }));
+      today.exposed = living()
+        .map((p) => p.rowerId)
+        .filter((id) => today.votes.filter((x) => x.accusedId === id).length >= v.votesNeeded);
+      today.exposed.forEach((id) => out(id, "vote"));
+      const caught = today.exposed.includes(m.murdererId);
+      if (caught || v.day >= MURDER_DAYS || living().length <= 2) finishMurder(s, m, caught);
+      else {
+        v.day++;
+        m.stage = living().some((p) => p.playerId === YOU) ? "day" : "vote";
+        if (m.stage === "vote") finishMurder(s, m, false);
+      }
+    }
+  });
+  s.phaseSeq++;
+}
+
+function finishMurder(s: MockState, m: MockMurder, caught: boolean) {
+  const v = m.view;
+  const votes = v.history[v.history.length - 1].votes;
+  const owner = v.people.find((p) => p.rowerId === m.murdererId)?.playerId;
+  for (const p of v.people) {
+    const outDay = v.history.find((h) => h.victimId === p.rowerId || h.exposed.includes(p.rowerId))?.day;
+    const right = votes.some((x) => x.playerId === p.playerId && x.accusedId === m.murdererId);
+    const bonus = p.rowerId === m.murdererId ? !caught : right && p.playerId !== owner;
+    p.reward = 1 + (outDay ? outDay - 1 : MURDER_DAYS) + (bonus ? 2 : 0);
+    const r = player(s, p.playerId).rowers.find((x) => x.id === p.rowerId);
+    if (r) addStat(r, "motivation", p.reward);
+  }
+  v.caught = caught;
+  m.stage = "done";
+}
+
+function murderPhase(s: MockState, m: MockMurder, base: { id: string; waiting: boolean }): PhaseView {
+  const v = m.view;
+  const known = m.stage === "done" || v.people.some((p) => p.playerId === YOU && p.rowerId === m.murdererId);
+  const murder = { ...v, ...(known ? { murdererId: m.murdererId } : {}) };
+  const name = s.players.flatMap((p) => p.rowers).find((r) => r.id === m.murdererId)?.name;
+  if (m.stage === "done") {
+    return {
+      ...base,
+      kind: "ack",
+      stage: "murder",
+      title: raw("Mörderspiel: Auflösung"),
+      prompt: raw(`${v.caught ? "Enttarnt!" : "Nicht erwischt!"} ${name} hatte den grünen Zauberer.`),
+      murder,
+    };
+  }
+  const day = m.stage === "day";
+  return {
+    ...base,
+    kind: day ? "murderday" : "murdervote",
+    title: raw(`Mörderspiel, ${day ? "Tag" : "Abend"} ${v.day} von ${v.days}`),
+    prompt: raw(
+      day
+        ? "Wo verbringen deine Ruderer den Tag? Die anderen sehen es erst am Abend."
+        : `Wer ist der Mörder? Wer mindestens ${v.votesNeeded} Stimmen bekommt, muss die Karte zeigen und ist raus.`,
+    ),
+    murder,
+  };
 }
 
 // ----- regatta resolution -----
@@ -847,8 +974,16 @@ export function decide(s: MockState, d: Decision) {
   const you = player(s, YOU);
 
   switch (view.phase.kind) {
+    case "murderday":
+    case "murdervote":
+      playMurder(s, d);
+      return;
     case "ack":
-      if (s.step === "result") {
+      if (s.step === "murder") {
+        s.murder = undefined;
+        s.step = "main";
+        advance(s);
+      } else if (s.step === "result") {
         if (s.current >= s.calendar.length - 1) finishGame(s);
         else startDraft(s);
       } else if (st.type === "event" && s.swapRowerId) {
@@ -930,6 +1065,10 @@ export function decide(s: MockState, d: Decision) {
         for (const p of s.players.filter((x) => x.isBot))
           rng.shuffle(p.rowers.filter(allowed)).slice(0, count).forEach(eff.apply);
       });
+      if (st.name === "Wanderfahrt") {
+        startMurder(s, ids);
+        return;
+      }
       advance(s);
       return;
     }
@@ -1022,6 +1161,7 @@ function phaseFor(s: MockState): PhaseView {
       waiting: onTurn !== YOU,
     };
   }
+  if (s.step === "murder" && s.murder) return murderPhase(s, s.murder, base);
   if (s.step === "volleyball") {
     return {
       ...base,
@@ -1158,6 +1298,8 @@ export type JumpTarget =
   | "hoops"
   | "ergo"
   | "volleyball"
+  | "murder"
+  | "murder-vote"
   | "event"
   | "eventswap"
   | "ereignis"
@@ -1176,6 +1318,8 @@ export function jump(s: MockState, target: JumpTarget) {
     hoops: "selection",
     ergo: "selection",
     volleyball: "camp",
+    murder: "selection",
+    "murder-vote": "selection",
     eventswap: "event",
     result: "regatta",
     draft: "regatta",
@@ -1189,7 +1333,13 @@ export function jump(s: MockState, target: JumpTarget) {
   else {
     for (let k = 1; k <= s.calendar.length; k++) {
       const i = (s.current + k) % s.calendar.length;
-      const station = { hoops: HOOPS_STATION, ergo: ERGO_STATION, volleyball: "Kassel" }[target as string];
+      const station = {
+        hoops: HOOPS_STATION,
+        ergo: ERGO_STATION,
+        volleyball: "Kassel",
+        murder: "Wanderfahrt",
+        "murder-vote": "Wanderfahrt",
+      }[target as string];
       if (s.calendar[i].type === wantType && (!station || s.calendar[i].name === station)) {
         idx = i;
         break;
@@ -1230,6 +1380,17 @@ export function jump(s: MockState, target: JumpTarget) {
       .rowers.slice(0, VOLLEY_TEAM)
       .map((r) => r.id);
     s.step = "volleyball";
+  }
+  if (target === "murder" || target === "murder-vote") {
+    const juniors = player(s, YOU).rowers.filter((r) => r.age !== "kinder");
+    startMurder(
+      s,
+      juniors.slice(0, 5).map((r) => r.id),
+    );
+    if (target === "murder-vote" && s.murder) {
+      const places = s.murder.view.people.map((p, i) => ({ rowerId: p.rowerId, place: i % 2 ? "zelt" : "badestelle" }));
+      playMurder(s, { phaseId: "", kind: "murderday", places, showClip: true });
+    }
   }
   if (target === "eventswap") {
     const you = player(s, YOU);

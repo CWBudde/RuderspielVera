@@ -134,7 +134,7 @@ const INFO: Record<string, string> = {
   jtfo: "Teamwettbewerb Jugend trainiert für Olympia",
   WR5: "Winterruder-Fünfkampf: 5 Ruderer, Ergo-Sprint +6 bis +14 Motivation",
   Basketballturnier: "Korbwurf mit 5 Ruderern: je nach Treffern +2 bis +10 Motivation",
-  Wanderfahrt: "5 Junioren (keine Kinder) +4 Ausdauer und +3 Motivation",
+  Wanderfahrt: "5 Junioren (keine Kinder) +4 Ausdauer, dann Mörderspiel um +1 bis +6 Motivation",
 };
 
 export function buildCalendar(): StationView[] {

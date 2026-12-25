@@ -97,6 +97,10 @@ func Decide(g *engine.Game, playerID string, p Personality, rng *rand.Rand) (eng
 		}
 
 		dec.RowerIDs = b.selection(pv.Count)
+	case engine.PhaseMurderDay:
+		dec.Places, dec.ShowClip = b.murderDay(pv.Murder)
+	case engine.PhaseMurderVote:
+		dec.AccusedID = b.murderVote(pv.Murder)
 	case engine.PhaseEventSwap:
 		dec.Swap = b.swap(pv.SwapRowerID)
 	case engine.PhaseRegatta:

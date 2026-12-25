@@ -13,6 +13,7 @@ var (
 	validWeather  = []string{"regen", "hitze", "wind", "kaelte", "normal"}
 	validSeasons  = []string{"fruehling", "sommer", "herbst", "winter"}
 	validContexts = []string{"", "ergo", "sprint", "langstrecke"}
+	validPlaces   = []string{"zelt", "badestelle"} // Mörderspiel, UI keys murder.place.*
 	validScopes   = []string{ScopeWater, ScopeErgo, ScopeAny}
 	stationTypes  = []string{
 		"setup", "training", "event", "ereignis", "regatta", kindErgoCup, "selection", "camp", kindJTFO,
@@ -643,6 +644,10 @@ func (d *Data) checkSelection(p *problems, station Station) {
 		validateMiniGame(p, "selection "+station.Selection, kind, mg)
 	}
 
+	if sel.Murder != nil {
+		validateMurder(p, "selection "+station.Selection, sel.Murder)
+	}
+
 	for st := range sel.Effect {
 		if !slices.Contains(StatNames, st) {
 			p.addf("station %s: selection %q has bad effect stat %q", station.ID, station.Selection, st)
@@ -652,6 +657,23 @@ func (d *Data) checkSelection(p *problems, station Station) {
 	for _, a := range sel.Ages {
 		if !slices.Contains(validAges, a) {
 			p.addf("station %s: selection %q has bad age %q", station.ID, station.Selection, a)
+		}
+	}
+}
+
+// validateMurder checks the days, places and rewards of the Mörderspiel.
+func validateMurder(p *problems, where string, m *Murder) {
+	if m.Days <= 0 || m.Base <= 0 || m.PerEvening < 0 || m.Bonus < 0 {
+		p.addf("%s: murder needs days and base > 0, perEvening and bonus >= 0", where)
+	}
+
+	if len(m.Places) < 2 {
+		p.addf("%s: murder needs at least two places", where)
+	}
+
+	for i, pl := range m.Places {
+		if !slices.Contains(validPlaces, pl) || slices.Contains(m.Places[:i], pl) {
+			p.addf("%s: murder has an unknown or duplicate place %q", where, pl)
 		}
 	}
 }

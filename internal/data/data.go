@@ -271,8 +271,10 @@ type Selection struct {
 	// Volleyball is the team mini game after a camp (never in selections.json data): Tries() is
 	// the number of rallies and every team rower gets Motivation by the rallies won.
 	Volleyball *MiniGame `json:"-"`
-	Label      string    `json:"label"`
-	Ages       []string  `json:"ages,omitempty"` // allowed age groups; empty = everyone
+	// Murder is the Mörderspiel all players play together after the selection, on top of Effect.
+	Murder *Murder  `json:"murder,omitempty"`
+	Label  string   `json:"label"`
+	Ages   []string `json:"ages,omitempty"` // allowed age groups; empty = everyone
 }
 
 // Mini game kinds of a selection.
@@ -343,6 +345,23 @@ func (h *MiniGame) ExpectedMotivation(stat int) float64 {
 	}
 
 	return sum
+}
+
+// Murder is the Mörderspiel of the Wanderfahrt: one of all picked rowers is the murderer. Every
+// day the rowers go to Places, every evening the players vote. A rower gets Base Motivation,
+// PerEvening for every evening survived and maybe Bonus (murderer never caught, or the player's
+// last vote named the murderer).
+type Murder struct {
+	Days       int      `json:"days"`
+	Places     []string `json:"places"` // ids; texts are UI keys "murder.place.<id>"
+	Base       int      `json:"base"`
+	PerEvening int      `json:"perEvening"`
+	Bonus      int      `json:"bonus"`
+}
+
+// ExpectedMotivation is a rough mean reward of a rower (halfway between worst and best).
+func (m *Murder) ExpectedMotivation() float64 {
+	return float64(m.Base) + float64(m.PerEvening*m.Days+m.Bonus)/2
 }
 
 // Camp is a Trainingslager: Points on at least MinRowers (0 = no minimum) and at most MaxRowers

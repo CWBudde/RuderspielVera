@@ -272,7 +272,9 @@ Diese Sonderveranstaltungen dienen der Mannschaftsentwicklung. Ein eigener Medai
 
 ### 9.5 Wanderfahrt
 
-Die Wanderfahrt ist im Kalender vorgesehen. Ihre spielmechanischen Auswirkungen sind noch offen.
+Auf der Wanderfahrt spielen alle Mitfahrer das **Mörderspiel** (Idee von Vera): Jeder zieht eine Karte. Wer den grünen Zauberer hat, ist der Mörder und nimmt sich eine Wäscheklammer. Wer die Wäscheklammer sieht, ist raus. An jedem Abend wird abgestimmt, wer der Mörder sein könnte.
+
+Die genaue Umsetzung im Computerspiel (Orte, Anzahl der Tage, Belohnung) ist ein Vorschlag und steht in `docs/poc-rules.md`, Abschnitt 3.
 
 ## 10. Wettkämpfe und Leistungsberechnung
 

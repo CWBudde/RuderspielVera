@@ -171,7 +171,13 @@ resolves and opens the next phase.
   allowed, and the decision may carry `rallies` (`{played, won}`,
   `0 ≤ won ≤ played ≤ phase.miniGame.tries`, `err.ralliesCount`). The engine simulates the
   missing rallies from the team's mean `stat`; every team rower gains `rewards[won]` Motivation.
-  `rallies` anywhere else is rejected (`err.ralliesNotAllowed`). `phase.draftTurn` is the index into `draftOrder` of the
+  `rallies` anywhere else is rejected (`err.ralliesNotAllowed`).
+  The Wanderfahrt selection is followed by the Mörderspiel, described by `phase.murder`: per day a
+  phase `murderday` (`places`: every own rower without `out` exactly once, `err.murderPlaces`;
+  `showClip` only by the murderer's owner, `err.murderClip`; players without rowers left are not
+  asked) and `murdervote` (`accusedId`: a rower without `out`, `err.murderAccused`), at the end an
+  ack with stage `murder`. `phase.murder.murdererId` is only sent to the murderer's owner until
+  that last stage. `phase.draftTurn` is the index into `draftOrder` of the
   open pick (omitted = 0; `draftOrder` can name a player twice after a Sponsor Ereignis).
 - **Scoring hints** for lineup estimates: `competition.context` is matched against
   `TrainerEffect.context`, `competition.cityBoatMod` is added to städtische Boote.
@@ -222,7 +228,7 @@ resolves and opens the next phase.
   16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
   trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains; 21: guest crews are real clubs per race and
   only play when the game asks for them; 22: see `snapshot.go`; 23: RV Humboldtschule is no guest club, SRV
-  Schillerschule is one).
+  Schillerschule is one; 24: Mörderspiel on the Wanderfahrt).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

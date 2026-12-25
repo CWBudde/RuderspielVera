@@ -72,6 +72,12 @@ export const PhaseEventSwap: PhaseKind = "eventswap"; // Tausch-Event: swap two 
 export const PhaseRegatta: PhaseKind = "regatta"; // trainer + entries (regatta, ergocup, jtfo)
 export const PhaseDraft: PhaseKind = "draft"; // pick one card from the open offer
 export const PhaseGameOver: PhaseKind = "gameover";
+/**
+ * PhaseMurderDay and PhaseMurderVote are the Mörderspiel on the Wanderfahrt (PhaseView.Murder),
+ * one of each per day.
+ */
+export const PhaseMurderDay: PhaseKind = "murderday"; // send every living own rower to a place
+export const PhaseMurderVote: PhaseKind = "murdervote"; // accuse one living rower
 export type IncidentKind = string;
 export const IncidentNone: IncidentKind = "";
 export const IncidentKentern: IncidentKind = "kentern";
@@ -313,6 +319,7 @@ export interface PhaseView {
   draftOffer?: DraftCard[];
   draftOrder?: string[]; // player IDs
   swapRowerId?: string;
+  murder?: MurderView; // murderday, murdervote and stage "murder"
   waiting: boolean; // viewer already decided, waiting for others
   /**
    * Stage refines ack phases: "setup", "event" (event cards dealt), "ereignis" (global event
@@ -340,6 +347,7 @@ export const StageSetup: PhaseStage = "setup";
 export const StageEvent: PhaseStage = "event";
 export const StageEreignis: PhaseStage = "ereignis";
 export const StageMiniGame: PhaseStage = "minigame";
+export const StageMurder: PhaseStage = "murder"; // the Mörderspiel is over, everything is revealed
 export const StageResult: PhaseStage = "result";
 /**
  * MiniGameView describes the mini game of a selection phase.
@@ -357,6 +365,50 @@ export interface MiniGameView {
    * for volleyball (simulated tries only).
    */
   stat: Stat;
+}
+/**
+ * MurderView is the Mörderspiel as the viewer sees it.
+ */
+export interface MurderView {
+  day: number /* int */; // 1-based
+  days: number /* int */;
+  places: string[]; // place ids; text "murder.place.<id>"
+  people: MurderPerson[]; // everybody on the tour, in seat order
+  /**
+   * MurdererID is only set for the player who owns the murderer, and for all in stage "murder".
+   */
+  murdererId?: string;
+  votesNeeded: number /* int */; // votes that expose a rower
+  /**
+   * History has one entry per day whose places are known; in the vote phase the last entry is
+   * today and has no votes yet.
+   */
+  history: MurderDay[];
+  caught?: boolean; // stage "murder": the murderer was exposed
+}
+export interface MurderPerson {
+  rowerId: string;
+  playerId: string;
+  /**
+   * Out: "" still in, "clip" saw the clothes peg, "vote" was exposed by the vote.
+   */
+  out?: string;
+  reward?: number /* int */; // stage "murder": Motivation won
+}
+export interface MurderDay {
+  day: number /* int */;
+  places: MurderPlace[];
+  victimId?: string; // rower who saw the clothes peg
+  votes: MurderVote[];
+  exposed: string[]; // rowers voted out this evening
+}
+export interface MurderPlace {
+  rowerId: string;
+  place: string;
+}
+export interface MurderVote {
+  playerId: string;
+  accusedId: string; // rower ID
 }
 export interface EreignisView {
   id: string; // ereignisse.json id; text "data.ereignis.<id>.name|description"
@@ -490,4 +542,7 @@ export interface Decision {
   trainerId?: string; // regatta (ignored for ergocup if none)
   entries?: Entry[]; // regatta; omitted race = no entry
   draftCardId?: string;
+  places?: MurderPlace[]; // murderday: every living own rower once
+  showClip?: boolean; // murderday: only the murderer's owner
+  accusedId?: string; // murdervote: a living rower
 }

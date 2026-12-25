@@ -68,7 +68,7 @@ export const dataDe: Record<string, string> = {
   "data.station.s8-event.name": "Event",
   "data.station.s8-event.info": "Eventkarten für einzelne Ruderer.",
   "data.station.s8-wanderfahrt.name": "Wanderfahrt",
-  "data.station.s8-wanderfahrt.info": "Fünf Junioren wählen (keine Kinder): je +4 Ausdauer und +3 Motivation.",
+  "data.station.s8-wanderfahrt.info": "Fünf Junioren wählen (keine Kinder): je +4 Ausdauer. Unterwegs spielen alle zusammen das Mörderspiel um +1 bis +6 Motivation.",
   "data.station.s8-training.name": "Training",
   "data.station.s8-training.info": "Trainingspunkte auf die eigenen Ruderer verteilen.",
   "data.station.s8-ereignis.name": "Ereignis",
@@ -473,7 +473,7 @@ export const dataDe: Record<string, string> = {
   "data.boat.paintrain.name": "Paintrain",
   "data.boat.pizza-express.name": "Pizza-Express",
   "data.selection.basketball.label": "+2 bis +10 Motivation",
-  "data.selection.wanderfahrt.label": "+4 Ausdauer, +3 Motivation",
+  "data.selection.wanderfahrt.label": "+4 Ausdauer, +1 bis +6 Motivation",
   "data.selection.wr5.label": "+6 bis +14 Motivation",
 };
 
@@ -545,7 +545,7 @@ export const dataEn: Record<string, string> = {
   "data.station.s8-event.name": "Event",
   "data.station.s8-event.info": "Event cards for individual rowers.",
   "data.station.s8-wanderfahrt.name": "Rowing Tour",
-  "data.station.s8-wanderfahrt.info": "Pick five juniors (no children): +4 Endurance and +3 Motivation each.",
+  "data.station.s8-wanderfahrt.info": "Pick five juniors (no children): +4 Endurance each. On the way everybody plays the murder game for +1 to +6 Motivation.",
   "data.station.s8-training.name": "Training",
   "data.station.s8-training.info": "Spread training points across your own rowers.",
   "data.station.s8-ereignis.name": "Happening",
@@ -950,6 +950,6 @@ export const dataEn: Record<string, string> = {
   "data.boat.paintrain.name": "Paintrain",
   "data.boat.pizza-express.name": "Pizza-Express",
   "data.selection.basketball.label": "+2 to +10 Motivation",
-  "data.selection.wanderfahrt.label": "+4 Endurance, +3 Motivation",
+  "data.selection.wanderfahrt.label": "+4 Endurance, +1 to +6 Motivation",
   "data.selection.wr5.label": "+6 to +14 Motivation",
 };

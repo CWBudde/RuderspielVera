@@ -99,6 +99,11 @@ const (
 	PhaseRegatta   PhaseKind = "regatta"   // trainer + entries (regatta, ergocup, jtfo)
 	PhaseDraft     PhaseKind = "draft"     // pick one card from the open offer
 	PhaseGameOver  PhaseKind = "gameover"
+
+	// PhaseMurderDay and PhaseMurderVote are the Mörderspiel on the Wanderfahrt (PhaseView.Murder),
+	// one of each per day.
+	PhaseMurderDay  PhaseKind = "murderday"  // send every living own rower to a place
+	PhaseMurderVote PhaseKind = "murdervote" // accuse one living rower
 )
 
 type IncidentKind string
@@ -329,7 +334,8 @@ type PhaseView struct {
 	DraftOffer      []DraftCard      `json:"draftOffer,omitempty"`
 	DraftOrder      []string         `json:"draftOrder,omitempty"` // player IDs
 	SwapRowerID     string           `json:"swapRowerId,omitempty"`
-	Waiting         bool             `json:"waiting"` // viewer already decided, waiting for others
+	Murder          *MurderView      `json:"murder,omitempty"` // murderday, murdervote and stage "murder"
+	Waiting         bool             `json:"waiting"`          // viewer already decided, waiting for others
 
 	// Stage refines ack phases: "setup", "event" (event cards dealt), "ereignis" (global event
 	// revealed), "minigame" (Korbwurf or ergo results, in the prompt) or "result" (lastResult of this station
@@ -352,6 +358,7 @@ const (
 	StageEvent    PhaseStage = "event"
 	StageEreignis PhaseStage = "ereignis"
 	StageMiniGame PhaseStage = "minigame"
+	StageMurder   PhaseStage = "murder" // the Mörderspiel is over, everything is revealed
 	StageResult   PhaseStage = "result"
 )
 
@@ -365,6 +372,47 @@ type MiniGameView struct {
 	// Stat makes it easier: technik for hoops, kraft for ergo, the team mean of geschwindigkeit
 	// for volleyball (simulated tries only).
 	Stat Stat `json:"stat"`
+}
+
+// MurderView is the Mörderspiel as the viewer sees it.
+type MurderView struct {
+	Day    int            `json:"day"` // 1-based
+	Days   int            `json:"days"`
+	Places []string       `json:"places"` // place ids; text "murder.place.<id>"
+	People []MurderPerson `json:"people"` // everybody on the tour, in seat order
+	// MurdererID is only set for the player who owns the murderer, and for all in stage "murder".
+	MurdererID  string `json:"murdererId,omitempty"`
+	VotesNeeded int    `json:"votesNeeded"` // votes that expose a rower
+	// History has one entry per day whose places are known; in the vote phase the last entry is
+	// today and has no votes yet.
+	History []MurderDay `json:"history"`
+	Caught  bool        `json:"caught,omitempty"` // stage "murder": the murderer was exposed
+}
+
+type MurderPerson struct {
+	RowerID  string `json:"rowerId"`
+	PlayerID string `json:"playerId"`
+	// Out: "" still in, "clip" saw the clothes peg, "vote" was exposed by the vote.
+	Out    string `json:"out,omitempty"`
+	Reward int    `json:"reward,omitempty"` // stage "murder": Motivation won
+}
+
+type MurderDay struct {
+	Day      int           `json:"day"`
+	Places   []MurderPlace `json:"places"`
+	VictimID string        `json:"victimId,omitempty"` // rower who saw the clothes peg
+	Votes    []MurderVote  `json:"votes"`
+	Exposed  []string      `json:"exposed"` // rowers voted out this evening
+}
+
+type MurderPlace struct {
+	RowerID string `json:"rowerId"`
+	Place   string `json:"place"`
+}
+
+type MurderVote struct {
+	PlayerID  string `json:"playerId"`
+	AccusedID string `json:"accusedId"` // rower ID
 }
 
 type EreignisView struct {
@@ -506,4 +554,7 @@ type Decision struct {
 	TrainerID   string          `json:"trainerId,omitempty"` // regatta (ignored for ergocup if none)
 	Entries     []Entry         `json:"entries,omitempty"`   // regatta; omitted race = no entry
 	DraftCardID string          `json:"draftCardId,omitempty"`
+	Places      []MurderPlace   `json:"places,omitempty"`    // murderday: every living own rower once
+	ShowClip    bool            `json:"showClip,omitempty"`  // murderday: only the murderer's owner
+	AccusedID   string          `json:"accusedId,omitempty"` // murdervote: a living rower
 }
