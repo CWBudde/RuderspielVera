@@ -72,3 +72,15 @@ members generated from private photos, published with the user's OK (the photos 
 | people/vera-b         | web/src/assets/art/people/vera-b.jpg         | 600x800   | people-vera-b01         | exec-060eeb17-1d5d-4da6-8422-7e1a6d5e817f   | 2026-11-27 | likeness, published                   |
 | people/yara-a         | web/src/assets/art/people/yara-a.jpg         | 600x800   | people-yara-a01         | exec-b73fe65f-451a-4fd0-8288-4bf9fe9d3abc   | 2026-11-27 | likeness, published                   |
 | people/fridtjof       | web/src/assets/art/people/fridtjof.jpg       | 600x800   | people-fridtjof01       | exec-d81ab060-3140-4329-8a5c-ff17aa662b1b   | 2026-11-28 | trainer Fridtjof, named portrait      |
+| people/catha-b        | web/src/assets/art/people/catha-b.jpg        | 600x800   | people-catha-b02        | exec-64e8fbd0-4035-426c-b44f-df92012059c3   | 2026-12-25 | navy tank top, regenerated |
+| people/yukari-b       | web/src/assets/art/people/yukari-b.jpg       | 600x800   | people-yukari-b02       | exec-a4529c15-d9c8-4f0d-9e66-bc50664285fc   | 2026-12-25 | navy tank top, regenerated |
+| people/leni-b         | web/src/assets/art/people/leni-b.jpg         | 600x800   | people-leni-b02         | exec-33134fa5-9fef-46f5-87d0-71fcefc7ffd5   | 2026-12-25 | navy tank top, regenerated |
+| people/nella-kinder   | web/src/assets/art/people/nella-kinder.jpg   | 600x800   | people-nella-kinder02   | exec-4122aa57-9f28-4bb7-bfb1-14600cbcbcfa   | 2026-12-25 | navy tank top, regenerated |
+| people/yasmin-kinder  | web/src/assets/art/people/yasmin-kinder.jpg  | 600x800   | people-yasmin-kinder02  | exec-e711bfd9-6248-4608-a6e2-f0657177dc0d   | 2026-12-25 | navy tank top, regenerated |
+| people/hannah-kinder  | web/src/assets/art/people/hannah-kinder.jpg  | 600x800   | people-hannah-kinder02  | exec-9de0f9f2-48fc-4ebb-b860-e0c21cdfd3cb   | 2026-12-25 | navy tank top, regenerated |
+| people/leyla-b        | web/src/assets/art/people/leyla-b.jpg        | 600x800   | people-leyla-b02        | exec-d7f91f56-f692-44ca-b173-4cc40f313baa   | 2026-12-25 | navy tank top, regenerated |
+| people/paul-b         | web/src/assets/art/people/paul-b.jpg         | 600x800   | people-paul-b02         | exec-deae5497-6584-417b-9202-5b8583c827b3   | 2026-12-25 | navy tank top, regenerated |
+| people/manuel-b       | web/src/assets/art/people/manuel-b.jpg       | 600x800   | people-manuel-b02       | exec-d6e20e44-8b79-4540-ad42-35c461ca3b60   | 2026-12-25 | navy tank top, regenerated |
+| people/leonie-a       | web/src/assets/art/people/leonie-a.jpg       | 600x800   | people-leonie-a02       | exec-3790f045-800f-4d5a-bbcb-e252a40e397f   | 2026-12-25 | navy tank top, regenerated |
+| people/alida-a        | web/src/assets/art/people/alida-a.jpg        | 600x800   | people-alida-a02        | exec-cf5b2018-b750-4e01-a2b5-dc96a2b630d2   | 2026-12-25 | navy tank top, regenerated |
+| people/mala-kinder    | web/src/assets/art/people/mala-kinder.jpg    | 600x800   | people-mala-kinder02    | exec-00896dcf-3692-48c1-ba91-a31f755a6816   | 2026-12-25 | navy tank top, regenerated |
