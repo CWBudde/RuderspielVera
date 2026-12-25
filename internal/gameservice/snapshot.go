@@ -35,8 +35,9 @@ import (
 // guest Ereignisse are not drawn without guests;
 // 22: Kassel camp on exactly 6 rowers, who then play the volleyball mini game;
 // 23: guest clubs reworked: RV Humboldtschule is no guest club, SRV Schillerschule is one;
-// 24: the Wanderfahrt gives +4 Ausdauer only and is followed by the Mörderspiel for Motivation).
-const SnapshotVersion = 24
+// 24: the Wanderfahrt gives +4 Ausdauer only and is followed by the Mörderspiel for Motivation;
+// 25: six more rower cards (Leonie, Alida, Leyla, Paul B, Manuel, Mala) change the deal and drafts).
+const SnapshotVersion = 25
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage

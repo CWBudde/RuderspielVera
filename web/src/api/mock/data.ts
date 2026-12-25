@@ -171,6 +171,7 @@ export const ROWER_NAMES: Record<string, [string, Gender][]> = {
     ["Yasmin", "w"],
     ["Malte", "m"],
     ["Sophia", "w"],
+    ["Mala", "w"],
   ],
   b: [
     ["Vera", "w"],
@@ -200,6 +201,9 @@ export const ROWER_NAMES: Record<string, [string, Gender][]> = {
     ["Lenn", "m"],
     ["Yukari", "w"],
     ["Mia", "w"],
+    ["Leyla", "w"],
+    ["Paul", "m"],
+    ["Manuel", "m"],
   ],
   a: [
     ["Yara", "w"],
@@ -217,6 +221,8 @@ export const ROWER_NAMES: Record<string, [string, Gender][]> = {
     ["Tara", "w"],
     ["Johanna", "w"],
     ["Matilda", "w"],
+    ["Leonie", "w"],
+    ["Alida", "w"],
   ],
 };
 

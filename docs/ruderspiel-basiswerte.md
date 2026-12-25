@@ -74,9 +74,22 @@ Die Werte stammen aus der handschriftlichen Liste. Sie sind Gesamtbasiswerte (Su
 | Johanna   |              89 |
 | Matilda   |              90 |
 
+## Ergänzte Karten (25. Dezember 2026)
+
+Diese sechs Karten stehen nicht auf der handschriftlichen Liste. Ihre Werte sind passend zur Altersklasse festgelegt und können geändert werden.
+
+| Name   | Altersklasse | Gesamtbasiswert |
+| ------ | ------------ | --------------: |
+| Leonie | A-Junioren   |              87 |
+| Alida  | A-Junioren   |              89 |
+| Leyla  | B-Junioren   |              66 |
+| Paul   | B-Junioren   |              76 |
+| Manuel | B-Junioren   |              73 |
+| Mala   | Kinder       |              52 |
+
 ## Kontrolle und offene Punkte
 
-- 55 Karten; jeder ganzzahlige Gesamtbasiswert von 46 bis 100 kommt genau einmal vor.
+- 55 Karten der handschriftlichen Liste (dazu sechs ergänzte); jeder ganzzahlige Gesamtbasiswert von 46 bis 100 kommt genau einmal vor.
 - Matilda ist bei den A-Junioren zweimal aufgeführt (92 und 90). Beide Einträge bleiben erhalten.
 - Die Schreibweisen Arun, Catha, Leen, Niclas und Yara sind anhand der Handschrift gelesen und können bei Bedarf überprüft werden.
 - Mailo: 74; Emilie: 84. Überschriebene Zahlen wurden anhand der sichtbaren Endwerte und der vollständigen Zahlenfolge interpretiert.

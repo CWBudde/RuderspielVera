@@ -87,7 +87,7 @@ _Trainingslager_ (30 points, spread over at most 5 rowers, free split). Wanderfa
 (no Kinder): +4 Ausdauer each, then the Mörderspiel for +1 to +6 Motivation (`docs/poc-rules.md` §3). RVH-Herbstsprint and RVB-Endspurt are separate regattas; game ends
 after RVB.
 
-**Rowers.** 55 cards from §14. Ranking: A-Junioren 100…86 (Michel 100), B-Junioren 85…59, Kinder 58…46
+**Rowers.** 61 cards from §14. Ranking: A-Junioren 100…86 (Michel 100), B-Junioren 85…59, Kinder 58…46
 (sum of the five stats). `cmd/gendata` splits each sum by one of five archetypes (Kraftpaket,
 Ausdauerläufer, Sprinter, Techniker, Kämpferherz) with seeded jitter, every stat ≥ 5; output committed
 as JSON and hand-editable. Gender per name from a table in the generator (unknown/ambiguous names
@@ -174,7 +174,7 @@ Two personalities: "Taktiker" and "Bauchgefühl" (more noise).
 ### Phase 1 – Rules data + PoC rule spec
 
 `docs/poc-rules.md`; `internal/data/*.json`; `cmd/gendata` + generated `rowers.json`; loaders with
-validation tests (55 rowers, unique IDs, every stat ≥ 5, sums match ranks, calendar has 52 stations).
+validation tests (61 rowers, unique IDs, every stat ≥ 5, sums match ranks, calendar has 52 stations).
 
 ### Phase 2 – Engine
 

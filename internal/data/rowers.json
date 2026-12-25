@@ -120,6 +120,16 @@
     "artKey": "rower-a-w"
   },
   {
+    "id": "alida-a",
+    "name": "Alida",
+    "age": "a",
+    "gender": "w",
+    "archetype": "Ausdauerläufer",
+    "rank": 89,
+    "stats": { "ausdauer": 29, "geschwindigkeit": 13, "kraft": 15, "motivation": 15, "technik": 17 },
+    "artKey": "rower-a-w"
+  },
+  {
     "id": "annabelle-a",
     "name": "Annabelle",
     "age": "a",
@@ -138,6 +148,16 @@
     "rank": 87,
     "stats": { "ausdauer": 16, "geschwindigkeit": 15, "kraft": 28, "motivation": 16, "technik": 12 },
     "artKey": "rower-b-m"
+  },
+  {
+    "id": "leonie-a",
+    "name": "Leonie",
+    "age": "a",
+    "gender": "w",
+    "archetype": "Techniker",
+    "rank": 87,
+    "stats": { "ausdauer": 14, "geschwindigkeit": 17, "kraft": 16, "motivation": 13, "technik": 27 },
+    "artKey": "rower-a-w"
   },
   {
     "id": "lea-a",
@@ -250,6 +270,16 @@
     "artKey": "rower-b-m"
   },
   {
+    "id": "paul-b",
+    "name": "Paul",
+    "age": "b",
+    "gender": "m",
+    "archetype": "Kämpferherz",
+    "rank": 76,
+    "stats": { "ausdauer": 15, "geschwindigkeit": 14, "kraft": 13, "motivation": 21, "technik": 13 },
+    "artKey": "rower-b-m"
+  },
+  {
     "id": "tobias-b",
     "name": "Tobias",
     "age": "b",
@@ -278,6 +308,16 @@
     "rank": 73,
     "stats": { "ausdauer": 15, "geschwindigkeit": 12, "kraft": 13, "motivation": 19, "technik": 14 },
     "artKey": "rower-b-w"
+  },
+  {
+    "id": "manuel-b",
+    "name": "Manuel",
+    "age": "b",
+    "gender": "m",
+    "archetype": "Sprinter",
+    "rank": 73,
+    "stats": { "ausdauer": 10, "geschwindigkeit": 24, "kraft": 13, "motivation": 11, "technik": 15 },
+    "artKey": "rower-b-m"
   },
   {
     "id": "jonas-b",
@@ -348,6 +388,16 @@
     "rank": 66,
     "stats": { "ausdauer": 23, "geschwindigkeit": 10, "kraft": 11, "motivation": 12, "technik": 10 },
     "artKey": "rower-b-m"
+  },
+  {
+    "id": "leyla-b",
+    "name": "Leyla",
+    "age": "b",
+    "gender": "w",
+    "archetype": "Sprinter",
+    "rank": 66,
+    "stats": { "ausdauer": 10, "geschwindigkeit": 18, "kraft": 14, "motivation": 11, "technik": 13 },
+    "artKey": "rower-b-w"
   },
   {
     "id": "leni-b",
@@ -487,6 +537,16 @@
     "archetype": "Techniker",
     "rank": 52,
     "stats": { "ausdauer": 10, "geschwindigkeit": 10, "kraft": 9, "motivation": 8, "technik": 15 },
+    "artKey": "rower-kinder-w"
+  },
+  {
+    "id": "mala-kinder",
+    "name": "Mala",
+    "age": "kinder",
+    "gender": "w",
+    "archetype": "Kämpferherz",
+    "rank": 52,
+    "stats": { "ausdauer": 9, "geschwindigkeit": 10, "kraft": 9, "motivation": 15, "technik": 9 },
     "artKey": "rower-kinder-w"
   },
   {

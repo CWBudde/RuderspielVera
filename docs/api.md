@@ -228,7 +228,7 @@ resolves and opens the next phase.
   16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
   trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains; 21: guest crews are real clubs per race and
   only play when the game asks for them; 22: see `snapshot.go`; 23: RV Humboldtschule is no guest club, SRV
-  Schillerschule is one; 24: Mörderspiel on the Wanderfahrt).
+  Schillerschule is one; 24: Mörderspiel on the Wanderfahrt; 25: see `snapshot.go`).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

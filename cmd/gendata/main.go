@@ -2,8 +2,9 @@
 //
 // Every rower gets a rank (the SUM of the five starting stats, Regelwerk §5.3) from the handwritten
 // list in docs/ruderspiel-basiswerte.md: A-Junioren 84…100 (Michel = 100), B-Junioren 58…93,
-// Kinder 46…59; every value from 46 to 100 occurs exactly once. The sum is split by one of five archetypes with
-// seeded jitter; every stat is at least 5. The output is committed and may be hand-edited afterwards
+// Kinder 46…59; the 55 cards of that list use every value from 46 to 100 exactly once, the six cards
+// added later (see additions) share values. The sum is split by one of five archetypes with seeded
+// jitter; every stat is at least 5. The output is committed and may be hand-edited afterwards
 // (the loader validates that the stats still add up to the rank).
 package main
 
@@ -14,6 +15,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -62,6 +64,18 @@ var (
 	aJuniorenRanks = []int{91, 92, 86, 88, 84, 97, 96, 98, 99, 100, 95, 94, 85, 89, 90}
 )
 
+// additions are the cards added after the handwritten list, with ranks and archetypes chosen to fit
+// their age group. They are generated after all other cards, so those keep their archetype and jitter:
+// append new names at the end.
+var additions = []addition{
+	{"a", "Leonie", "Techniker", 87},
+	{"a", "Alida", "Ausdauerläufer", 89},
+	{"b", "Leyla", "Sprinter", 66},
+	{"b", "Paul", "Kämpferherz", 76},
+	{"b", "Manuel", "Sprinter", 73},
+	{"kinder", "Mala", "Kämpferherz", 52},
+}
+
 // genders maps every first name to "w" (Mädchen) or "m" (Jungen). Names marked guessed in
 // docs/poc-rules.md must be confirmed by the family.
 var genders = map[string]string{
@@ -73,6 +87,7 @@ var genders = map[string]string{
 	"Mia":  "w",
 	"Yara": "w", "Matilda": "w", "Annabelle": "w", "Emilie": "w", "Jonathan": "m", "Maxi": "m", "Fabi": "m",
 	"Niclas": "m", "Michel": "m", "Jonte": "m", "Simon": "m", "Tara": "w",
+	"Leonie": "w", "Alida": "w", "Leyla": "w", "Manuel": "m", "Mala": "w",
 }
 
 type rower struct {
@@ -128,6 +143,13 @@ func main() {
 	fmt.Printf("wrote %d rowers to %s\n", len(rowers), *out)
 }
 
+type addition struct {
+	age       string
+	name      string
+	archetype string
+	rank      int
+}
+
 type group struct {
 	age   string
 	names []string
@@ -180,7 +202,40 @@ func generate(seed uint64) ([]rower, error) {
 		}
 	}
 
+	all, err := appendAdditions(rng, all)
+	if err != nil {
+		return nil, err
+	}
+
 	sort.SliceStable(all, func(i, j int) bool { return all[i].Rank > all[j].Rank })
+
+	return all, nil
+}
+
+// appendAdditions generates the additions and appends them to all.
+func appendAdditions(rng *rand.Rand, all []rower) ([]rower, error) {
+	for _, add := range additions {
+		gender, ok := genders[add.name]
+		if !ok {
+			return nil, fmt.Errorf("no gender for %q", add.name)
+		}
+
+		id := slugify(add.name) + "-" + add.age
+		if slices.ContainsFunc(all, func(r rower) bool { return r.ID == id }) {
+			return nil, fmt.Errorf("duplicate rower id %q", id)
+		}
+
+		archIdx := slices.IndexFunc(archetypes, func(a archetype) bool { return a.Name == add.archetype })
+		if archIdx < 0 {
+			return nil, fmt.Errorf("unknown archetype %q of %q", add.archetype, add.name)
+		}
+
+		arch := archetypes[archIdx]
+		all = append(all, rower{
+			ID: id, Name: add.name, Age: add.age, Gender: gender, Archetype: arch.Name,
+			Rank: add.rank, Stats: split(rng, add.rank, arch), ArtKey: "rower-" + add.age + "-" + gender,
+		})
+	}
 
 	return all, nil
 }
