@@ -2,7 +2,7 @@
 
 **Stand:** 27. November 2026  
 **Status:** Gemeinsamer Regelentwurf für Brettspiel und Computerspiel  
-**Mitspieler:** 2–4
+**Mitspieler:** 2–5
 
 Dieses Dokument führt die handschriftlichen Aufzeichnungen und die anschließend gemeinsam besprochenen Regeln zusammen. Neuere ausdrücklich getroffene Entscheidungen haben Vorrang vor älteren Notizen. Noch nicht festgelegte Details sind mit **Offen** oder **Vorläufig** gekennzeichnet. Die Namen im Kartenverzeichnis sind nach der Handschrift übertragen und teilweise noch zu überprüfen.
 

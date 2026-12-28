@@ -2,7 +2,7 @@
 
 A multiplayer rowing-management game, designed as both a board game and a computer game. Each player
 runs a rowing club through a season: draft rowers and boats, train crews, handle events and race at
-regattas. 2–4 players per game; open seats can be filled by bots.
+regattas. 2–5 players per game; open seats can be filled by bots.
 
 - Live server: <https://ruderspiel.pcjv.de>
 - Static build (engine runs in the browser as WebAssembly): GitHub Pages, deployed from `main`

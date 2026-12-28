@@ -72,7 +72,7 @@ Yara (w).
 
 - Designer rule: the first name group of §14.5 are the city boats (_städtische Boote_), value
   1 (1x), 2 (2x) and 4 (4x). At the start every player is dealt one random city boat per class; if
-  a class has fewer boats than players (2x and 4x with 4 players), the shortfall is dealt as
+  a class has fewer boats than players (2x and 4x with 4 players, every class with 5), the shortfall is dealt as
   copies. Undealt city boats go into the draft pool. The outlined second group (value 8–10) goes
   into the draft pool:
 
@@ -149,7 +149,7 @@ random walk:
 - The cards show the mood and an arrow for the change since the previous section; the bots include
   it in their trainer choice.
 
-### 2.5 Starting deal (any player count 2–4)
+### 2.5 Starting deal (any player count 2–5)
 
 - Starting rowers per player depend on the player count (designer rule, `deal.rowersByPlayers`), at
   least 1 girl and 1 boy per age group, otherwise random:
@@ -159,11 +159,12 @@ random walk:
   |       2 |      6 |         13 |          7 |         26 |                9 |
   |       3 |      4 |          9 |          5 |         18 |                7 |
   |       4 |      3 |          4 |          3 |         10 |               21 |
+  |       5 |      2 |          5 |          3 |         10 |               11 |
 
   With 3 players 2 Kinder, 3 B-Junioren and 2 A-Junioren remain for the draft.
 
 - One random city boat per class, the eight Kraftwerk and 2 random trainers per player. Remaining
-  trainers (4 with 3 players), undealt city boats and the outlined boats go into the draft pool.
+  trainers (4 with 3 players, none with 5), undealt city boats and the outlined boats go into the draft pool.
 
 ## 3. Training and special stations
 
@@ -406,8 +407,8 @@ only. Like every competition it is followed by a draft round.
 
 ### 4.4 JTFO (§11.4)
 
-- PoC assumption: variant by player count: 2 → C (2x + 4x + 4x), 3 → B (2x + 4x + 2x), 4 → A
-  (2x + 2x + 2x). All ages and genders allowed.
+- PoC assumption: variant by player count: 2 → C (2x + 4x + 4x), 3 → B (2x + 4x + 2x), 4 and
+  5 → A (2x + 2x + 2x). All ages and genders allowed.
 - Each boat is scored and gets its own incident roll, and each race is ranked with its guest crew
   and awards its medals like any race (one per crew member). Team score = sum of the boats; a
   capsized or broken boat contributes 0. The team ranking awards an extra team medal (gold/silver)

@@ -186,7 +186,7 @@ func TestBotsNeverRejected(t *testing.T) {
 func TestBotsOtherPlayerCounts(t *testing.T) {
 	t.Parallel()
 
-	for _, n := range []int{2, 4} {
+	for _, n := range []int{2, 4, 5} {
 		for seed := uint64(1); seed <= 10; seed++ {
 			ds := make([]decider, n)
 			for i := range ds {

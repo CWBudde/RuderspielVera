@@ -7,10 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	"ruderspiel/internal/data"
 	"ruderspiel/internal/engine"
 )
 
-// Multiplayer lobby: the host opens a game with 2..4 seats and gets a short join code. Others
+// Multiplayer lobby: the host opens a game with 2..5 seats and gets a short join code. Others
 // join with the code while the lobby is open; each joiner gets the next seat (p2, p3, …) and a
 // token of their own. The host starts the game; seats nobody took are filled with bots. Until
 // the start there is no engine.Game, only the seed and the joined players (gameEntry.cfg).
@@ -18,13 +19,13 @@ import (
 // Lobby is the multiplayer part of a game entry (persisted in the snapshot).
 type Lobby struct {
 	Code    string `json:"code"`    // join code, e.g. "K7QM2X"
-	Seats   int    `json:"seats"`   // total seats (humans + bots), 2..4
+	Seats   int    `json:"seats"`   // total seats (humans + bots), 2..5
 	Started bool   `json:"started"` // the host started the game
 }
 
 const (
-	minSeats   = 2
-	maxSeats   = 4
+	minSeats   = data.MinPlayers
+	maxSeats   = data.MaxPlayers
 	codeLength = 6
 	// codeAlphabet leaves out look-alikes (0/O, 1/I/L) so a code can be read out at the table.
 	codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"

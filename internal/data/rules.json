@@ -76,7 +76,8 @@
     "rowersByPlayers": {
       "2": { "kinder": 6, "b": 13, "a": 7 },
       "3": { "kinder": 4, "b": 9, "a": 5 },
-      "4": { "kinder": 3, "b": 4, "a": 3 }
+      "4": { "kinder": 3, "b": 4, "a": 3 },
+      "5": { "kinder": 2, "b": 5, "a": 3 }
     },
     "minPerGender": 1,
     "trainers": 2
@@ -85,7 +86,7 @@
   "medalPoints": { "gold": 2, "silver": 1 },
   "winMotivation": { "value": 1, "competitions": 3, "medals": ["gold", "silber"] },
   "loanBoatValue": 0,
-  "jtfoVariants": { "2": "C", "3": "B", "4": "A" },
+  "jtfoVariants": { "2": "C", "3": "B", "4": "A", "5": "A" },
   "boatValuePerSeat": false,
   "trainerPerSeat": true,
   "boatValueFactor": 2.5,

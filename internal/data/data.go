@@ -688,6 +688,13 @@ func (d *Data) EventType(t string) *EventType {
 	return nil
 }
 
+// MinPlayers and MaxPlayers bound the seats of a game; rules.json has a deal and a JTFO variant
+// for every count in between.
+const (
+	MinPlayers = 2
+	MaxPlayers = 5
+)
+
 // RacesFor returns the races of a competition for the given number of players (JTFO variants).
 func (d *Data) RacesFor(c *Competition, players int) []Race {
 	if len(c.Variants) == 0 {

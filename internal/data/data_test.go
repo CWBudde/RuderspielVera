@@ -92,7 +92,7 @@ func TestCompetitionStations(t *testing.T) {
 				t.Fatalf("station %s has no competition", s.ID)
 			}
 
-			for _, n := range []int{2, 3, 4} {
+			for n := MinPlayers; n <= MaxPlayers; n++ {
 				if len(d.RacesFor(c, n)) == 0 {
 					t.Errorf("%s: no races for %d players", s.ID, n)
 				}

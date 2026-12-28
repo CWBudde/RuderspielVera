@@ -237,7 +237,7 @@ export function joinCodeFromUrl(): string {
 /** A seat can move to another device only if it lives on the Go server (not wasm, not the mock). */
 export const resumeAvailable = (s: Session) => multiplayerAvailable && !s.mock;
 
-// Game ids and tokens are hex, player ids "p1".."p4": "gameId.playerId.token" is compact and URL-safe.
+// Game ids and tokens are hex, player ids "p1".."p5": "gameId.playerId.token" is compact and URL-safe.
 const RESUME_PART = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**

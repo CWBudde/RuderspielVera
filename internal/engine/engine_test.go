@@ -122,7 +122,7 @@ func TestDealCityBoats(t *testing.T) {
 
 	values := map[BoatClass]int{Boat1x: 1, Boat2x: 2, Boat4x: 4, Boat8x: 8}
 
-	for _, tc := range []struct{ players, poolCity int }{{2, 4}, {3, 1}, {4, 0}} {
+	for _, tc := range []struct{ players, poolCity int }{{2, 4}, {3, 1}, {4, 0}, {5, 0}} {
 		cfg := Config{Seed: 11}
 		for i := range tc.players {
 			cfg.Players = append(cfg.Players, PlayerConfig{ID: fmt.Sprintf("p%d", i+1)})
@@ -178,6 +178,7 @@ func TestDealByPlayerCount(t *testing.T) {
 		{2, map[AgeGroup]int{AgeKinder: 6, AgeB: 13, AgeA: 7}, 9},
 		{3, map[AgeGroup]int{AgeKinder: 4, AgeB: 9, AgeA: 5}, 7},
 		{4, map[AgeGroup]int{AgeKinder: 3, AgeB: 4, AgeA: 3}, 21},
+		{5, map[AgeGroup]int{AgeKinder: 2, AgeB: 5, AgeA: 3}, 11},
 	} {
 		cfg := Config{Seed: 7}
 		for i := range tc.players {
@@ -220,7 +221,7 @@ func TestNewRejectsBadConfig(t *testing.T) {
 	for _, cfg := range []Config{
 		{Players: []PlayerConfig{{ID: "a"}}},
 		{Players: []PlayerConfig{{ID: "a"}, {ID: "a"}}},
-		{Players: []PlayerConfig{{ID: "a"}, {ID: "b"}, {ID: "c"}, {ID: "d"}, {ID: "e"}}},
+		{Players: []PlayerConfig{{ID: "a"}, {ID: "b"}, {ID: "c"}, {ID: "d"}, {ID: "e"}, {ID: "f"}}},
 	} {
 		_, err := New(cfg)
 		if err == nil {

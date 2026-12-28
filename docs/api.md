@@ -36,7 +36,7 @@ free own boat. The wasm build exposes it as `getSuggestion(gameId, token)`.
 
 | Method | Path                       | Body                                             | Response                                             |
 | ------ | -------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
-| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..4, "guests": false}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
+| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..5, "guests": false}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
 | POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                 | 201 same shape, next seat (`p2`, `p3`, …)            |
 | GET    | `/api/games/{id}/lobby`    | bearer token                                     | `LobbyView` (also after the start, then incl. bots)  |
 | POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                  | `GameView`; free seats are filled with bots          |

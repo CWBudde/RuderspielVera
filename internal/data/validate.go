@@ -732,12 +732,12 @@ func (d *Data) raceSets(p *problems, id string, c *Competition) [][]Race {
 		return [][]Race{c.Races}
 	}
 
-	raceSets := make([][]Race, 0, 3)
+	raceSets := make([][]Race, 0, MaxPlayers-MinPlayers+1)
 
-	for _, n := range []string{"2", "3", "4"} {
-		v, ok := c.Variants[d.Rules.JTFOVariants[n]]
+	for n := MinPlayers; n <= MaxPlayers; n++ {
+		v, ok := c.Variants[d.Rules.JTFOVariants[strconv.Itoa(n)]]
 		if !ok {
-			p.addf("competition %s: no variant for %s players", id, n)
+			p.addf("competition %s: no variant for %d players", id, n)
 		}
 
 		raceSets = append(raceSets, v)
@@ -807,7 +807,7 @@ func (d *Data) validateDealRowers(p *problems) {
 
 	minG := d.Rules.Deal.MinPerGender
 
-	for players := 2; players <= 4; players++ {
+	for players := MinPlayers; players <= MaxPlayers; players++ {
 		counts, ok := d.Rules.Deal.RowersByPlayers[strconv.Itoa(players)]
 		if !ok {
 			p.addf("rules: deal.rowersByPlayers has no entry for %d players", players)

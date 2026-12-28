@@ -95,7 +95,7 @@ flagged in docs for the family to confirm). Duplicates (Matilda ×2, Johann, Jus
 Johanna) get unique IDs and an age suffix in the UI.
 
 **Deal (3 players).** 18 rowers each: 4 Kinder, 9 B-, 5 A-Junioren (2 players: 6/13/7, 4 players:
-3/4/3; `rules.json` `deal.rowersByPlayers`), at least 1 girl and 1 boy per age group, random. The
+3/4/3, 5 players: 2/5/3; `rules.json` `deal.rowersByPlayers`), at least 1 girl and 1 boy per age group, random. The
 remaining rower(s) form the pool. Each player: city 1x/2x/4x (value 3) and 2
 random trainers. Remaining trainers (4) and the 22 named boats are distributed via **draft**: after
 every scored competition each player picks 1 card from an open offer of (players+1) cards (mix of
@@ -235,7 +235,7 @@ layout/flow issues; README with `just dev`.
 8. **Persistence**: PostgreSQL (games, players, decision log; snapshots every N decisions), migrations
    with goose, sqlc queries; replay on load.
 9. **Accounts + lobby**: lightweight accounts (name + magic link or simple password), create/join game
-   by code, seat bots in empty seats, 2–4 players (deal tables per §4 for 2/3/4 players).
+   by code, seat bots in empty seats, 2–5 players (deal tables per §4 for 2/3/4/5 players).
 10. **Realtime multiplayer**: WebSocket per game (`coder/websocket`), server pushes view diffs; phase
     status ("wartet auf Vera…"), optional decision timers with bot fallback, reconnect/resume,
     take-over of a disconnected seat by a bot; anti-cheat via server authority + hidden-info views.

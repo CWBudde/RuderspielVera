@@ -127,9 +127,9 @@ func TestLobbyErrors(t *testing.T) {
 
 	var eb ErrorBody
 
-	st := cl.do("POST", "/api/lobbies", "", gameservice.CreateLobbyRequest{Seats: 5}, &eb)
+	st := cl.do("POST", "/api/lobbies", "", gameservice.CreateLobbyRequest{Seats: 6}, &eb)
 	if st != http.StatusBadRequest || eb.Error != "err.seatCount" {
-		t.Fatalf("5 seats: %d %q", st, eb.Error)
+		t.Fatalf("6 seats: %d %q", st, eb.Error)
 	}
 
 	st = cl.do("POST", "/api/lobbies/ZZZZZZ/join", "", gameservice.JoinLobbyRequest{}, &eb)
@@ -148,5 +148,64 @@ func TestLobbyErrors(t *testing.T) {
 	st = cl.do("POST", join, "", gameservice.JoinLobbyRequest{PlayerName: "C"}, &eb)
 	if st != http.StatusConflict || eb.Error != "err.lobbyFull" {
 		t.Fatalf("full: %d %q", st, eb.Error)
+	}
+}
+
+// TestFivePlayerLobby fills all five seats with humans and starts the game.
+func TestFivePlayerLobby(t *testing.T) {
+	t.Parallel()
+
+	_, cl := newTestServer(t, "")
+
+	var host gameservice.LobbyResponse
+
+	st := cl.do("POST", "/api/lobbies", "", gameservice.CreateLobbyRequest{PlayerName: "A", Seats: 5}, &host)
+	if st != http.StatusCreated {
+		t.Fatalf("create: %d", st)
+	}
+
+	join := "/api/lobbies/" + host.Lobby.Code + "/join"
+
+	for _, name := range []string{"B", "C", "D", "E"} {
+		if st := cl.do("POST", join, "", gameservice.JoinLobbyRequest{PlayerName: name}, nil); st != http.StatusCreated {
+			t.Fatalf("join %s: %d", name, st)
+		}
+	}
+
+	var eb ErrorBody
+
+	st = cl.do("POST", join, "", gameservice.JoinLobbyRequest{PlayerName: "F"}, &eb)
+	if st != http.StatusConflict || eb.Error != "err.lobbyFull" {
+		t.Fatalf("sixth player: %d %q", st, eb.Error)
+	}
+
+	var view engine.GameView
+
+	st = cl.do("POST", "/api/games/"+host.GameID+"/start", host.Token, nil, &view)
+	if st != http.StatusOK || len(view.Players) != 5 || view.Players[4].IsBot || view.Players[4].Name != "E" {
+		t.Fatalf("start: %d, players %+v", st, view.Players)
+	}
+}
+
+// TestFiveSeatLobbyFillsBots starts a five-seat lobby with only the host: four named bots join.
+func TestFiveSeatLobbyFillsBots(t *testing.T) {
+	t.Parallel()
+
+	_, cl := newTestServer(t, "")
+
+	var host gameservice.LobbyResponse
+	cl.do("POST", "/api/lobbies", "", gameservice.CreateLobbyRequest{PlayerName: "A", Seats: 5}, &host)
+
+	var view engine.GameView
+
+	st := cl.do("POST", "/api/games/"+host.GameID+"/start", host.Token, nil, &view)
+	if st != http.StatusOK || len(view.Players) != 5 {
+		t.Fatalf("start: %d, players %+v", st, view.Players)
+	}
+
+	for _, p := range view.Players[1:] {
+		if !p.IsBot || p.Name == "" {
+			t.Errorf("seat %s: %+v, want a named bot", p.ID, p)
+		}
 	}
 }

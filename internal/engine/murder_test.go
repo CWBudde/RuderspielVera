@@ -15,7 +15,7 @@ func murderGame(tb testing.TB, players, perPlayer int) (*Game, *murderState) {
 	tb.Helper()
 
 	cfg := Config{Seed: 11}
-	for _, id := range []string{"p1", "p2", "p3", "p4"}[:players] {
+	for _, id := range []string{"p1", "p2", "p3", "p4", "p5"}[:players] {
 		cfg.Players = append(cfg.Players, PlayerConfig{ID: id, Name: id})
 	}
 
@@ -181,7 +181,9 @@ func TestMurderVictimAtSamePlace(t *testing.T) {
 func TestMurderVoteThreshold(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct{ players, votes, want int }{{2, 1, 1}, {3, 2, 1}, {3, 1, 0}, {4, 2, 1}, {4, 1, 0}} {
+	for _, tc := range []struct{ players, votes, want int }{
+		{2, 1, 1}, {3, 2, 1}, {3, 1, 0}, {4, 2, 1}, {4, 1, 0}, {5, 3, 1}, {5, 2, 0},
+	} {
 		g, state := murderGame(t, tc.players, 5)
 		murderDay(t, g, false, atTheLake)
 

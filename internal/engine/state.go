@@ -14,7 +14,7 @@ import (
 type Config struct {
 	GameID  string         `json:"gameId,omitempty"`
 	Seed    uint64         `json:"seed"`
-	Players []PlayerConfig `json:"players"` // seat order; 2–4 players
+	Players []PlayerConfig `json:"players"` // seat order; data.MinPlayers to data.MaxPlayers players
 	// Guests lets real clubs start as guest crews (competitions.json race guests). Off by default.
 	Guests bool `json:"guests,omitempty"`
 }
@@ -149,7 +149,7 @@ type Game struct {
 
 // Config errors returned by New.
 var (
-	ErrPlayerCount = errors.New("2 to 4 players required")
+	ErrPlayerCount = fmt.Errorf("%d to %d players required", data.MinPlayers, data.MaxPlayers)
 	ErrBadPlayerID = errors.New("empty or duplicate player ID")
 )
 
@@ -160,7 +160,7 @@ func New(cfg Config) (*Game, error) {
 		return nil, fmt.Errorf("rule data: %w", err)
 	}
 
-	if n := len(cfg.Players); n < 2 || n > 4 {
+	if n := len(cfg.Players); n < data.MinPlayers || n > data.MaxPlayers {
 		return nil, fmt.Errorf("%w, got %d", ErrPlayerCount, n)
 	}
 

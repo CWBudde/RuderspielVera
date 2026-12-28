@@ -37,7 +37,7 @@ type gameStats struct {
 func main() {
 	games := flag.Int("games", 500, "number of seasons")
 	seed := flag.Uint64("seed", 1, "first game seed")
-	players := flag.Int("players", 3, "players per game (2-4)")
+	players := flag.Int("players", 3, "players per game (2-5)")
 	mode := flag.String("mode", "default", "personalities: default (bot.PersonalityFor), taktiker, bauch, rotate")
 	workers := flag.Int("workers", runtime.NumCPU(), "parallel games")
 	guests := flag.Bool("guests", false, "play with guest crews (real clubs)")
@@ -518,9 +518,9 @@ func reportRaces(out []gameStats, players int) {
 	}
 
 	n := st.races.n
-	fmt.Printf("Races: %.1f player entries per race; races with 0/1/2/3/4 entrants: %s / %s / %s / %s / %s\n",
+	fmt.Printf("Races: %.1f player entries per race; races with 0/1/2/3/4/5 entrants: %s / %s / %s / %s / %s / %s\n",
 		st.entries.mean(), pct(st.byCount[0], n), pct(st.byCount[1], n), pct(st.byCount[2], n),
-		pct(st.byCount[3], n), pct(st.byCount[4], n))
+		pct(st.byCount[3], n), pct(st.byCount[4], n), pct(st.byCount[5], n))
 
 	if st.guestGold.n > 0 {
 		fmt.Printf("  a guest crew won %s of contested races; ", pct(st.guestRace.sum, st.guestRace.n))

@@ -112,10 +112,10 @@ type Service struct {
 	done      chan struct{} // closed when the janitor goroutine has returned
 }
 
-// Bot display names per bot index (seat 1..3).
+// Bot display names per bot index (seat 1..4); one for every seat but the host's.
 //
 //nolint:gochecknoglobals // read-only name table
-var botNames = []string{"Ruderclub Ihme", "Leine-Ruderer", "RV Maschsee"}
+var botNames = []string{"Ruderclub Ihme", "Leine-Ruderer", "RV Maschsee", "RC Calenberg"}
 
 const (
 	maxNameLen  = 24

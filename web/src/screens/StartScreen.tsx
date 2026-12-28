@@ -23,7 +23,7 @@ interface Props {
 const NAME_KEY = "ruderspiel.name";
 const GUESTS_KEY = "ruderspiel.guests";
 
-const SEAT_OPTIONS = [2, 3, 4];
+const SEAT_OPTIONS = [2, 3, 4, 5];
 const CODE_LENGTH = 6;
 
 export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoin, onResume, initialCode }: Props) {
@@ -164,7 +164,7 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
                 <p className="text-sm font-semibold" id="seats-label">
                   {t("lobby.seatsLabel")}
                 </p>
-                <div role="radiogroup" aria-labelledby="seats-label" className="mt-1 grid grid-cols-3 gap-2">
+                <div role="radiogroup" aria-labelledby="seats-label" className="mt-1 grid grid-cols-4 gap-2">
                   {SEAT_OPTIONS.map((n) => (
                     <button
                       key={n}
