@@ -209,3 +209,38 @@ func TestFiveSeatLobbyFillsBots(t *testing.T) {
 		}
 	}
 }
+
+// TestMordLobby opens a six-seat Mord lobby, joins once and starts: four bots fill up.
+func TestMordLobby(t *testing.T) {
+	t.Parallel()
+
+	_, cl := newTestServer(t, "")
+
+	var eb ErrorBody
+
+	for _, req := range []gameservice.CreateLobbyRequest{
+		{Seats: 2, Mode: engine.ModeMord}, {Seats: 7, Mode: engine.ModeMord}, {Seats: 6}, {Seats: 3, Mode: "nope"},
+	} {
+		if st := cl.do("POST", "/api/lobbies", "", req, &eb); st != http.StatusBadRequest {
+			t.Errorf("%+v: %d %q", req, st, eb.Error)
+		}
+	}
+
+	var host, guest gameservice.LobbyResponse
+
+	cl.do("POST", "/api/lobbies", "",
+		gameservice.CreateLobbyRequest{PlayerName: "A", Seats: 6, Mode: engine.ModeMord}, &host)
+	cl.do("POST", "/api/lobbies/"+host.Lobby.Code+"/join", "", gameservice.JoinLobbyRequest{PlayerName: "B"}, &guest)
+
+	if guest.Lobby.Mode != engine.ModeMord {
+		t.Fatalf("guest sees mode %q", guest.Lobby.Mode)
+	}
+
+	var view engine.GameView
+
+	st := cl.do("POST", "/api/games/"+host.GameID+"/start", host.Token, nil, &view)
+	if st != http.StatusOK || view.Mode != engine.ModeMord || len(view.Players) != 6 ||
+		view.Phase.Kind != engine.PhaseMurderDay {
+		t.Fatalf("start: %d, mode %q, %d players, %s", st, view.Mode, len(view.Players), view.Phase.Kind)
+	}
+}

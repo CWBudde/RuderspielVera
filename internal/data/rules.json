@@ -70,6 +70,28 @@
     "11": "herbst",
     "12": "herbst"
   },
+  "mord": {
+    "ages": ["b", "a"],
+    "points": { "rowerLeft": 1, "rightVote": 1, "victim": 1, "escaped": 2 },
+    "byPlayers": {
+      "3": { "murderers": 1, "rowers": 5, "days": 5, "votes": 2, "places": ["zelt", "badestelle"] },
+      "4": { "murderers": 1, "rowers": 5, "days": 6, "votes": 3, "places": ["zelt", "badestelle", "bootssteg"] },
+      "5": {
+        "murderers": 2,
+        "rowers": 4,
+        "days": 6,
+        "votes": 3,
+        "places": ["zelt", "badestelle", "bootssteg", "lagerfeuer"]
+      },
+      "6": {
+        "murderers": 2,
+        "rowers": 4,
+        "days": 7,
+        "votes": 4,
+        "places": ["zelt", "badestelle", "bootssteg", "lagerfeuer", "eisdiele"]
+      }
+    }
+  },
   "eventCardsPerStation": [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2],
   "comebackBoost": 3,
   "deal": {

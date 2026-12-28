@@ -67,7 +67,9 @@ func autoDecision(g *Game, pid string, rng *rand.Rand) Decision {
 			}
 		}
 
-		dec.ShowClip = pv.Murder.MurdererID != "" && rng.IntN(4) > 0
+		dec.ShowClip = slices.ContainsFunc(pv.Murder.People, func(p MurderPerson) bool {
+			return p.PlayerID == pid && p.Out == "" && slices.Contains(pv.Murder.MurdererIDs, p.RowerID)
+		}) && rng.IntN(4) > 0
 	case PhaseMurderVote:
 		for _, i := range rng.Perm(len(pv.Murder.People)) {
 			if p := pv.Murder.People[i]; p.Out == "" {

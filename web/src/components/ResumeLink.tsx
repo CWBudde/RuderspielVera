@@ -3,7 +3,7 @@ import { Check, MonitorSmartphone } from "lucide-react";
 import { resumeAvailable, resumeLink, type Session } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { t } from "@/i18n";
+import { gameTitle, t } from "@/i18n";
 
 /**
  * "Continue on another device": shares (or copies) the personal resume link of this seat, with a
@@ -17,7 +17,7 @@ export function ResumeLink({ session, className }: { session: Session; className
     const url = resumeLink(session);
     try {
       if (navigator.share) {
-        await navigator.share({ title: t("app.title"), text: t("resume.shareText"), url });
+        await navigator.share({ title: gameTitle(), text: t("resume.shareText"), url });
         return;
       }
       await navigator.clipboard.writeText(url);

@@ -502,6 +502,8 @@ function startMurder(s: MockState, yours: string[]) {
         days: MURDER_DAYS,
         places: ["zelt", "badestelle"],
         people,
+        murdererIds: [],
+        murderers: 1,
         votesNeeded: Math.ceil(s.players.length / 2),
         history: [],
       },
@@ -533,7 +535,7 @@ function playMurder(s: MockState, d: Decision) {
       const shows = ownerOf(m.murdererId) === YOU ? !!d.showClip : true;
       const victimId = shows && near.length > 0 ? rng.pick(near).rowerId : undefined;
       if (victimId) out(victimId, "clip");
-      v.history.push({ day: v.day, places, victimId, votes: [], exposed: [] });
+      v.history.push({ day: v.day, places, victimIds: victimId ? [victimId] : [], votes: [], exposed: [] });
       m.stage = "vote";
     } else {
       if (!living().some((p) => p.rowerId === d.accusedId))
@@ -564,7 +566,7 @@ function finishMurder(s: MockState, m: MockMurder, caught: boolean) {
   const votes = v.history[v.history.length - 1].votes;
   const owner = v.people.find((p) => p.rowerId === m.murdererId)?.playerId;
   for (const p of v.people) {
-    const outDay = v.history.find((h) => h.victimId === p.rowerId || h.exposed.includes(p.rowerId))?.day;
+    const outDay = v.history.find((h) => h.victimIds.includes(p.rowerId) || h.exposed.includes(p.rowerId))?.day;
     const right = votes.some((x) => x.playerId === p.playerId && x.accusedId === m.murdererId);
     const bonus = p.rowerId === m.murdererId ? !caught : right && p.playerId !== owner;
     p.reward = 1 + (outDay ? outDay - 1 : MURDER_DAYS) + (bonus ? 2 : 0);
@@ -578,7 +580,7 @@ function finishMurder(s: MockState, m: MockMurder, caught: boolean) {
 function murderPhase(s: MockState, m: MockMurder, base: { id: string; waiting: boolean }): PhaseView {
   const v = m.view;
   const known = m.stage === "done" || v.people.some((p) => p.playerId === YOU && p.rowerId === m.murdererId);
-  const murder = { ...v, ...(known ? { murdererId: m.murdererId } : {}) };
+  const murder = { ...v, murdererIds: known ? [m.murdererId] : [] };
   const name = s.players.flatMap((p) => p.rowers).find((r) => r.id === m.murdererId)?.name;
   if (m.stage === "done") {
     return {

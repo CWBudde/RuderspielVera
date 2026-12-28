@@ -18,11 +18,14 @@ import {
 import { useGameEvents } from "@/api/useGameEvents";
 import { GameProvider, useGameQuery } from "@/hooks/game";
 import { StartScreen } from "@/screens/StartScreen";
+import { MordStart } from "@/screens/mord/MordStart";
 import { LobbyScreen } from "@/screens/LobbyScreen";
 // The game screens load after the start screen (route-level code split).
 const AppShell = lazy(() => import("@/screens/AppShell").then((m) => ({ default: m.AppShell })));
+const MordShell = lazy(() => import("@/screens/mord/MordShell").then((m) => ({ default: m.MordShell })));
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { pageMode } from "@/lib/mode";
 import { t, useLang } from "@/i18n";
 
 export function App() {
@@ -98,6 +101,18 @@ export function App() {
   };
 
   if (resuming) return <Loading />;
+  if (!session && pageMode === "mord") {
+    return (
+      <MordStart
+        stored={stored}
+        busy={creating}
+        onCreateLobby={(name, seats) => void enterLobby(() => createLobby(name, seats, undefined, false))}
+        onJoin={(name, code) => void enterLobby(() => joinLobby(code, name))}
+        onResume={() => setSession(stored)}
+        initialCode={joinCode}
+      />
+    );
+  }
   if (!session) {
     return (
       <StartScreen
@@ -154,9 +169,7 @@ function GameRoot({ session, onLeave, onLost }: { session: Session; onLeave: () 
     return (
       <ErrorBoundary onHome={onLeave}>
         <GameProvider session={session} view={q.data} onLeave={onLeave}>
-          <Suspense fallback={<Loading />}>
-            <AppShell />
-          </Suspense>
+          <Suspense fallback={<Loading />}>{q.data.mode === "mord" ? <MordShell /> : <AppShell />}</Suspense>
         </GameProvider>
       </ErrorBoundary>
     );

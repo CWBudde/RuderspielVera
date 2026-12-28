@@ -34,13 +34,17 @@ free own boat. The wasm build exposes it as `getSuggestion(gameId, token)`.
 
 ### Multiplayer lobby (HTTP server only; the wasm build has no multiplayer)
 
-| Method | Path                       | Body                                             | Response                                             |
-| ------ | -------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
-| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..5, "guests": false}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
-| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                 | 201 same shape, next seat (`p2`, `p3`, …)            |
-| GET    | `/api/games/{id}/lobby`    | bearer token                                     | `LobbyView` (also after the start, then incl. bots)  |
-| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                  | `GameView`; free seats are filled with bots          |
-| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header)             | `text/event-stream` of change notifications          |
+| Method | Path                       | Body                                                         | Response                                             |
+| ------ | -------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| POST   | `/api/lobbies`             | `{"playerName", "seats": 2..5, "guests": false, "mode": ""}` | 201 `{"gameId", "playerId": "p1", "token", "lobby"}` |
+| POST   | `/api/lobbies/{code}/join` | `{"playerName"}`                                             | 201 same shape, next seat (`p2`, `p3`, …)            |
+| GET    | `/api/games/{id}/lobby`    | bearer token                                                 | `LobbyView` (also after the start, then incl. bots)  |
+| POST   | `/api/games/{id}/start`    | bearer token of the host (`p1`)                              | `GameView`; free seats are filled with bots          |
+| GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header)                         | `text/event-stream` of change notifications          |
+
+`mode: "mord"` opens the spin-off **Mord auf der Wanderfahrt** (3..6 seats, UI at `/mord/`): only
+`murderday` and `murdervote` phases, then `gameover`, whose `phase.murder` has the solution and
+`scores`. `mode` is also in `LobbyView` and `GameView`; an unknown one is `err.gameMode` 400.
 
 `LobbyView` = `{gameId, code, seats, players: [{id, name, isBot}], you, host, started}` (Go:
 `gameservice.LobbyView`, TS: `web/src/api/client.ts`). Join codes are 6 characters without

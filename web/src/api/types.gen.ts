@@ -375,16 +375,33 @@ export interface MurderView {
   places: string[]; // place ids; text "murder.place.<id>"
   people: MurderPerson[]; // everybody on the tour, in seat order
   /**
-   * MurdererID is only set for the player who owns the murderer, and for all in stage "murder".
+   * MurdererIDs are the murderers the viewer knows: all of them for the owner of a murderer and,
+   * once the game is over, for everybody; otherwise only those exposed by a vote.
    */
-  murdererId?: string;
+  murdererIds: string[];
+  murderers: number /* int */; // number of murderers on the tour
   votesNeeded: number /* int */; // votes that expose a rower
   /**
    * History has one entry per day whose places are known; in the vote phase the last entry is
    * today and has no votes yet.
    */
   history: MurderDay[];
-  caught?: boolean; // stage "murder": the murderer was exposed
+  caught?: boolean; // at the end: every murderer was exposed
+  /**
+   * Scores is the final score per player in seat order (mode "mord", at game over).
+   */
+  scores?: MurderScore[];
+}
+/**
+ * MurderScore is how a player's points of a Mord game add up.
+ */
+export interface MurderScore {
+  playerId: string;
+  rowersLeft: number /* int */; // points for own innocent rowers still in
+  rightVotes: number /* int */; // points for accusing a murderer
+  victims: number /* int */; // points for victims of the own murderer
+  escaped: number /* int */; // points for an own murderer who was never exposed
+  total: number /* int */;
 }
 export interface MurderPerson {
   rowerId: string;
@@ -398,7 +415,7 @@ export interface MurderPerson {
 export interface MurderDay {
   day: number /* int */;
   places: MurderPlace[];
-  victimId?: string; // rower who saw the clothes peg
+  victimIds: string[]; // rowers who saw a clothes peg, in random order
   votes: MurderVote[];
   exposed: string[]; // rowers voted out this evening
 }
@@ -487,6 +504,7 @@ export interface GameView {
   log: LogEntry[]; // newest last; may be truncated by API
   winners?: string[]; // set at game over (ties possible)
   guests: boolean; // the game plays with guest crews
+  mode?: string; // "" = season, "mord" = Mord auf der Wanderfahrt
 }
 export interface EventTypeView {
   type: string;

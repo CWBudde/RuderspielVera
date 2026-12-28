@@ -13,9 +13,10 @@ var (
 	validWeather  = []string{"regen", "hitze", "wind", "kaelte", "normal"}
 	validSeasons  = []string{"fruehling", "sommer", "herbst", "winter"}
 	validContexts = []string{"", "ergo", "sprint", "langstrecke"}
-	validPlaces   = []string{"zelt", "badestelle"} // Mörderspiel, UI keys murder.place.*
-	validScopes   = []string{ScopeWater, ScopeErgo, ScopeAny}
-	stationTypes  = []string{
+	// validPlaces are the places of the Mörderspiel (UI keys murder.place.*).
+	validPlaces  = []string{"zelt", "badestelle", "bootssteg", "lagerfeuer", "eisdiele"}
+	validScopes  = []string{ScopeWater, ScopeErgo, ScopeAny}
+	stationTypes = []string{
 		"setup", "training", "event", "ereignis", "regatta", kindErgoCup, "selection", "camp", kindJTFO,
 	}
 	competitionKinds = []string{"regatta", kindErgoCup, kindJTFO}
@@ -667,12 +668,17 @@ func validateMurder(p *problems, where string, m *Murder) {
 		p.addf("%s: murder needs days and base > 0, perEvening and bonus >= 0", where)
 	}
 
-	if len(m.Places) < 2 {
+	validatePlaces(p, where, m.Places)
+}
+
+// validatePlaces checks for at least two known, distinct places.
+func validatePlaces(p *problems, where string, places []string) {
+	if len(places) < 2 {
 		p.addf("%s: murder needs at least two places", where)
 	}
 
-	for i, pl := range m.Places {
-		if !slices.Contains(validPlaces, pl) || slices.Contains(m.Places[:i], pl) {
+	for i, pl := range places {
+		if !slices.Contains(validPlaces, pl) || slices.Contains(places[:i], pl) {
 			p.addf("%s: murder has an unknown or duplicate place %q", where, pl)
 		}
 	}
@@ -790,6 +796,49 @@ func (d *Data) validateRules(p *problems) {
 	}
 
 	d.validateDealRowers(p)
+	d.validateMord(p)
+}
+
+// validateMord checks the setup of the stand-alone Mord game for every player count: enough rowers
+// and more innocent players than murderers, so that a vote against the murderers can succeed.
+func (d *Data) validateMord(p *problems) {
+	mord := d.Rules.Mord
+	rowers := 0
+
+	for _, r := range d.Rowers {
+		if slices.Contains(mord.Ages, r.Age) {
+			rowers++
+		}
+	}
+
+	if pts := mord.Points; min(pts.RowerLeft, pts.RightVote, pts.Victim, pts.Escaped) < 0 {
+		p.addf("rules: mord points must be >= 0")
+	}
+
+	for players := MinMordPlayers; players <= MaxMordPlayers; players++ {
+		where := fmt.Sprintf("rules: mord for %d players", players)
+
+		setup, ok := mord.ByPlayers[strconv.Itoa(players)]
+		if !ok {
+			p.addf("%s: no setup", where)
+
+			continue
+		}
+
+		if setup.Murderers < 1 || 2*setup.Murderers >= players {
+			p.addf("%s: %d murderers, need at least 1 and less than half of the players", where, setup.Murderers)
+		}
+
+		if setup.Days < 1 || setup.Rowers < 1 || players*setup.Rowers > rowers {
+			p.addf("%s: bad days or rowers (%d rowers exist)", where, rowers)
+		}
+
+		if setup.Votes < 2 || setup.Votes > players-setup.Murderers {
+			p.addf("%s: %d votes needed, want 2 to the number of innocent players", where, setup.Votes)
+		}
+
+		validatePlaces(p, where, setup.Places)
+	}
 }
 
 // validateDealRowers checks the starting rowers per player count: every age group gets at least

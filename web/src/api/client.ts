@@ -2,6 +2,7 @@ import type { CatalogView, CompetitionResult, Decision, GameView, LogEntry } fro
 import { readStorage, writeStorage } from "@/lib/storage";
 import { ApiError, errorMsg } from "./errors";
 import { wasmBackend } from "./wasmTransport";
+import { modePath, pageMode, type GameMode } from "@/lib/mode";
 import { t } from "@/i18n";
 
 export { ApiError };
@@ -46,7 +47,8 @@ export interface Backend {
   getCatalog(): Promise<Catalog>;
 }
 
-const SESSION_KEY = "ruderspiel.session";
+// Each game keeps its own seat, so a Mord evening does not cost anybody their season.
+const sessionKey = (mode: GameMode) => (mode === "mord" ? "ruderspiel.mord.session" : "ruderspiel.session");
 
 export function isMockRequested(): boolean {
   try {
@@ -60,7 +62,7 @@ export function isMockRequested(): boolean {
 }
 
 export function loadSession(): Session | null {
-  const raw = readStorage(SESSION_KEY);
+  const raw = readStorage(sessionKey(pageMode));
   if (!raw) return null;
   try {
     const s = JSON.parse(raw) as Partial<Session>;
@@ -73,8 +75,8 @@ export function loadSession(): Session | null {
   return null;
 }
 
-export function saveSession(s: Session | null): void {
-  writeStorage(SESSION_KEY, s ? JSON.stringify(s) : null);
+export function saveSession(s: Session | null, mode: GameMode = pageMode): void {
+  writeStorage(sessionKey(mode), s ? JSON.stringify(s) : null);
 }
 
 /** Upper bound for one API request, including reading the body. */
@@ -179,6 +181,7 @@ export interface LobbyView {
   started: boolean;
   /** The game plays with guest crews (real clubs). */
   guests: boolean;
+  mode?: GameMode;
 }
 
 interface LobbyResponse {
@@ -190,14 +193,17 @@ interface LobbyResponse {
 
 function lobbySession(res: LobbyResponse): Session {
   const session: Session = { gameId: res.gameId, playerId: res.playerId, token: res.token, mock: false };
-  saveSession(session);
+  const mode = res.lobby.mode ?? "";
+  saveSession(session, mode);
+  // The code belongs to the other game: continue on its page, which finds the seat just saved.
+  if (mode !== pageMode) window.location.assign(modePath(mode));
   return session;
 }
 
 export async function createLobby(playerName: string, seats: number, seed: number | undefined, guests: boolean) {
   const res = await request<LobbyResponse>("/api/lobbies", {
     method: "POST",
-    body: JSON.stringify({ playerName, seats, seed, guests }),
+    body: JSON.stringify({ playerName, seats, seed, guests, mode: pageMode }),
   });
   return { session: lobbySession(res), lobby: res.lobby };
 }
@@ -218,7 +224,7 @@ export const startLobby = (s: Session) =>
 
 /** The invite link for a lobby code (opens the start screen with the code filled in). */
 export function joinLink(code: string): string {
-  const url = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const url = new URL(modePath(pageMode), window.location.origin);
   url.searchParams.set("join", code);
   return url.toString();
 }
@@ -237,7 +243,7 @@ export function joinCodeFromUrl(): string {
 /** A seat can move to another device only if it lives on the Go server (not wasm, not the mock). */
 export const resumeAvailable = (s: Session) => multiplayerAvailable && !s.mock;
 
-// Game ids and tokens are hex, player ids "p1".."p5": "gameId.playerId.token" is compact and URL-safe.
+// Game ids and tokens are hex, player ids "p1".."p6": "gameId.playerId.token" is compact and URL-safe.
 const RESUME_PART = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
@@ -245,7 +251,7 @@ const RESUME_PART = /^[A-Za-z0-9_-]{1,128}$/;
  * so whoever opens it controls the seat.
  */
 export function resumeLink(s: Session): string {
-  const url = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const url = new URL(modePath(pageMode), window.location.origin);
   url.searchParams.set("resume", [s.gameId, s.playerId, s.token].join("."));
   return url.toString();
 }

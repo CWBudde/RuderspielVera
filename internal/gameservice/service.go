@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"ruderspiel/internal/data"
 	"ruderspiel/internal/engine"
 )
 
@@ -112,10 +113,10 @@ type Service struct {
 	done      chan struct{} // closed when the janitor goroutine has returned
 }
 
-// Bot display names per bot index (seat 1..4); one for every seat but the host's.
+// Bot display names per bot index (seat 1..5); one for every seat but the host's.
 //
 //nolint:gochecknoglobals // read-only name table
-var botNames = []string{"Ruderclub Ihme", "Leine-Ruderer", "RV Maschsee", "RC Calenberg"}
+var botNames = []string{"Ruderclub Ihme", "Leine-Ruderer", "RV Maschsee", "RC Calenberg", "RG Steinhude"}
 
 const (
 	maxNameLen  = 24
@@ -257,8 +258,8 @@ func (s *Service) Create(req CreateRequest) (CreateResponse, error) {
 		bots = *req.Bots
 	}
 
-	if bots < 1 || bots > len(botNames) {
-		return CreateResponse{}, newError(StatusBadRequest, "err.botCount", "max", len(botNames))
+	if bots < 1 || bots > data.MaxPlayers-1 {
+		return CreateResponse{}, newError(StatusBadRequest, "err.botCount", "max", data.MaxPlayers-1)
 	}
 
 	seed := mrand.Uint64()

@@ -66,7 +66,7 @@ export function PhaseFrame({
       </header>
       <div className="flex-1">{children}</div>
       {footer && (
-        <div className="sticky bottom-[calc(var(--safe-bottom)+4.75rem)] z-20 mt-4 md:bottom-4">
+        <div className="sticky bottom-[calc(var(--safe-bottom)+var(--tabbar,4.75rem))] z-20 mt-4 md:bottom-4">
           <div className="rounded-[18px] border-2 border-ink bg-cream/95 p-2 shadow-[0_3px_0_var(--ink)] backdrop-blur">
             {footer}
           </div>

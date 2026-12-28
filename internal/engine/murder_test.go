@@ -42,7 +42,7 @@ func murderGame(tb testing.TB, players, perPlayer int) (*Game, *murderState) {
 	}
 
 	m := g.phase.murder
-	m.murderer = m.people[0]
+	m.murderers = m.people[:1]
 
 	return g, m
 }
@@ -54,7 +54,7 @@ func murderDay(tb testing.TB, g *Game, clip bool, place func(id string) string) 
 	m := g.phase.murder
 
 	for _, pid := range g.Pending() {
-		dec := Decision{PhaseID: g.PhaseID(), Kind: PhaseMurderDay, ShowClip: clip && pid == m.murderer.owner}
+		dec := Decision{PhaseID: g.PhaseID(), Kind: PhaseMurderDay, ShowClip: clip && pid == m.murderers[0].owner}
 		for _, r := range m.living(pid) {
 			dec.Places = append(dec.Places, MurderPlace{RowerID: r.id, Place: place(r.id)})
 		}
@@ -110,7 +110,8 @@ func TestMurderStaysSecret(t *testing.T) {
 		}
 
 		for _, pid := range g.allPlayerIDs() {
-			if v := g.CurrentPhase(pid); v.Stage != StageMurder || v.Murder.MurdererID != g.phase.murder.murderer.id {
+			want := []string{g.phase.murder.murderers[0].id}
+			if v := g.CurrentPhase(pid); v.Stage != StageMurder || !slices.Equal(v.Murder.MurdererIDs, want) {
 				t.Errorf("seed %d: result for %s hides the murderer", seed, pid)
 			}
 		}
@@ -121,14 +122,14 @@ func checkMurderSecret(t *testing.T, g *Game, m *murderState) {
 	t.Helper()
 
 	for _, pid := range g.allPlayerIDs() {
-		want := ""
-		if pid == m.murderer.owner {
-			want = m.murderer.id
+		want := []string{}
+		if pid == m.murderers[0].owner {
+			want = append(want, m.murderers[0].id)
 		}
 
 		v := g.View(pid)
-		if v.Phase.Murder.MurdererID != want {
-			t.Fatalf("%s sees murderer %q, want %q", pid, v.Phase.Murder.MurdererID, want)
+		if !slices.Equal(v.Phase.Murder.MurdererIDs, want) {
+			t.Fatalf("%s sees murderers %q, want %q", pid, v.Phase.Murder.MurdererIDs, want)
 		}
 
 		if v.Phase.Murder.Caught {
@@ -150,14 +151,14 @@ func TestMurderVictimAtSamePlace(t *testing.T) {
 	near := state.idOf("p2", 3)
 
 	murderDay(t, g, true, func(id string) string {
-		if id == state.murderer.id || id == near {
+		if id == state.murderers[0].id || id == near {
 			return "zelt"
 		}
 
 		return "badestelle"
 	})
 
-	if v := state.history[0].VictimID; v != near || state.person(near).out != murderOutClip {
+	if v := state.history[0].VictimIDs; !slices.Equal(v, []string{near}) || state.person(near).out != murderOutClip {
 		t.Errorf("victim %q, want %q", v, near)
 	}
 
@@ -165,15 +166,15 @@ func TestMurderVictimAtSamePlace(t *testing.T) {
 	for _, clip := range []bool{false, true} {
 		g, state = murderGame(t, 3, 5)
 		murderDay(t, g, clip, func(id string) string {
-			if clip && id == state.murderer.id {
+			if clip && id == state.murderers[0].id {
 				return "zelt"
 			}
 
 			return "badestelle"
 		})
 
-		if state.history[0].VictimID != "" || len(state.living("")) != 15 {
-			t.Errorf("clip %v: unexpected victim %q", clip, state.history[0].VictimID)
+		if len(state.history[0].VictimIDs) != 0 || len(state.living("")) != 15 {
+			t.Errorf("clip %v: unexpected victim %q", clip, state.history[0].VictimIDs)
 		}
 	}
 }
@@ -221,7 +222,7 @@ func TestMurderCaughtRewards(t *testing.T) {
 	near := state.idOf("p3", 0)
 
 	murderDay(t, g, true, func(id string) string {
-		if id == state.murderer.id || id == near {
+		if id == state.murderers[0].id || id == near {
 			return "zelt"
 		}
 
@@ -229,7 +230,7 @@ func TestMurderCaughtRewards(t *testing.T) {
 	})
 
 	before := g.players[1].rowers[0].stats[StatMotivation]
-	murderVotes(t, g, state.murderer.id, state.murderer.id, state.idOf("p2", 0))
+	murderVotes(t, g, state.murderers[0].id, state.murderers[0].id, state.idOf("p2", 0))
 
 	if g.phase.stage != stageMurder || !g.CurrentPhase("p2").Murder.Caught {
 		t.Fatalf("murderer not caught, stage %v", g.phase.stage)
@@ -238,7 +239,7 @@ func TestMurderCaughtRewards(t *testing.T) {
 	// Murderer out on day 1; own team mates get no bonus for the vote of their owner; p2 guessed
 	// right; p3 guessed wrong and lost one rower on day 1.
 	for id, want := range map[string]int{
-		state.murderer.id: 1, state.idOf("p1", 0): 4, state.idOf("p2", 0): 6, state.idOf("p3", 0): 4, near: 1,
+		state.murderers[0].id: 1, state.idOf("p1", 0): 4, state.idOf("p2", 0): 6, state.idOf("p3", 0): 4, near: 1,
 	} {
 		if got := state.person(id).reward; got != want {
 			t.Errorf("reward of %s (%s) = %d, want %d", id, state.person(id).owner, got, want)
@@ -256,15 +257,15 @@ func TestMurderEscapes(t *testing.T) {
 	g, m := murderGame(t, 3, 5)
 	for range m.rules.Days {
 		murderDay(t, g, false, atTheLake)
-		murderVotes(t, g, m.idOf("p2", 0), m.idOf("p3", 0), m.murderer.id)
+		murderVotes(t, g, m.idOf("p2", 0), m.idOf("p3", 0), m.murderers[0].id)
 	}
 
-	if g.phase.stage != stageMurder || g.phase.murder.view("p2", 3).Caught {
+	if g.phase.stage != stageMurder || g.phase.murder.view("p2").Caught {
 		t.Fatalf("want an escaped murderer, stage %v", g.phase.stage)
 	}
 
 	// p3 was right in the last vote although nobody else believed it.
-	for id, want := range map[string]int{m.murderer.id: 6, m.idOf("p2", 0): 4, m.idOf("p3", 0): 6} {
+	for id, want := range map[string]int{m.murderers[0].id: 6, m.idOf("p2", 0): 4, m.idOf("p3", 0): 6} {
 		if got := m.person(id).reward; got != want {
 			t.Errorf("reward of %s = %d, want %d", id, got, want)
 		}

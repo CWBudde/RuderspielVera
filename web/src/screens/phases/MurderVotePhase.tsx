@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { Gavel } from "lucide-react";
 import { useGame } from "@/hooks/game";
-import { ClothesPeg, MurderHistory, personName, PersonRow, placeLabel, placeOf, WizardArt } from "@/components/murder";
+import {
+  ClothesPeg,
+  MurderHistory,
+  personName,
+  PersonRow,
+  placeLabel,
+  placeOf,
+  victimText,
+  WizardArt,
+} from "@/components/murder";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -35,20 +44,22 @@ export function MurderVotePhase() {
     >
       <p className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-st-event p-3 font-bold">
         <ClothesPeg className="size-9 shrink-0" />
-        {today?.victimId
-          ? t("murder.victim", { rower: name(today.victimId), place: placeLabel(placeOf(today, today.victimId)) })
-          : t("murder.noVictim")}
+        {victimText(today, players)}
       </p>
-      {murder.murdererId && (
+      {murder.murdererIds.length > 0 && (
         <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
-          <WizardArt className="size-6" /> {t("murder.murdererIs", { rower: name(murder.murdererId) })}
+          <WizardArt className="size-6" /> {t("murder.murdererIs", { rower: murder.murdererIds.map(name).join(", ") })}
         </p>
       )}
       {allOut && <p className="mt-2 text-sm font-semibold">{t("murder.allOut")}</p>}
 
       <h3 className="mt-4 num text-xl">{t("murder.whoWhere")}</h3>
       <p className="text-sm text-ink/75">{t("murder.accuse")}</p>
-      <div role="radiogroup" aria-label={t("murder.accuse")} className="mt-1 grid gap-3 md:grid-cols-2">
+      <div
+        role="radiogroup"
+        aria-label={t("murder.accuse")}
+        className={cn("mt-1 grid gap-3 md:grid-cols-2", murder.places.length > 2 && "xl:grid-cols-3")}
+      >
         {murder.places.map((pl) => {
           const here = murder.people.filter((p) => placeOf(today, p.rowerId) === pl);
           return (
@@ -71,7 +82,7 @@ export function MurderVotePhase() {
                         <PersonRow
                           person={p}
                           players={players}
-                          isMurderer={p.rowerId === murder.murdererId}
+                          isMurderer={murder.murdererIds.includes(p.rowerId)}
                           className={cn(on && "bg-st-training ring-4 ring-ink/80", p.out && "bg-muted")}
                           right={p.out === "clip" ? <ClothesPeg className="size-6 shrink-0" /> : undefined}
                         />

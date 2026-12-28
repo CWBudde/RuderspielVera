@@ -5,8 +5,10 @@ import { LakeScene } from "@/components/LakeScene";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { multiplayerAvailable, type Session } from "@/api/client";
 import { cn } from "@/lib/utils";
+import { modePath } from "@/lib/mode";
 import { t } from "@/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { WizardArt } from "@/components/murder";
 
 interface Props {
   stored: Session | null;
@@ -230,6 +232,18 @@ export function StartScreen({ stored, mock, busy, onCreate, onCreateLobby, onJoi
             </section>
           )}
         </form>
+        {showMulti && (
+          <a
+            href={modePath("mord")}
+            className="mx-auto mt-4 flex w-full max-w-md items-center gap-3 rounded-[20px] bg-st-ereignis p-3 text-ink cut md:max-w-3xl"
+          >
+            <WizardArt className="size-14 shrink-0" />
+            <span>
+              <span className="block font-display text-lg font-bold">{t("mord.title")}</span>
+              <span className="block text-sm">{t("mord.teaser")}</span>
+            </span>
+          </a>
+        )}
         {mock && (
           <p className="mt-4 flex items-center justify-center gap-1.5 text-sm font-semibold text-cream/70">
             <FlaskConical className="size-4" /> {t("start.mockMode")}

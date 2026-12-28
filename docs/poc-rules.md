@@ -828,3 +828,25 @@ Sim numbers, 300 games, 3 players, seed 1 (default personalities, with coxswains
 | Medals per player and season (gold / silver)    | 87.8 / 58.0    | 74.0 / 41.7      |
 | Final points mean                               | 233.6          | 189.8            |
 | Taktiker win rate (per seat, fair share 33.3 %) | 41.2 %         | 38.5 %           |
+
+## 11. Mord auf der Wanderfahrt (spin-off)
+
+The Mörderspiel (section 3, Wanderfahrt) as a game of its own at `/mord/`, multiplayer only, without a
+season. Code: `internal/engine/mord.go` on top of `murder.go`; numbers: `rules.json` `mord`.
+
+| Players | Murderers | Rowers each | Days (max.) | Votes to expose | Places                |
+| ------: | --------: | ----------: | ----------: | --------------: | --------------------- |
+|       3 |         1 |           5 |           5 |               2 | Zeltplatz, Badestelle |
+|       4 |         1 |           5 |           6 |               3 | + Bootssteg           |
+|       5 |         2 |           4 |           6 |               3 | + Lagerfeuer          |
+|       6 |         2 |           4 |           7 |               4 | + Eisdiele            |
+
+- Junioren only, dealt at random. Two murderers belong to different players, who know each other's
+  murderer. Each may show the clothes peg every day; a murderer never becomes a victim.
+- Somebody voted out shows their card. The game ends when all murderers are exposed, after the last
+  evening, or when no more innocent rowers than murderers are left.
+- Points: 1 per own innocent rower still in, 1 per evening on which the player accused a murderer (not
+  for the owner of a murderer), 1 per victim of the own murderer, 2 if the own murderer was never
+  exposed. Most points win; the points stay hidden until the end.
+- `just sim-mord` plays bot-only games. Fewer places give away less, more places make the murderer
+  easier to find. Owning a murderer wins 38–56 % of the bot games (fair share 25–40 %).

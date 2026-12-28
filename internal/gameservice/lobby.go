@@ -7,11 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"ruderspiel/internal/data"
 	"ruderspiel/internal/engine"
 )
 
-// Multiplayer lobby: the host opens a game with 2..5 seats and gets a short join code. Others
+// Multiplayer lobby: the host opens a game with 2..5 seats (3..6 in a Mord game) and gets a short join code. Others
 // join with the code while the lobby is open; each joiner gets the next seat (p2, p3, …) and a
 // token of their own. The host starts the game; seats nobody took are filled with bots. Until
 // the start there is no engine.Game, only the seed and the joined players (gameEntry.cfg).
@@ -19,13 +18,11 @@ import (
 // Lobby is the multiplayer part of a game entry (persisted in the snapshot).
 type Lobby struct {
 	Code    string `json:"code"`    // join code, e.g. "K7QM2X"
-	Seats   int    `json:"seats"`   // total seats (humans + bots), 2..5
+	Seats   int    `json:"seats"`   // total seats (humans + bots), see engine.PlayerLimits
 	Started bool   `json:"started"` // the host started the game
 }
 
 const (
-	minSeats   = data.MinPlayers
-	maxSeats   = data.MaxPlayers
 	codeLength = 6
 	// codeAlphabet leaves out look-alikes (0/O, 1/I/L) so a code can be read out at the table.
 	codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -41,6 +38,8 @@ type CreateLobbyRequest struct {
 	Seed *uint64 `json:"seed,omitempty"`
 	// Guests lets real clubs start as guest crews (off by default).
 	Guests bool `json:"guests,omitempty"`
+	// Mode is the kind of game: "" (season) or "mord" (Mord auf der Wanderfahrt).
+	Mode string `json:"mode,omitempty"`
 }
 
 // JoinLobbyRequest is the body of "join a lobby".
@@ -65,7 +64,8 @@ type LobbyView struct {
 	You     string        `json:"you"`
 	Host    bool          `json:"host"` // the viewer may start the game
 	Started bool          `json:"started"`
-	Guests  bool          `json:"guests"` // the game plays with guest crews (real clubs)
+	Guests  bool          `json:"guests"`         // the game plays with guest crews (real clubs)
+	Mode    string        `json:"mode,omitempty"` // "" = season, "mord" = Mord auf der Wanderfahrt
 }
 
 // LobbyPlayer is one taken seat.
@@ -77,8 +77,13 @@ type LobbyPlayer struct {
 
 // CreateLobby opens a lobby with the caller as host (p1).
 func (s *Service) CreateLobby(req CreateLobbyRequest) (LobbyResponse, error) {
-	if req.Seats < minSeats || req.Seats > maxSeats {
-		return LobbyResponse{}, newError(StatusBadRequest, "err.seatCount", "min", minSeats, "max", maxSeats)
+	lowest, highest, ok := engine.PlayerLimits(req.Mode)
+	if !ok {
+		return LobbyResponse{}, newError(StatusBadRequest, "err.gameMode")
+	}
+
+	if req.Seats < lowest || req.Seats > highest {
+		return LobbyResponse{}, newError(StatusBadRequest, "err.seatCount", "min", lowest, "max", highest)
 	}
 
 	seed := mrand.Uint64() // req.Seed is ignored on purpose, see CreateLobbyRequest
@@ -86,7 +91,7 @@ func (s *Service) CreateLobby(req CreateLobbyRequest) (LobbyResponse, error) {
 	token := randomHex(16)
 
 	e := newGameEntry(id, nil, map[string]string{token: hostID}, s.now())
-	e.cfg = engine.Config{GameID: id, Seed: seed, Guests: req.Guests, Players: []engine.PlayerConfig{
+	e.cfg = engine.Config{GameID: id, Seed: seed, Guests: req.Guests, Mode: req.Mode, Players: []engine.PlayerConfig{
 		{ID: hostID, Name: CleanName(req.PlayerName)},
 	}}
 
@@ -265,6 +270,7 @@ func lobbyView(e *gameEntry, pid string) LobbyView {
 		Host:    pid == hostID,
 		Started: e.lobby.Started,
 		Guests:  cfg.Guests,
+		Mode:    cfg.Mode,
 	}
 	for _, p := range players {
 		v.Players = append(v.Players, LobbyPlayer{ID: p.ID, Name: p.Name, IsBot: p.IsBot})
@@ -275,7 +281,8 @@ func lobbyView(e *gameEntry, pid string) LobbyView {
 
 // validLobby checks a persisted open lobby: seat count, code and joined humans.
 func validLobby(l *Lobby, cfg engine.Config) bool {
-	if l.Seats < minSeats || l.Seats > maxSeats || NormalizeCode(l.Code) != l.Code || len(l.Code) != codeLength {
+	lowest, highest, ok := engine.PlayerLimits(cfg.Mode)
+	if !ok || l.Seats < lowest || l.Seats > highest || NormalizeCode(l.Code) != l.Code || len(l.Code) != codeLength {
 		return false
 	}
 

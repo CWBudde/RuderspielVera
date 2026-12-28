@@ -40,7 +40,7 @@ export function MurderResult() {
                   <PersonRow
                     person={p}
                     players={view.players}
-                    isMurderer={p.rowerId === murder.murdererId}
+                    isMurderer={murder.murdererIds.includes(p.rowerId)}
                     right={
                       <span className="num text-2xl text-leaf" title={statLabel("motivation")}>
                         +{p.reward ?? 0}

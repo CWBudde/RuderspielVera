@@ -76,7 +76,7 @@ export function contextLabel(c: string): string {
 }
 
 /** Team colours for result bars and standings, by seat index. */
-export const PLAYER_COLORS = ["#2b78bb", "#d9576b", "#4f8f32", "#a57ddf", "#e58a1f"];
+export const PLAYER_COLORS = ["#2b78bb", "#d9576b", "#4f8f32", "#a57ddf", "#e58a1f", "#2a9d9a"];
 export function playerColor(players: { id: string }[], id: string): string {
   const i = players.findIndex((p) => p.id === id);
   return PLAYER_COLORS[i >= 0 ? i % PLAYER_COLORS.length : 0];

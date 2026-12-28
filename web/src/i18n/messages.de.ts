@@ -135,6 +135,7 @@ export const messagesDe = {
   "err.bodyTooLarge": "Ungültige Anfrage: Die Daten sind zu groß.",
   "err.badRequestArgs": "Ungültige Anfrage: Parameter fehlen oder sind keine Zeichenketten.",
   "err.gameNotStarted": "Das Spiel hat noch nicht begonnen.",
+  "err.gameMode": "Dieses Spiel gibt es nicht.",
   "err.seatCount": "Es sind {min} bis {max} Plätze möglich.",
   "err.lobbyNotFound": "Unter diesem Code gibt es kein Spiel.",
   "err.lobbyStarted": "Dieses Spiel hat schon begonnen.",

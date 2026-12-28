@@ -21,6 +21,7 @@ func (g *Game) View(playerID string) GameView {
 		Log:              g.Log(),
 		Winners:          g.Winners(),
 		Guests:           g.cfg.Guests,
+		Mode:             g.cfg.Mode,
 	}
 	for i, st := range g.d.Calendar {
 		sv := StationView{
@@ -87,7 +88,7 @@ func (g *Game) CurrentPhase(playerID string) PhaseView {
 	}
 
 	if p.murder != nil {
-		pv.Murder = p.murder.view(playerID, len(g.players))
+		pv.Murder = p.murder.view(playerID)
 	}
 
 	if p.swap != nil {

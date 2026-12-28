@@ -11,6 +11,7 @@ import { useSyncExternalStore } from "react";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { dataDe, dataEn } from "./data.gen";
 import { messagesDe } from "./messages.de";
+import { pageMode } from "@/lib/mode";
 import { messagesEn } from "./messages.en";
 import { uiDe } from "./ui.de";
 import { uiEn } from "./ui.en";
@@ -49,7 +50,7 @@ applyDocumentLang();
 function applyDocumentLang() {
   if (typeof document === "undefined") return;
   document.documentElement.lang = lang;
-  document.title = lookup("app.title") ?? document.title;
+  document.title = lookup(pageMode === "mord" ? "mord.title" : "app.title") ?? document.title;
 }
 
 export function getLang(): Lang {
@@ -136,6 +137,11 @@ export function tk(key: string, args?: Args): string {
 /** Translates a UI key. */
 export function t(key: UiKey, args?: Args): string {
   return tk(key, args);
+}
+
+/** Name of the game this page belongs to. */
+export function gameTitle(): string {
+  return t(pageMode === "mord" ? "mord.title" : "app.title");
 }
 
 /** Renders an engine message. */

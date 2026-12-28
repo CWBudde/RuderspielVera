@@ -32,6 +32,10 @@ build:
 sim games="500" seed="1" guests="false":
     go run ./cmd/sim -games {{games}} -seed {{seed}} -guests={{guests}}
 
+# Bot-only games of "Mord auf der Wanderfahrt" for 3-6 players
+sim-mord games="2000" seed="1":
+    go run ./cmd/sim -mord -games {{games}} -seed {{seed}}
+
 gendata:
     go run ./cmd/gendata -out internal/data/rowers.json
 

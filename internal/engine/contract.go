@@ -380,13 +380,27 @@ type MurderView struct {
 	Days   int            `json:"days"`
 	Places []string       `json:"places"` // place ids; text "murder.place.<id>"
 	People []MurderPerson `json:"people"` // everybody on the tour, in seat order
-	// MurdererID is only set for the player who owns the murderer, and for all in stage "murder".
-	MurdererID  string `json:"murdererId,omitempty"`
-	VotesNeeded int    `json:"votesNeeded"` // votes that expose a rower
+	// MurdererIDs are the murderers the viewer knows: all of them for the owner of a murderer and,
+	// once the game is over, for everybody; otherwise only those exposed by a vote.
+	MurdererIDs []string `json:"murdererIds"`
+	Murderers   int      `json:"murderers"`   // number of murderers on the tour
+	VotesNeeded int      `json:"votesNeeded"` // votes that expose a rower
 	// History has one entry per day whose places are known; in the vote phase the last entry is
 	// today and has no votes yet.
 	History []MurderDay `json:"history"`
-	Caught  bool        `json:"caught,omitempty"` // stage "murder": the murderer was exposed
+	Caught  bool        `json:"caught,omitempty"` // at the end: every murderer was exposed
+	// Scores is the final score per player in seat order (mode "mord", at game over).
+	Scores []MurderScore `json:"scores,omitempty"`
+}
+
+// MurderScore is how a player's points of a Mord game add up.
+type MurderScore struct {
+	PlayerID   string `json:"playerId"`
+	RowersLeft int    `json:"rowersLeft"` // points for own innocent rowers still in
+	RightVotes int    `json:"rightVotes"` // points for accusing a murderer
+	Victims    int    `json:"victims"`    // points for victims of the own murderer
+	Escaped    int    `json:"escaped"`    // points for an own murderer who was never exposed
+	Total      int    `json:"total"`
 }
 
 type MurderPerson struct {
@@ -398,11 +412,11 @@ type MurderPerson struct {
 }
 
 type MurderDay struct {
-	Day      int           `json:"day"`
-	Places   []MurderPlace `json:"places"`
-	VictimID string        `json:"victimId,omitempty"` // rower who saw the clothes peg
-	Votes    []MurderVote  `json:"votes"`
-	Exposed  []string      `json:"exposed"` // rowers voted out this evening
+	Day       int           `json:"day"`
+	Places    []MurderPlace `json:"places"`
+	VictimIDs []string      `json:"victimIds"` // rowers who saw a clothes peg, in random order
+	Votes     []MurderVote  `json:"votes"`
+	Exposed   []string      `json:"exposed"` // rowers voted out this evening
 }
 
 type MurderPlace struct {
@@ -494,6 +508,7 @@ type GameView struct {
 	Log              []LogEntry         `json:"log"`                  // newest last; may be truncated by API
 	Winners          []string           `json:"winners,omitempty"`    // set at game over (ties possible)
 	Guests           bool               `json:"guests"`               // the game plays with guest crews
+	Mode             string             `json:"mode,omitempty"`       // "" = season, "mord" = Mord auf der Wanderfahrt
 }
 
 // ---------- catalog (static card data, GET /api/catalog) ----------

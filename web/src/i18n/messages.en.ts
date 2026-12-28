@@ -119,6 +119,7 @@ export const messagesEn: Record<keyof typeof messagesDe, string> = {
   "err.bodyTooLarge": "Invalid request: the data is too large.",
   "err.badRequestArgs": "Invalid request: parameters are missing or not strings.",
   "err.gameNotStarted": "The game has not started yet.",
+  "err.gameMode": "There is no such game.",
   "err.seatCount": "{min} to {max} seats are possible.",
   "err.lobbyNotFound": "There is no game with this code.",
   "err.lobbyStarted": "This game has already started.",

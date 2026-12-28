@@ -108,7 +108,9 @@ func randomDecider(g *engine.Game, pid string, rng *rand.Rand) (engine.Decision,
 			}
 		}
 
-		dec.ShowClip = pv.Murder.MurdererID != "" && rng.IntN(2) == 0
+		dec.ShowClip = slices.ContainsFunc(pv.Murder.People, func(p engine.MurderPerson) bool {
+			return p.PlayerID == pid && p.Out == "" && slices.Contains(pv.Murder.MurdererIDs, p.RowerID)
+		}) && rng.IntN(2) == 0
 	case engine.PhaseMurderVote:
 		for _, i := range rng.Perm(len(pv.Murder.People)) {
 			if p := pv.Murder.People[i]; p.Out == "" {

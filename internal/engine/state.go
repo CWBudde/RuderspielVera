@@ -14,9 +14,30 @@ import (
 type Config struct {
 	GameID  string         `json:"gameId,omitempty"`
 	Seed    uint64         `json:"seed"`
-	Players []PlayerConfig `json:"players"` // seat order; data.MinPlayers to data.MaxPlayers players
+	Players []PlayerConfig `json:"players"` // seat order; see PlayerLimits
 	// Guests lets real clubs start as guest crews (competitions.json race guests). Off by default.
 	Guests bool `json:"guests,omitempty"`
+	// Mode is the kind of game: ModeSeason or ModeMord.
+	Mode string `json:"mode,omitempty"`
+}
+
+// Game modes (Config.Mode).
+const (
+	ModeSeason = ""     // the full Ruderspiel season
+	ModeMord   = "mord" // Mord auf der Wanderfahrt: only the Mörderspiel, for points
+)
+
+// PlayerLimits returns the minimum and maximum number of players of a game mode, and false for an
+// unknown mode.
+func PlayerLimits(mode string) (int, int, bool) {
+	switch mode {
+	case ModeSeason:
+		return data.MinPlayers, data.MaxPlayers, true
+	case ModeMord:
+		return data.MinMordPlayers, data.MaxMordPlayers, true
+	}
+
+	return 0, 0, false
 }
 
 type PlayerConfig struct {
@@ -149,7 +170,8 @@ type Game struct {
 
 // Config errors returned by New.
 var (
-	ErrPlayerCount = fmt.Errorf("%d to %d players required", data.MinPlayers, data.MaxPlayers)
+	ErrPlayerCount = errors.New("wrong number of players")
+	ErrUnknownMode = errors.New("unknown game mode")
 	ErrBadPlayerID = errors.New("empty or duplicate player ID")
 )
 
@@ -160,8 +182,13 @@ func New(cfg Config) (*Game, error) {
 		return nil, fmt.Errorf("rule data: %w", err)
 	}
 
-	if n := len(cfg.Players); n < data.MinPlayers || n > data.MaxPlayers {
-		return nil, fmt.Errorf("%w, got %d", ErrPlayerCount, n)
+	lowest, highest, ok := PlayerLimits(cfg.Mode)
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownMode, cfg.Mode)
+	}
+
+	if n := len(cfg.Players); n < lowest || n > highest {
+		return nil, fmt.Errorf("%w: %d to %d required, got %d", ErrPlayerCount, lowest, highest, n)
 	}
 
 	g := &Game{
@@ -185,6 +212,11 @@ func New(cfg Config) (*Game, error) {
 		}
 
 		g.players = append(g.players, &player{id: pc.ID, name: name, isBot: pc.IsBot, seat: i})
+	}
+
+	if cfg.Mode == ModeMord {
+		g.startMord()
+		return g, nil
 	}
 
 	g.initMood()

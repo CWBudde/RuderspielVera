@@ -364,6 +364,31 @@ func (m *Murder) ExpectedMotivation() float64 {
 	return float64(m.Base) + float64(m.PerEvening*m.Days+m.Bonus)/2
 }
 
+// Mord is the stand-alone game "Mord auf der Wanderfahrt": the Mörderspiel without a season, played
+// for points. The setup depends on the number of players.
+type Mord struct {
+	Ages      []string             `json:"ages"` // age groups on the tour
+	Points    MordPoints           `json:"points"`
+	ByPlayers map[string]MordSetup `json:"byPlayers"`
+}
+
+// MordPoints are the points of a player at the end of a Mord game.
+type MordPoints struct {
+	RowerLeft int `json:"rowerLeft"` // per own innocent rower still in
+	RightVote int `json:"rightVote"` // per evening the player accused a murderer (not for murderers' owners)
+	Victim    int `json:"victim"`    // per rower who saw the own murderer's clothes peg
+	Escaped   int `json:"escaped"`   // own murderer never exposed
+}
+
+// MordSetup is the size of a Mord game for one player count.
+type MordSetup struct {
+	Murderers int      `json:"murderers"` // each belongs to a different player
+	Rowers    int      `json:"rowers"`    // per player
+	Days      int      `json:"days"`
+	Votes     int      `json:"votes"` // votes that expose a rower
+	Places    []string `json:"places"`
+}
+
 // Camp is a Trainingslager: Points on at least MinRowers (0 = no minimum) and at most MaxRowers
 // rowers. With Volleyball the trained rowers then play the volleyball mini game as a team.
 type Camp struct {
@@ -388,7 +413,9 @@ type Rules struct {
 	// ComebackBoost: at an event station, a player in sole or shared last place (not everyone tied)
 	// also gets this much on the weakest trainable stat of every rower dealt a card (Aufholjagd).
 	ComebackBoost int `json:"comebackBoost"`
-	Deal          struct {
+	// Mord holds the rules of the stand-alone game "Mord auf der Wanderfahrt".
+	Mord Mord `json:"mord"`
+	Deal struct {
 		// RowersByPlayers is the number of starting rowers per player and age group, by player count.
 		RowersByPlayers map[string]map[string]int `json:"rowersByPlayers"`
 		MinPerGender    int                       `json:"minPerGender"`
@@ -694,6 +721,18 @@ const (
 	MinPlayers = 2
 	MaxPlayers = 5
 )
+
+// MinMordPlayers and MaxMordPlayers bound the seats of a Mord game; rules.json has a setup for every
+// count in between.
+const (
+	MinMordPlayers = 3
+	MaxMordPlayers = 6
+)
+
+// MordSetupFor returns the setup of a Mord game for the given number of players.
+func (d *Data) MordSetupFor(players int) MordSetup {
+	return d.Rules.Mord.ByPlayers[strconv.Itoa(players)]
+}
 
 // RacesFor returns the races of a competition for the given number of players (JTFO variants).
 func (d *Data) RacesFor(c *Competition, players int) []Race {

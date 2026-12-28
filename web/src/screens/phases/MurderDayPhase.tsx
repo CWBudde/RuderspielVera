@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ArrowRight, Send, Tent, Waves } from "lucide-react";
+import { Anchor, ArrowRight, Flame, IceCreamCone, Send, Tent, Waves } from "lucide-react";
 import { useGame } from "@/hooks/game";
 import {
   ClothesPeg,
   findRower,
   MurderHistory,
+  ownMurderer,
   personName,
   PersonRow,
   placeLabel,
@@ -20,7 +21,13 @@ import { t, tm } from "@/i18n";
 
 const SEEN_KEY = "ruderspiel.murderCards";
 
-const PLACE_ICON: Record<string, typeof Tent> = { zelt: Tent, badestelle: Waves };
+const PLACE_ICON: Record<string, typeof Tent> = {
+  zelt: Tent,
+  badestelle: Waves,
+  bootssteg: Anchor,
+  lagerfeuer: Flame,
+  eisdiele: IceCreamCone,
+};
 
 /** Mörderspiel by day: on the first day turn the own cards over, then send every rower to a place. */
 export function MurderDayPhase() {
@@ -45,11 +52,13 @@ export function MurderDayPhase() {
   }
 
   const mine = murder.people.filter((p) => p.playerId === you.id && !p.out);
+  const murderer = ownMurderer(murder, you.id);
+  const accomplices = murder.people.filter((p) => murder.murdererIds.includes(p.rowerId) && p.playerId !== you.id);
   const placed = mine.filter((p) => places[p.rowerId]).length;
   const send = () =>
     submit({
       places: mine.map((p) => ({ rowerId: p.rowerId, place: places[p.rowerId] })),
-      ...(murder.murdererId && clip ? { showClip: true } : {}),
+      ...(murderer && clip ? { showClip: true } : {}),
     });
 
   return (
@@ -73,13 +82,13 @@ export function MurderDayPhase() {
             <PersonRow
               person={p}
               players={players}
-              isMurderer={p.rowerId === murder.murdererId}
+              isMurderer={murder.murdererIds.includes(p.rowerId)}
               className="border-0 bg-transparent"
             />
             <div
               role="radiogroup"
               aria-label={t("murder.placeAria", { rower: personName(players, p.rowerId) })}
-              className="mt-1 grid grid-cols-2 gap-1.5"
+              className={cn("mt-1 grid grid-cols-2 gap-1.5", murder.places.length > 2 && "sm:grid-cols-3")}
             >
               {murder.places.map((pl) => {
                 const Icon = PLACE_ICON[pl] ?? Tent;
@@ -104,7 +113,13 @@ export function MurderDayPhase() {
           </li>
         ))}
       </ul>
-      {murder.murdererId && (
+      {murderer && accomplices.length > 0 && (
+        <p className="mt-3 flex items-center gap-2 font-semibold">
+          <WizardArt className="size-6 shrink-0" />
+          {t("murder.accomplice", { rower: accomplices.map((p) => personName(players, p.rowerId)).join(", ") })}
+        </p>
+      )}
+      {murderer && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-ink bg-st-ereignis p-3">
           <input
             type="checkbox"
@@ -131,6 +146,7 @@ function DrawCards({ onDone }: { onDone: () => void }) {
   const murder = view.phase.murder;
   if (!murder) return null;
   const mine = murder.people.filter((p) => p.playerId === you.id);
+  const murderer = ownMurderer(murder, you.id);
   return (
     <PhaseFrame
       title={t("murder.cardsTitle")}
@@ -144,7 +160,7 @@ function DrawCards({ onDone }: { onDone: () => void }) {
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {mine.map((p) => {
           const r = findRower(view.players, p.rowerId);
-          const wizard = p.rowerId === murder.murdererId;
+          const wizard = murder.murdererIds.includes(p.rowerId);
           return (
             <li key={p.rowerId} className="text-center">
               <div
@@ -176,8 +192,8 @@ function DrawCards({ onDone }: { onDone: () => void }) {
       </ul>
       <p className="mt-3 min-h-12 font-semibold" role="status">
         {open &&
-          (murder.murdererId
-            ? t("murder.youHaveIt", { rower: personName(view.players, murder.murdererId) })
+          (murderer
+            ? t("murder.youHaveIt", { rower: personName(view.players, murderer.rowerId) })
             : t("murder.youAreInnocent"))}
       </p>
     </PhaseFrame>

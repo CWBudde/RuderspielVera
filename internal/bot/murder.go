@@ -24,13 +24,16 @@ func (p Personality) guessPercent() int {
 func (b *brain) murderDay(m *engine.MurderView) ([]engine.MurderPlace, bool) {
 	var out []engine.MurderPlace
 
+	murderer := false
+
 	for _, p := range m.People {
 		if p.PlayerID == b.pid && p.Out == "" {
+			murderer = murderer || slices.Contains(m.MurdererIDs, p.RowerID)
 			out = append(out, engine.MurderPlace{RowerID: p.RowerID, Place: m.Places[b.rng.IntN(len(m.Places))]})
 		}
 	}
 
-	return out, m.MurdererID != "" && b.rng.IntN(100) < showClipPercent
+	return out, murderer && b.rng.IntN(100) < showClipPercent
 }
 
 // murderVote accuses one of the living rivals who were most often where somebody saw the peg.
@@ -44,7 +47,7 @@ func (b *brain) murderVote(murder *engine.MurderView) string {
 
 	for _, person := range murder.People {
 		switch {
-		case person.Out != "" || person.RowerID == murder.MurdererID:
+		case person.Out != "" || slices.Contains(murder.MurdererIDs, person.RowerID):
 			continue
 		case person.PlayerID == b.pid:
 			others = append(others, person.RowerID)
@@ -77,8 +80,10 @@ func timesNearVictim(m *engine.MurderView, rowerID string) int {
 	n := 0
 
 	for _, d := range m.History {
-		if d.VictimID != "" && placeOf(d, rowerID) == placeOf(d, d.VictimID) {
-			n++
+		for _, id := range d.VictimIDs {
+			if id != rowerID && placeOf(d, rowerID) == placeOf(d, id) {
+				n++
+			}
 		}
 	}
 

@@ -42,7 +42,19 @@ func main() {
 	workers := flag.Int("workers", runtime.NumCPU(), "parallel games")
 	guests := flag.Bool("guests", false, "play with guest crews (real clubs)")
 
+	mord := flag.Bool("mord", false, "simulate Mord auf der Wanderfahrt for every player count instead of seasons")
+
 	flag.Parse()
+
+	if *mord {
+		err := reportMord(*games, *seed)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		return
+	}
 
 	out := make([]gameStats, *games)
 	var wg sync.WaitGroup
@@ -236,7 +248,7 @@ func reportMurder(out []gameStats) {
 				n++
 			}
 
-			if p.RowerID == gs.murder.MurdererID {
+			if slices.Contains(gs.murder.MurdererIDs, p.RowerID) {
 				murderer.add(float64(p.Reward))
 			} else {
 				innocent.add(float64(p.Reward))

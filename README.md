@@ -5,6 +5,7 @@ runs a rowing club through a season: draft rowers and boats, train crews, handle
 regattas. 2–5 players per game; open seats can be filled by bots.
 
 - Live server: <https://ruderspiel.pcjv.de>
+- Spin-off "Mord auf der Wanderfahrt" (the Mörderspiel on its own, 3–6 players): `/mord/` on the live server
 - Static build (engine runs in the browser as WebAssembly): GitHub Pages, deployed from `main`
 
 The game text is German by default, with an English translation.

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ResumeLink } from "@/components/ResumeLink";
 import { WaitingGame } from "@/components/WaitingGame";
-import { t } from "@/i18n";
+import { gameTitle, t } from "@/i18n";
 
 /**
  * Waiting room of a multiplayer game: shows the join code and invite link, the seats taken so far,
@@ -53,7 +53,11 @@ export function LobbyScreen({
   const link = lobby ? joinLink(lobby.code) : "";
   const share = async () => {
     if (!lobby) return;
-    const data = { title: t("app.title"), text: t("lobby.shareText", { code: lobby.code }), url: link };
+    const data = {
+      title: gameTitle(),
+      text: t(lobby.mode === "mord" ? "mord.shareText" : "lobby.shareText", { code: lobby.code }),
+      url: link,
+    };
     try {
       if (navigator.share) {
         await navigator.share(data);
@@ -75,6 +79,7 @@ export function LobbyScreen({
         <LanguageToggle />
       </div>
       <main className="mx-auto mt-3 max-w-md rounded-[20px] bg-cream p-4 cut md:p-5">
+        {lobby?.mode === "mord" && <p className="font-display text-lg font-bold text-navy">{t("mord.title")}</p>}
         <h1 className="num text-[2rem] leading-none text-ink">{t("lobby.title")}</h1>
 
         {!lobby ? (
@@ -109,9 +114,11 @@ export function LobbyScreen({
             <h2 className="mt-5 font-display text-lg font-bold">
               {t("lobby.seats", { taken: lobby.players.length, seats: lobby.seats })}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t(lobby.guests ? "lobby.guestsOn" : "lobby.guestsOff")}
-            </p>
+            {lobby.mode !== "mord" && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t(lobby.guests ? "lobby.guestsOn" : "lobby.guestsOff")}
+              </p>
+            )}
             <ul className="mt-2 flex flex-col gap-2">
               {lobby.players.map((p) => (
                 <li

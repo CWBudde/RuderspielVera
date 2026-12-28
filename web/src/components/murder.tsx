@@ -25,6 +25,11 @@ export function placeOf(day: MurderDay | undefined, rowerId: string): string | u
   return day?.places.find((p) => p.rowerId === rowerId)?.place;
 }
 
+/** The own rower who is a murderer and still in. */
+export function ownMurderer(murder: MurderView, you: string): MurderPerson | undefined {
+  return murder.people.find((p) => p.playerId === you && !p.out && murder.murdererIds.includes(p.rowerId));
+}
+
 /** The green wizard of the murder card. */
 export function WizardArt({ className }: { className?: string }) {
   return (
@@ -124,6 +129,14 @@ export function PersonRow({
   );
 }
 
+/** Who saw a clothes peg on this day, and where. */
+export function victimText(day: MurderDay | undefined, players: PlayerSummary[]): string {
+  if (!day || day.victimIds.length === 0) return t("murder.noVictim");
+  return day.victimIds
+    .map((id) => t("murder.victim", { rower: personName(players, id), place: placeLabel(placeOf(day, id)) }))
+    .join(" ");
+}
+
 /** What happened on the days so far, newest first. `skipLast` leaves out today. */
 export function MurderHistory({
   murder,
@@ -145,10 +158,7 @@ export function MurderHistory({
           <li key={d.day}>
             <details className="rounded-xl border-2 border-ink bg-cream px-3 py-2 text-sm">
               <summary className="min-h-6 cursor-pointer">
-                <strong>{t("murder.day", { day: d.day })}:</strong>{" "}
-                {d.victimId
-                  ? t("murder.victim", { rower: name(d.victimId), place: placeLabel(placeOf(d, d.victimId)) })
-                  : t("murder.noVictim")}{" "}
+                <strong>{t("murder.day", { day: d.day })}:</strong> {victimText(d, players)}{" "}
                 {d.votes.length > 0 &&
                   (d.exposed.length > 0
                     ? d.exposed.map((id) => t("murder.exposed", { rower: name(id) })).join(" ")
