@@ -195,9 +195,29 @@ func TestMordScores(t *testing.T) {
 	}
 
 	for _, pid := range g.Pending() {
-		dec := Decision{PhaseID: g.PhaseID(), Kind: PhaseMurderDay, ShowClip: state.murdererOf(pid) != nil}
+		dec := Decision{PhaseID: g.PhaseID(), Kind: PhaseMurderDay}
 		for _, r := range state.living(pid) {
 			dec.Places = append(dec.Places, MurderPlace{RowerID: r.id, Place: place(r.id)})
+		}
+
+		err := g.Submit(pid, dec)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	checkClipPhase(t, g, state)
+
+	for _, pid := range g.Pending() {
+		dec := Decision{PhaseID: g.PhaseID(), Kind: PhaseMurderClip}
+
+		switch pid {
+		case first.owner:
+			dec.ClipIDs = victims[:1]
+		case second.owner:
+			dec.ClipIDs = victims[1:]
+		default: // a look-alike choice must not do anything
+			dec.ClipIDs = g.CurrentPhase(pid).Murder.Clip.Candidates[:1]
 		}
 
 		err := g.Submit(pid, dec)
@@ -237,13 +257,50 @@ func TestMordScores(t *testing.T) {
 
 	rowers, pts := g.d.MordSetupFor(5).Rowers, state.points
 	for pid, want := range map[string]int{
-		first.owner:  (rowers-1)*pts.RowerLeft + pts.Victim,
-		second.owner: (rowers-1)*pts.RowerLeft + pts.Victim + pts.Escaped,
+		first.owner:  state.victimPoints,
+		second.owner: state.victimPoints + pts.Escaped,
 		honest[0]:    (rowers-1)*pts.RowerLeft + pts.RightVote,
 		honest[2]:    rowers*pts.RowerLeft + pts.RightVote,
 	} {
 		if got := state.score(pid).Total; got != want {
 			t.Errorf("score of %s = %d, want %d", pid, got, want)
+		}
+	}
+}
+
+// checkClipPhase checks the clothes peg phase: everybody takes part, the places are still secret, and
+// a murderer can only pick somebody at the same place.
+func checkClipPhase(t *testing.T, g *Game, state *murderState) {
+	t.Helper()
+
+	if g.phase.kind != PhaseMurderClip || len(g.Pending()) != len(g.players) || len(state.history) != 0 {
+		t.Fatalf("%s, pending %v, %d days known", g.phase.kind, g.Pending(), len(state.history))
+	}
+
+	for _, pid := range g.Pending() {
+		clip := g.CurrentPhase(pid).Murder.Clip
+		if own := state.murdererOf(pid); own != nil && clip.RowerID != own.id {
+			t.Errorf("%s chooses for %s, want the murderer", pid, clip.RowerID)
+		}
+
+		if state.person(clip.RowerID).owner != pid || len(clip.Candidates) == 0 {
+			t.Errorf("%s: bad choice %+v", pid, clip)
+		}
+
+		for _, id := range clip.Candidates {
+			if placeOn(*state.today, id) != clip.Place {
+				t.Errorf("%s may pick %s at another place", pid, id)
+			}
+		}
+
+		for _, ids := range [][]string{{"nobody"}, {clip.RowerID}, clip.Candidates[:min(clip.Max+1, len(clip.Candidates))]} {
+			if len(ids) == 1 && ids[0] == clip.Candidates[0] {
+				continue
+			}
+
+			if state.validateClip(pid, Decision{ClipIDs: ids}) == nil {
+				t.Errorf("%s may pick %v", pid, ids)
+			}
 		}
 	}
 }

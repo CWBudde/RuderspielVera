@@ -119,7 +119,7 @@ export function MurderDayPhase() {
           {t("murder.accomplice", { rower: accomplices.map((p) => personName(players, p.rowerId)).join(", ") })}
         </p>
       )}
-      {murderer && (
+      {murderer && view.mode !== "mord" && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-ink bg-st-ereignis p-3">
           <input
             type="checkbox"
@@ -149,8 +149,8 @@ function DrawCards({ onDone }: { onDone: () => void }) {
   const murderer = ownMurderer(murder, you.id);
   return (
     <PhaseFrame
-      title={t("murder.cardsTitle")}
-      prompt={t("murder.cardsHint")}
+      title={t(open ? "murder.cardsOpen" : "murder.cardsTitle")}
+      prompt={open ? undefined : t("murder.cardsHint")}
       footer={
         <Button size="lg" className="w-full" onClick={open ? onDone : () => setOpen(true)}>
           {open ? t("murder.toCamp") : t("murder.reveal")} <ArrowRight />

@@ -374,19 +374,21 @@ type Mord struct {
 
 // MordPoints are the points of a player at the end of a Mord game.
 type MordPoints struct {
-	RowerLeft int `json:"rowerLeft"` // per own innocent rower still in
+	RowerLeft int `json:"rowerLeft"` // per own rower still in (not for murderers' owners)
 	RightVote int `json:"rightVote"` // per evening the player accused a murderer (not for murderers' owners)
-	Victim    int `json:"victim"`    // per rower who saw the own murderer's clothes peg
 	Escaped   int `json:"escaped"`   // own murderer never exposed
 }
 
 // MordSetup is the size of a Mord game for one player count.
 type MordSetup struct {
-	Murderers int      `json:"murderers"` // each belongs to a different player
-	Rowers    int      `json:"rowers"`    // per player
-	Days      int      `json:"days"`
-	Votes     int      `json:"votes"` // votes that expose a rower
-	Places    []string `json:"places"`
+	Murderers int `json:"murderers"` // each belongs to a different player
+	Rowers    int `json:"rowers"`    // per player
+	Days      int `json:"days"`
+	Votes     int `json:"votes"`   // votes that expose a rower
+	Victims   int `json:"victims"` // rowers a murderer may show the clothes peg to per day
+	// VictimPoints are the points of a murderer's owner per victim. A single murderer needs more of them.
+	VictimPoints int      `json:"victimPoints"`
+	Places       []string `json:"places"`
 }
 
 // Camp is a Trainingslager: Points on at least MinRowers (0 = no minimum) and at most MaxRowers

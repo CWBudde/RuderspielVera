@@ -77,6 +77,11 @@ export const PhaseGameOver: PhaseKind = "gameover";
  * one of each per day.
  */
 export const PhaseMurderDay: PhaseKind = "murderday"; // send every living own rower to a place
+/**
+ * PhaseMurderClip follows a day of a Mord game: a murderer picks who sees the clothes peg, everybody
+ * else gets a look-alike without effect (MurderView.Clip).
+ */
+export const PhaseMurderClip: PhaseKind = "murderclip";
 export const PhaseMurderVote: PhaseKind = "murdervote"; // accuse one living rower
 export type IncidentKind = string;
 export const IncidentNone: IncidentKind = "";
@@ -388,9 +393,24 @@ export interface MurderView {
   history: MurderDay[];
   caught?: boolean; // at the end: every murderer was exposed
   /**
+   * Clip is the choice of phase "murderclip", for players with rowers left.
+   */
+  clip?: MurderClip;
+  /**
    * Scores is the final score per player in seat order (mode "mord", at game over).
    */
   scores?: MurderScore[];
+}
+/**
+ * MurderClip is what one player sees in phase "murderclip": the rowers who spend the day with one of
+ * their own rowers. For the owner of a murderer that is the murderer and the choice counts; for all
+ * others it is a random own rower and the choice does nothing.
+ */
+export interface MurderClip {
+  rowerId: string;
+  place: string;
+  candidates: string[]; // rower IDs, may be empty
+  max: number /* int */; // rowers to pick at most; picking nobody is fine
 }
 /**
  * MurderScore is how a player's points of a Mord game add up.
@@ -563,4 +583,5 @@ export interface Decision {
   places?: MurderPlace[]; // murderday: every living own rower once
   showClip?: boolean; // murderday: only the murderer's owner
   accusedId?: string; // murdervote: a living rower
+  clipIds?: string[]; // murderclip: who sees the clothes peg
 }

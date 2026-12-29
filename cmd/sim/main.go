@@ -44,10 +44,17 @@ func main() {
 
 	mord := flag.Bool("mord", false, "simulate Mord auf der Wanderfahrt for every player count instead of seasons")
 
+	list := flag.Bool("list", false, "with -mord: print every single game instead of the averages")
+
 	flag.Parse()
 
 	if *mord {
-		err := reportMord(*games, *seed)
+		report := reportMord
+		if *list {
+			report = listMord
+		}
+
+		err := report(*games, *seed)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)

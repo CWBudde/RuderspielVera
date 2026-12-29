@@ -171,7 +171,7 @@ func (g *Game) afterPhase(p *phase) {
 		if g.afterSelection(p) {
 			return
 		}
-	case PhaseMurderDay, PhaseMurderVote:
+	case PhaseMurderDay, PhaseMurderClip, PhaseMurderVote:
 		g.afterMurderPhase(p)
 		return
 	case PhaseEventSwap:

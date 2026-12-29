@@ -43,7 +43,7 @@ free own boat. The wasm build exposes it as `getSuggestion(gameId, token)`.
 | GET    | `/api/games/{id}/events`   | `?token=<token>` (query, not header)                         | `text/event-stream` of change notifications          |
 
 `mode: "mord"` opens the spin-off **Mord auf der Wanderfahrt** (3..6 seats, UI at `/mord/`): only
-`murderday` and `murdervote` phases, then `gameover`, whose `phase.murder` has the solution and
+`murderday`, `murderclip` (`phase.murder.clip` → `clipIds`) and `murdervote` phases, then `gameover`, whose `phase.murder` has the solution and
 `scores`. `mode` is also in `LobbyView` and `GameView`; an unknown one is `err.gameMode` 400.
 
 `LobbyView` = `{gameId, code, seats, players: [{id, name, isBot}], you, host, started}` (Go:
@@ -232,7 +232,8 @@ resolves and opens the next phase.
   16: per-stat crew aggregation with every stat weighted +1, Krebs by the weakest Technik, boat and
   trainer factor 2.5, retuned guest crews; 17–19: see `snapshot.go`; 20: coxswains; 21: guest crews are real clubs per race and
   only play when the game asks for them; 22: see `snapshot.go`; 23: RV Humboldtschule is no guest club, SRV
-  Schillerschule is one; 24: Mörderspiel on the Wanderfahrt; 25: see `snapshot.go`).
+  Schillerschule is one; 24: Mörderspiel on the Wanderfahrt; 25: see `snapshot.go`; 26: only
+  Mord games, seasons of version 25 still load).
   Importing an older version fails with `err.snapshotOld`.
 - Bots: `internal/bot.Decide(g, playerID, personality, rng)` (`Taktiker` / `Bauchgefuehl`,
   `bot.PersonalityFor(seat)`); the bot RNG is separate from the game RNG.

@@ -834,19 +834,24 @@ Sim numbers, 300 games, 3 players, seed 1 (default personalities, with coxswains
 The Mörderspiel (section 3, Wanderfahrt) as a game of its own at `/mord/`, multiplayer only, without a
 season. Code: `internal/engine/mord.go` on top of `murder.go`; numbers: `rules.json` `mord`.
 
-| Players | Murderers | Rowers each | Days (max.) | Votes to expose | Places                |
-| ------: | --------: | ----------: | ----------: | --------------: | --------------------- |
-|       3 |         1 |           5 |           5 |               2 | Zeltplatz, Badestelle |
-|       4 |         1 |           5 |           6 |               3 | + Bootssteg           |
-|       5 |         2 |           4 |           6 |               3 | + Lagerfeuer          |
-|       6 |         2 |           4 |           7 |               4 | + Eisdiele            |
+| Players | Murderers | Rowers each | Days (max.) | Votes to expose | Points per victim | Places                           |
+| ------: | --------: | ----------: | ----------: | --------------: | ----------------: | -------------------------------- |
+|       3 |         1 |           6 |           5 |               2 |                 2 | Zeltplatz, Badestelle, Bootssteg |
+|       4 |         1 |           5 |           6 |               3 |                 2 | + Lagerfeuer                     |
+|       5 |         2 |           4 |           6 |               3 |                 1 | Zeltplatz … Lagerfeuer           |
+|       6 |         2 |           4 |           7 |               4 |                 1 | + Eisdiele                       |
 
 - Junioren only, dealt at random. Two murderers belong to different players, who know each other's
-  murderer. Each may show the clothes peg every day; a murderer never becomes a victim.
+  murderer; a murderer never becomes a victim.
+- After everybody has sent their rowers, the owner of a murderer picks who at the same place sees the
+  clothes peg (at most one per day, or nobody). All other players get the same screen with a random own
+  rower; their choice does nothing. The places are revealed after that, in the evening.
 - Somebody voted out shows their card. The game ends when all murderers are exposed, after the last
   evening, or when no more innocent rowers than murderers are left.
-- Points: 1 per own innocent rower still in, 1 per evening on which the player accused a murderer (not
-  for the owner of a murderer), 1 per victim of the own murderer, 2 if the own murderer was never
-  exposed. Most points win; the points stay hidden until the end.
-- `just sim-mord` plays bot-only games. Fewer places give away less, more places make the murderer
-  easier to find. Owning a murderer wins 38–56 % of the bot games (fair share 25–40 %).
+- Points of a player without a murderer: 1 per own rower still in, 1 per evening on which they accused a
+  murderer. Points of a murderer's owner: the points per victim, and 4 if the murderer was never exposed;
+  own rowers still in do not count, because the murderer would simply spare them. Most points win; the
+  points stay hidden until the end.
+- `just sim-mord` plays bot-only games (1500 each): owning a murderer wins 30 / 25 / 42 / 30 % with
+  3 / 4 / 5 / 6 players (fair share 33 / 25 / 40 / 33 %). Two victims per day would give the murderers
+  about 90 %.

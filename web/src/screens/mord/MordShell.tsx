@@ -6,6 +6,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { WizardArt } from "@/components/murder";
 import { ResumeLink } from "@/components/ResumeLink";
 import { Button } from "@/components/ui/button";
+import { MordClipPhase } from "@/screens/mord/MordClipPhase";
 import { MordResult } from "@/screens/mord/MordResult";
 import { MurderDayPhase } from "@/screens/phases/MurderDayPhase";
 import { MurderVotePhase } from "@/screens/phases/MurderVotePhase";
@@ -67,6 +68,7 @@ function Phase() {
   const { phase } = useGame().view;
   if (phase.kind === "gameover") return <MordResult />;
   if (phase.waiting) return <Waiting />;
+  if (phase.kind === "murderclip") return <MordClipPhase key={phase.id} />;
   return phase.kind === "murderday" ? <MurderDayPhase key={phase.id} /> : <MurderVotePhase key={phase.id} />;
 }
 

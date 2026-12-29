@@ -72,15 +72,33 @@
   },
   "mord": {
     "ages": ["b", "a"],
-    "points": { "rowerLeft": 1, "rightVote": 1, "victim": 1, "escaped": 2 },
+    "points": { "rowerLeft": 1, "rightVote": 1, "escaped": 4 },
     "byPlayers": {
-      "3": { "murderers": 1, "rowers": 5, "days": 5, "votes": 2, "places": ["zelt", "badestelle"] },
-      "4": { "murderers": 1, "rowers": 5, "days": 6, "votes": 3, "places": ["zelt", "badestelle", "bootssteg"] },
+      "3": {
+        "murderers": 1,
+        "rowers": 6,
+        "days": 5,
+        "votes": 2,
+        "victims": 1,
+        "victimPoints": 2,
+        "places": ["zelt", "badestelle", "bootssteg"]
+      },
+      "4": {
+        "murderers": 1,
+        "rowers": 5,
+        "days": 6,
+        "votes": 3,
+        "victims": 1,
+        "victimPoints": 2,
+        "places": ["zelt", "badestelle", "bootssteg", "lagerfeuer"]
+      },
       "5": {
         "murderers": 2,
         "rowers": 4,
         "days": 6,
         "votes": 3,
+        "victims": 1,
+        "victimPoints": 1,
         "places": ["zelt", "badestelle", "bootssteg", "lagerfeuer"]
       },
       "6": {
@@ -88,6 +106,8 @@
         "rowers": 4,
         "days": 7,
         "votes": 4,
+        "victims": 1,
+        "victimPoints": 1,
         "places": ["zelt", "badestelle", "bootssteg", "lagerfeuer", "eisdiele"]
       }
     }

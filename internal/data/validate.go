@@ -811,7 +811,7 @@ func (d *Data) validateMord(p *problems) {
 		}
 	}
 
-	if pts := mord.Points; min(pts.RowerLeft, pts.RightVote, pts.Victim, pts.Escaped) < 0 {
+	if pts := mord.Points; min(pts.RowerLeft, pts.RightVote, pts.Escaped) < 0 {
 		p.addf("rules: mord points must be >= 0")
 	}
 
@@ -831,6 +831,10 @@ func (d *Data) validateMord(p *problems) {
 
 		if setup.Days < 1 || setup.Rowers < 1 || players*setup.Rowers > rowers {
 			p.addf("%s: bad days or rowers (%d rowers exist)", where, rowers)
+		}
+
+		if setup.Victims < 1 || setup.VictimPoints < 0 {
+			p.addf("%s: a murderer needs at least one victim per day and no negative points", where)
 		}
 
 		if setup.Votes < 2 || setup.Votes > players-setup.Murderers {

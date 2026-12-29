@@ -20,6 +20,19 @@ func (p Personality) guessPercent() int {
 	return 25
 }
 
+// murder decides the phases of the Mörderspiel.
+func (b *brain) murder(pv engine.PhaseView, dec *engine.Decision) {
+	switch pv.Kind {
+	case engine.PhaseMurderDay:
+		dec.Places, dec.ShowClip = b.murderDay(pv.Murder)
+		dec.ShowClip = dec.ShowClip && b.view.Mode != engine.ModeMord // a phase of its own there
+	case engine.PhaseMurderClip:
+		dec.ClipIDs = b.murderClip(pv.Murder)
+	case engine.PhaseMurderVote:
+		dec.AccusedID = b.murderVote(pv.Murder)
+	}
+}
+
 // murderDay sends every living own rower to a random place; a murderer usually shows the peg.
 func (b *brain) murderDay(m *engine.MurderView) ([]engine.MurderPlace, bool) {
 	var out []engine.MurderPlace
@@ -34,6 +47,34 @@ func (b *brain) murderDay(m *engine.MurderView) ([]engine.MurderPlace, bool) {
 	}
 
 	return out, murderer && b.rng.IntN(100) < showClipPercent
+}
+
+// murderClip picks who sees the clothes peg: rivals first, as many as allowed. A murderer with only
+// one other rower around would give themselves away and waits. Without a murderer the choice does
+// nothing, so the same thinking is fine.
+func (b *brain) murderClip(m *engine.MurderView) []string {
+	clip := m.Clip
+	if len(clip.Candidates) < 2 || b.rng.IntN(100) >= showClipPercent {
+		return nil
+	}
+
+	var rivals, own []string
+
+	for _, id := range clip.Candidates {
+		i := slices.IndexFunc(m.People, func(p engine.MurderPerson) bool { return p.RowerID == id })
+		if m.People[i].PlayerID == b.pid {
+			own = append(own, id)
+		} else {
+			rivals = append(rivals, id)
+		}
+	}
+
+	b.rng.Shuffle(len(rivals), func(i, j int) { rivals[i], rivals[j] = rivals[j], rivals[i] })
+
+	picks := slices.Concat(rivals, own)
+
+	// Leave at least one other suspect at the place.
+	return picks[:min(clip.Max, len(clip.Candidates)-1)]
 }
 
 // murderVote accuses one of the living rivals who were most often where somebody saw the peg.

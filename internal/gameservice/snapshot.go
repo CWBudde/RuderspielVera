@@ -36,8 +36,19 @@ import (
 // 22: Kassel camp on exactly 6 rowers, who then play the volleyball mini game;
 // 23: guest clubs reworked: RV Humboldtschule is no guest club, SRV Schillerschule is one;
 // 24: the Wanderfahrt gives +4 Ausdauer only and is followed by the Mörderspiel for Motivation;
-// 25: six more rower cards (Leonie, Alida, Leyla, Paul B, Manuel, Mala) change the deal and drafts).
-const SnapshotVersion = 25
+// 25: six more rower cards (Leonie, Alida, Leyla, Paul B, Manuel, Mala) change the deal and drafts;
+// 26: Mord games ask for the clothes peg in a phase of its own; seasons are unchanged, see minVersion).
+const SnapshotVersion = 26
+
+// minVersion is the oldest version that still replays: a change to one game mode does not cost the
+// saved games of the other. A lobby without decisions has nothing to replay.
+func minVersion(snap Snapshot) int {
+	if snap.Config.Mode == engine.ModeMord && len(snap.Decisions) > 0 {
+		return 26
+	}
+
+	return 25
+}
 
 // Snapshot is everything needed to rebuild a game with engine.Replay: config (incl. seed),
 // tokens and the decision log. It is the on-disk file of the HTTP server and the localStorage
@@ -118,11 +129,11 @@ func (s *Service) Export(gameID string) (Snapshot, error) {
 // they made a move. A bot error is logged, not returned: the game is still registered and the
 // janitor retries.
 func (s *Service) Import(snap Snapshot) (string, error) {
-	if snap.Version > 0 && snap.Version < SnapshotVersion {
+	if snap.Version > 0 && snap.Version < minVersion(snap) {
 		return "", newError(StatusBadRequest, "err.snapshotOld")
 	}
 
-	if snap.Version != SnapshotVersion {
+	if snap.Version <= 0 || snap.Version > SnapshotVersion {
 		return "", newError(StatusBadRequest, "err.snapshotVersion", "version", snap.Version)
 	}
 

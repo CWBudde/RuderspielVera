@@ -67,9 +67,15 @@ func autoDecision(g *Game, pid string, rng *rand.Rand) Decision {
 			}
 		}
 
-		dec.ShowClip = slices.ContainsFunc(pv.Murder.People, func(p MurderPerson) bool {
+		dec.ShowClip = g.cfg.Mode != ModeMord && slices.ContainsFunc(pv.Murder.People, func(p MurderPerson) bool {
 			return p.PlayerID == pid && p.Out == "" && slices.Contains(pv.Murder.MurdererIDs, p.RowerID)
 		}) && rng.IntN(4) > 0
+	case PhaseMurderClip:
+		for _, i := range rng.Perm(len(pv.Murder.Clip.Candidates)) {
+			if len(dec.ClipIDs) < pv.Murder.Clip.Max && rng.IntN(5) > 0 {
+				dec.ClipIDs = append(dec.ClipIDs, pv.Murder.Clip.Candidates[i])
+			}
+		}
 	case PhaseMurderVote:
 		for _, i := range rng.Perm(len(pv.Murder.People)) {
 			if p := pv.Murder.People[i]; p.Out == "" {

@@ -147,3 +147,35 @@ func playMord(seed uint64, n int) (engine.GameView, error) {
 
 	return g.View("p0"), nil
 }
+
+// listMord prints a few single games per player count.
+func listMord(games int, seed uint64) error {
+	for players := data.MinMordPlayers; players <= data.MaxMordPlayers; players++ {
+		views, err := playMords(games, seed, players)
+		if err != nil {
+			return err
+		}
+
+		for i, view := range views {
+			murder := view.Phase.Murder
+			fmt.Printf("%d players, game %d: %d days, all caught %t, winners", players, i+1, murder.Day, murder.Caught)
+
+			for _, sc := range murder.Scores {
+				if !slices.Contains(view.Winners, sc.PlayerID) {
+					continue
+				}
+
+				role := "innocent"
+				if ownsMurderer(murder, sc.PlayerID) {
+					role = "murderer"
+				}
+
+				fmt.Printf(" %s (%s, %d)", sc.PlayerID, role, sc.Total)
+			}
+
+			fmt.Println()
+		}
+	}
+
+	return nil
+}

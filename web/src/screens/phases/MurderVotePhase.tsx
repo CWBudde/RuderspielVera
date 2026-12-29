@@ -8,7 +8,7 @@ import {
   PersonRow,
   placeLabel,
   placeOf,
-  victimText,
+  VictimNews,
   WizardArt,
 } from "@/components/murder";
 import { PhaseFrame } from "@/components/PhaseFrame";
@@ -25,12 +25,13 @@ export function MurderVotePhase() {
   if (!murder) return null;
   const today = murder.history.at(-1);
   const name = (id: string | undefined) => personName(players, id);
+  // Only the owner of a murderer is reminded who it is; exposed murderers are in the history.
+  const isMurdererOwner = murder.people.some((p) => p.playerId === you.id && murder.murdererIds.includes(p.rowerId));
   const allOut = !murder.people.some((p) => p.playerId === you.id && !p.out);
 
   return (
     <PhaseFrame
       title={tm(phase.title)}
-      prompt={tm(phase.prompt)}
       footer={
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate pl-1 font-bold" aria-live="polite">
@@ -42,11 +43,8 @@ export function MurderVotePhase() {
         </div>
       }
     >
-      <p className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-st-event p-3 font-bold">
-        <ClothesPeg className="size-9 shrink-0" />
-        {victimText(today, players)}
-      </p>
-      {murder.murdererIds.length > 0 && (
+      <VictimNews day={today} players={players} />
+      {isMurdererOwner && (
         <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
           <WizardArt className="size-6" /> {t("murder.murdererIs", { rower: murder.murdererIds.map(name).join(", ") })}
         </p>
@@ -54,7 +52,7 @@ export function MurderVotePhase() {
       {allOut && <p className="mt-2 text-sm font-semibold">{t("murder.allOut")}</p>}
 
       <h3 className="mt-4 num text-xl">{t("murder.whoWhere")}</h3>
-      <p className="text-sm text-ink/75">{t("murder.accuse")}</p>
+      <p className="text-sm text-ink/75">{tm(phase.prompt)}</p>
       <div
         role="radiogroup"
         aria-label={t("murder.accuse")}

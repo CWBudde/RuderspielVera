@@ -355,12 +355,20 @@ export const uiDe = {
   "mord.rule.cards":
     "Jeder ist mit mehreren Ruderern dabei. Wer den grünen Zauberer zieht, ist der Mörder. Ab 5 Leuten gibt es zwei Mörder, die sich kennen.",
   "mord.rule.day":
-    "Am Tag schickt ihr eure Ruderer heimlich an verschiedene Orte. Der Mörder kann dort jemandem die Wäscheklammer zeigen. Wer sie sieht, ist raus.",
+    "Am Tag schickt ihr eure Ruderer heimlich an verschiedene Orte. Danach sucht der Mörder jemanden am selben Ort aus, der die Wäscheklammer sieht und raus ist. Alle anderen bekommen zur Tarnung denselben Bildschirm.",
   "mord.rule.evening":
     "Am Abend seht ihr, wer wo war, und beschuldigt jemanden. Bei genug Stimmen muss er die Karte zeigen und ist raus.",
   "mord.rule.size": "Je mehr Leute mitspielen, desto mehr Tage und Orte gibt es.",
+  "mord.clip.where": "{rower} ist heute hier: {place}.",
+  "mord.clip.show": "Wer soll die Klammer sehen?",
+  "mord.clip.showHint":
+    "Du kannst die Wäscheklammer auch stecken lassen. Alle anderen haben gerade denselben Bildschirm.",
+  "mord.clip.watch": "Wer kommt dir verdächtig vor?",
+  "mord.clip.watchHint":
+    "Nur zur Tarnung: Deine Wahl hat keine Folgen. So merkt niemand, wer gerade die Klammer zeigt.",
+  "mord.clip.nobody": "Niemand",
   "mord.scoring": "Punkte",
-  "mord.score.rowersLeft": "Unschuldige, die am Ende noch dabei sind",
+  "mord.score.rowersLeft": "Ruderer, die am Ende noch dabei sind",
   "mord.score.rightVotes": "Mörder beschuldigt (jeder Abend zählt)",
   "mord.score.victims": "Opfer deines Mörders",
   "mord.score.escaped": "Dein Mörder wurde nie enttarnt",
@@ -376,6 +384,7 @@ export const uiDe = {
   "mord.people": "Wer war wer?",
   "murder.cardsTitle": "Alle ziehen eine Karte",
   "murder.cardsHint": "Verrate nicht, ob der grüne Zauberer dabei ist!",
+  "murder.cardsOpen": "Deine Karten",
   "murder.reveal": "Karten aufdecken",
   "murder.toCamp": "Los geht’s",
   "murder.wizard": "Grüner Zauberer",
@@ -399,6 +408,7 @@ export const uiDe = {
   "murder.votes": "Stimmen",
   "murder.vote": "{player} beschuldigt {rower}",
   "murder.exposed": "{rower} musste die Karte zeigen und ist raus.",
+  "murder.exposedWizard": "Enttarnt! {rower} hatte den grünen Zauberer und ist raus.",
   "murder.nobodyExposed": "Niemand hatte genug Stimmen.",
   "murder.out.clip": "Klammer gesehen",
   "murder.out.vote": "abgewählt",

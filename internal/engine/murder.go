@@ -14,28 +14,32 @@ const (
 
 // murderPerson is one rower on the tour.
 type murderPerson struct {
-	id     string        // rower ID
-	owner  string        // player ID
-	out    string        // "" = still in
-	outDay int           // day the rower went out
-	reward int           // set at the end
-	killer *murderPerson // the murderer whose clothes peg this rower saw
+	id      string          // rower ID
+	owner   string          // player ID
+	out     string          // "" = still in
+	outDay  int             // day the rower went out
+	reward  int             // set at the end
+	killers []*murderPerson // the murderers whose clothes peg this rower saw
 }
 
 // murderState is the running Mörderspiel. A murderer stays secret until exposed or done: only
 // view(owner) may reveal it, never the log or a prompt. The season has one murderer; in a Mord
 // game there can be more, each owned by a different player.
 type murderState struct {
-	rules     *data.Murder
-	points    *data.MordPoints // Mord game: play for points instead of Motivation
-	day       int              // 1-based
-	votes     int              // votes that expose a rower
-	people    []*murderPerson
-	murderers []*murderPerson
-	history   []MurderDay
-	lastVote  map[string]string // player ID -> accused rower ID
-	scores    []MurderScore     // Mord game: set at the end
-	done      bool
+	rules        *data.Murder
+	points       *data.MordPoints // Mord game: play for points instead of Motivation
+	day          int              // 1-based
+	votes        int              // votes that expose a rower
+	people       []*murderPerson
+	murderers    []*murderPerson
+	history      []MurderDay
+	lastVote     map[string]string      // player ID -> accused rower ID
+	scores       []MurderScore          // Mord game: set at the end
+	victims      int                    // Mord game: rowers a murderer may pick per day
+	victimPoints int                    // Mord game: points per victim
+	today        *MurderDay             // Mord game: the day whose clothes pegs are not shown yet
+	clips        map[string]*MurderClip // Mord game: the open choice per player ID
+	done         bool
 }
 
 func (m *murderState) person(rowerID string) *murderPerson {
@@ -159,7 +163,9 @@ func (g *Game) afterMurderPhase(p *phase) {
 	switch {
 	case m.decided() || (p.kind == PhaseMurderVote && m.day >= m.rules.Days):
 		g.finishMurder(m)
-	case p.kind == PhaseMurderDay:
+	case p.kind == PhaseMurderDay && m.points != nil:
+		g.openMurderClip(m)
+	case p.kind == PhaseMurderDay || p.kind == PhaseMurderClip:
 		vote := g.newPhase(PhaseMurderVote, stageNone, g.allPlayerIDs(),
 			msg("title.murderVote", "day", m.day, "days", m.rules.Days),
 			msg("prompt.murderVote", "votes", m.votes))
@@ -171,7 +177,7 @@ func (g *Game) afterMurderPhase(p *phase) {
 }
 
 // validatePlaces checks a day: every living own rower at one known place, and only the
-// murderer's owner may show the clothes peg.
+// murderer's owner may show the clothes peg (in a Mord game that is a phase of its own).
 func (m *murderState) validatePlaces(playerID string, dec Decision) error {
 	living := m.living(playerID)
 	seen := map[string]bool{}
@@ -193,7 +199,7 @@ func (m *murderState) validatePlaces(playerID string, dec Decision) error {
 		return invalid("err.murderPlaces")
 	}
 
-	if own := m.murdererOf(playerID); dec.ShowClip && (own == nil || own.out != "") {
+	if own := m.murdererOf(playerID); dec.ShowClip && (m.points != nil || own == nil || own.out != "") {
 		return invalid("err.murderClip")
 	}
 
@@ -207,6 +213,18 @@ func (m *murderState) validateVote(dec Decision) error {
 	}
 
 	return nil
+}
+
+// resolveMurder resolves a phase of the Mörderspiel.
+func (g *Game) resolveMurder(p *phase) {
+	switch p.kind {
+	case PhaseMurderDay:
+		g.resolveMurderDay(p)
+	case PhaseMurderClip:
+		g.resolveMurderClip(p)
+	case PhaseMurderVote:
+		g.resolveMurderVote(p)
+	}
 }
 
 // resolveMurderDay reveals the places and, for every murderer who shows the clothes peg, puts one
@@ -227,6 +245,11 @@ func (g *Game) resolveMurderDay(p *phase) {
 		day.Places = append(day.Places, MurderPlace{RowerID: r.id, Place: at[r.id]})
 	}
 
+	if state.points != nil {
+		state.today = &day
+		return
+	}
+
 	for _, murderer := range state.atLarge() {
 		if !p.decisions[murderer.owner].ShowClip {
 			continue
@@ -242,12 +265,17 @@ func (g *Game) resolveMurderDay(p *phase) {
 
 		if len(near) > 0 {
 			victim := near[g.rng.IntN(len(near))]
-			victim.out, victim.outDay, victim.killer = murderOutClip, state.day, murderer
+			victim.out, victim.outDay = murderOutClip, state.day
 			day.VictimIDs = append(day.VictimIDs, victim.id)
 		}
 	}
 
-	// Tour order: the draw order would tell which murderer struck where.
+	g.closeMurderDay(state, day)
+}
+
+// closeMurderDay publishes a day with its victims.
+func (g *Game) closeMurderDay(state *murderState, day MurderDay) {
+	// Tour order: any other order would tell which murderer struck where.
 	slices.SortFunc(day.VictimIDs, func(a, b string) int {
 		return slices.Index(state.people, state.person(a)) - slices.Index(state.people, state.person(b))
 	})
@@ -260,7 +288,7 @@ func (g *Game) resolveMurderDay(p *phase) {
 
 	for _, id := range day.VictimIDs {
 		g.addLog("info", "", msg("log.murderVictim", "day", state.day, "rower", g.murderName(state.person(id)),
-			"place", Msg{Key: "murder.place." + at[id]}))
+			"place", Msg{Key: "murder.place." + placeOn(day, id)}))
 	}
 }
 
@@ -386,6 +414,8 @@ func (m *murderState) view(playerID string) *MurderView {
 	for _, p := range m.people {
 		out.People = append(out.People, MurderPerson{RowerID: p.id, PlayerID: p.owner, Out: p.out, Reward: p.reward})
 	}
+
+	out.Clip = m.clipFor(playerID)
 
 	for _, d := range m.history {
 		d.Places, d.Votes, d.Exposed = slices.Clone(d.Places), slices.Clone(d.Votes), slices.Clone(d.Exposed)

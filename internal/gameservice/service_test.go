@@ -228,6 +228,18 @@ func TestExportImportRoundTrip(t *testing.T) {
 		t.Errorf("old save: %v", err)
 	}
 
+	previous := back // a season of the version before the last rule change of Mord games
+	previous.Version = SnapshotVersion - 1
+
+	_, err = s2.Import(previous)
+	if err != nil {
+		t.Errorf("season of the previous version: %v", err)
+	}
+
+	previous.Config.Mode = engine.ModeMord
+	_, err = s2.Import(previous)
+	wantStatus(t, err, StatusBadRequest)
+
 	bad := back
 	bad.Config.GameID = "not-hex"
 	_, err = s2.Import(bad)

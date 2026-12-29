@@ -137,6 +137,16 @@ export function victimText(day: MurderDay | undefined, players: PlayerSummary[])
     .join(" ");
 }
 
+/** The news of the evening, the same for everybody. */
+export function VictimNews({ day, players }: { day: MurderDay | undefined; players: PlayerSummary[] }) {
+  return (
+    <p className="flex items-center gap-3 rounded-2xl border-2 border-ink bg-st-event p-3 font-bold">
+      <ClothesPeg className="size-9 shrink-0" />
+      {victimText(day, players)}
+    </p>
+  );
+}
+
 /** What happened on the days so far, newest first. `skipLast` leaves out today. */
 export function MurderHistory({
   murder,
@@ -161,7 +171,13 @@ export function MurderHistory({
                 <strong>{t("murder.day", { day: d.day })}:</strong> {victimText(d, players)}{" "}
                 {d.votes.length > 0 &&
                   (d.exposed.length > 0
-                    ? d.exposed.map((id) => t("murder.exposed", { rower: name(id) })).join(" ")
+                    ? d.exposed
+                        .map((id) =>
+                          t(murder.murdererIds.includes(id) ? "murder.exposedWizard" : "murder.exposed", {
+                            rower: name(id),
+                          }),
+                        )
+                        .join(" ")
                     : t("murder.nobodyExposed"))}
               </summary>
               <dl className="mt-2 flex flex-col gap-1">

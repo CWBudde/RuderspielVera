@@ -102,7 +102,10 @@ const (
 
 	// PhaseMurderDay and PhaseMurderVote are the Mörderspiel on the Wanderfahrt (PhaseView.Murder),
 	// one of each per day.
-	PhaseMurderDay  PhaseKind = "murderday"  // send every living own rower to a place
+	PhaseMurderDay PhaseKind = "murderday" // send every living own rower to a place
+	// PhaseMurderClip follows a day of a Mord game: a murderer picks who sees the clothes peg, everybody
+	// else gets a look-alike without effect (MurderView.Clip).
+	PhaseMurderClip PhaseKind = "murderclip"
 	PhaseMurderVote PhaseKind = "murdervote" // accuse one living rower
 )
 
@@ -389,8 +392,20 @@ type MurderView struct {
 	// today and has no votes yet.
 	History []MurderDay `json:"history"`
 	Caught  bool        `json:"caught,omitempty"` // at the end: every murderer was exposed
+	// Clip is the choice of phase "murderclip", for players with rowers left.
+	Clip *MurderClip `json:"clip,omitempty"`
 	// Scores is the final score per player in seat order (mode "mord", at game over).
 	Scores []MurderScore `json:"scores,omitempty"`
+}
+
+// MurderClip is what one player sees in phase "murderclip": the rowers who spend the day with one of
+// their own rowers. For the owner of a murderer that is the murderer and the choice counts; for all
+// others it is a random own rower and the choice does nothing.
+type MurderClip struct {
+	RowerID    string   `json:"rowerId"`
+	Place      string   `json:"place"`
+	Candidates []string `json:"candidates"` // rower IDs, may be empty
+	Max        int      `json:"max"`        // rowers to pick at most; picking nobody is fine
 }
 
 // MurderScore is how a player's points of a Mord game add up.
@@ -572,4 +587,5 @@ type Decision struct {
 	Places      []MurderPlace   `json:"places,omitempty"`    // murderday: every living own rower once
 	ShowClip    bool            `json:"showClip,omitempty"`  // murderday: only the murderer's owner
 	AccusedID   string          `json:"accusedId,omitempty"` // murdervote: a living rower
+	ClipIDs     []string        `json:"clipIds,omitempty"`   // murderclip: who sees the clothes peg
 }
