@@ -20,11 +20,14 @@ export default defineConfig(() => ({
     VitePWA({
       // public/manifest.webmanifest is linked from index.html directly.
       manifest: false,
-      // A new version waits until every tab is closed: swapping chunks under a running game would
-      // break lazy imports, and saved games live in localStorage anyway.
-      registerType: "prompt",
+      registerType: "autoUpdate",
       injectRegister: "script-defer",
       workbox: {
+        // A new version takes over as soon as it is downloaded. If it waited until every tab is
+        // closed, a reload would keep showing the old version (src/lib/appUpdate.ts handles open
+        // pages). Set explicitly: autoUpdate alone does not do it with script-defer.
+        skipWaiting: true,
+        clientsClaim: true,
         // Precache the app shell, the art and the wasm engine so a started game runs offline.
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,webp,woff2,wasm,webmanifest}"],
         globIgnores: ["404.html", "og-image.jpg"],
