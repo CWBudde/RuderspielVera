@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { catchZone, formatSplit, inZone, pointerAt, splitSeconds, strokeMeters, strokeRate } from "@/lib/ergo";
 import { t } from "@/i18n";
 
@@ -19,6 +19,7 @@ const SEAT = { catch: 150, finish: 236, y: 158 };
 const THIGH = 60;
 const TORSO = 58;
 const FLYWHEEL = { x: 62, y: 148, r: 26 };
+const SKIN = "#f2c9a0";
 
 /**
  * The ergometer for one stroke at a time. The pointer sweeps over the timing bar and the rower
@@ -112,13 +113,10 @@ export function ErgoMachine({
       className="cursor-pointer touch-none overflow-hidden rounded-[16px] border-2 border-ink outline-none select-none focus-visible:ring-4 focus-visible:ring-lake"
       data-testid="ergo-machine"
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" aria-hidden>
-        {/* Gym hall in winter */}
-        <rect width={W} height={FLOOR} fill="var(--water-2)" />
-        <rect y={FLOOR} width={W} height={H - FLOOR} fill="#e2b36f" />
-        <path d={`M0 ${FLOOR}H${W}`} stroke="var(--ink)" strokeWidth={2.5} />
-        <Snowflake x={140} y={20} />
-        <Snowflake x={326} y={84} />
+      {/* No CSS transitions: the reduced-motion rule in index.css gives every element one, and moving
+          parts would lag behind the frame. */}
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full **:transition-none" aria-hidden>
+        <Gym now={calm ? 0 : now} />
 
         {/* Timing bar */}
         <text x={BAR.x} y={BAR.y - 6} fontSize={12} fontWeight={700} fill="var(--ink)">
@@ -133,6 +131,12 @@ export function ErgoMachine({
           fill={zoneFill}
           stroke="var(--ink)"
           strokeWidth={1.5}
+        />
+        <path
+          d={`M${BAR.x + BAR.width * pointer.pos} ${BAR.y - 3}v${BAR.height + 6}`}
+          stroke="white"
+          strokeWidth={6.5}
+          strokeLinecap="round"
         />
         <path
           d={`M${BAR.x + BAR.width * pointer.pos} ${BAR.y - 3}v${BAR.height + 6}`}
@@ -153,35 +157,113 @@ export function ErgoMachine({
   );
 }
 
-function Snowflake({ x, y }: { x: number; y: number }) {
+const WINDOW = { x: 112, y: 52, width: 232, height: 62 };
+
+/** The boathouse gym in winter: a window band with the snowy lake, wall panelling and floorboards. */
+function Gym({ now }: { now: number }) {
+  const clip = useId();
+  const { x, y, width, height } = WINDOW;
+  const pane = width / 4;
   return (
-    <path
-      transform={`translate(${x} ${y})`}
-      d="M0 -7V7M-6 -3.5L6 3.5M-6 3.5L6 -3.5"
-      stroke="white"
-      strokeWidth={2}
-      strokeLinecap="round"
-    />
+    <g>
+      <rect width={W} height={FLOOR} fill="var(--water-2)" />
+      <rect y={134} width={W} height={FLOOR - 134} fill="#bcd6e6" />
+      <path d={`M0 134H${W}`} stroke="var(--ink)" strokeOpacity={0.3} strokeWidth={2} />
+
+      <clipPath id={clip}>
+        <rect {...WINDOW} rx={5} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <rect {...WINDOW} fill="#eaf4fa" />
+        {/* Far shore with snow-covered trees, then the frozen lake */}
+        <path
+          d="M108 96C116 82 126 82 132 90C140 76 154 78 160 90C170 82 180 84 186 92C198 80 210 80 216 91C226 78 242 80 248 91C258 84 268 84 274 92C284 78 298 78 304 90C314 80 328 82 334 91L350 86V100H108Z"
+          fill="#a9c8d8"
+        />
+        <rect x={x} y={97} width={width} height={20} fill="#cfe4f0" />
+        <path d="M124 104h28M196 108h34M284 103h30" stroke="white" strokeWidth={2} strokeLinecap="round" />
+        {Array.from({ length: 18 }, (_, i) => (
+          <circle
+            key={i}
+            cx={x + ((i * 53 + 11 + Math.sin(now * 0.8 + i) * 4) % width)}
+            cy={y + ((i * 29 + now * (7 + (i % 3) * 3)) % (height + 4)) - 2}
+            r={i % 3 === 0 ? 1.9 : 1.3}
+            fill="white"
+          />
+        ))}
+      </g>
+      {/* Frame, mullions and sill */}
+      <path d={[1, 2, 3].map((k) => `M${x + pane * k} ${y}v${height}`).join("")} stroke="white" strokeWidth={4} />
+      <rect {...WINDOW} rx={5} fill="none" stroke="var(--ink)" strokeOpacity={0.55} strokeWidth={2} />
+      <rect
+        x={x - 5}
+        y={y + height}
+        width={width + 10}
+        height={5}
+        rx={2}
+        fill="white"
+        stroke="var(--ink)"
+        strokeOpacity={0.55}
+        strokeWidth={1.5}
+      />
+
+      <rect y={FLOOR} width={W} height={H - FLOOR} fill="#e2b36f" />
+      <path
+        d={`M0 ${FLOOR + 10}H${W}M52 ${FLOOR}v10M164 ${FLOOR}v10M276 ${FLOOR}v10M108 ${FLOOR + 10}v10M220 ${FLOOR + 10}v10M332 ${FLOOR + 10}v10`}
+        stroke="#b98645"
+        strokeWidth={1.5}
+      />
+      <ellipse cx={196} cy={FLOOR + 5} rx={142} ry={4} fill="var(--ink)" opacity={0.16} />
+      <path d={`M0 ${FLOOR}H${W}`} stroke="var(--ink)" strokeWidth={2.5} />
+    </g>
+  );
+}
+
+/** A line with the ink outline of the card art. */
+function Outlined({ d, width, color }: { d: string; width: number; color: string }) {
+  const line = { d, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <>
+      <path {...line} stroke="var(--ink)" strokeWidth={width + 3.5} />
+      <path {...line} stroke={color} strokeWidth={width} />
+    </>
   );
 }
 
 function Ergometer({ spin }: { spin: number }) {
-  const line = { stroke: "var(--ink)", strokeWidth: 2.5, strokeLinecap: "round" as const, fill: "none" };
+  const { x, y, r } = FLYWHEEL;
   return (
     <g>
-      {/* Rail and legs */}
-      <path d={`M70 172H330M86 172V${FLOOR}M320 172V${FLOOR}`} {...line} strokeWidth={4} />
-      {/* Footplate */}
-      <path d={`M${FEET.x - 6} 174L${FEET.x + 2} 152`} {...line} strokeWidth={5} />
-      {/* Flywheel housing with fan */}
-      <circle cx={FLYWHEEL.x} cy={FLYWHEEL.y} r={FLYWHEEL.r} fill="var(--lake)" stroke="var(--ink)" strokeWidth={2.5} />
-      <g transform={`translate(${FLYWHEEL.x} ${FLYWHEEL.y}) rotate(${spin})`}>
-        <path d="M-18 0H18M0 -18V18M-13 -13L13 13M-13 13L13 -13" stroke="white" strokeWidth={2} opacity={0.8} />
-      </g>
-      <circle cx={FLYWHEEL.x} cy={FLYWHEEL.y} r={5} fill="var(--ink)" />
-      <path d={`M${FLYWHEEL.x + 4} ${FLYWHEEL.y + FLYWHEEL.r - 2}L86 172`} {...line} strokeWidth={4} />
+      {/* Legs with feet, then the rail */}
+      <Outlined
+        d={`M88 174V${FLOOR - 3}M80 ${FLOOR - 3}H96M318 174V${FLOOR - 3}M310 ${FLOOR - 3}H326`}
+        width={2.5}
+        color="#7c8a99"
+      />
+      <Outlined d="M74 172H328" width={4} color="var(--silver)" />
       {/* Monitor arm */}
-      <path d={`M${FLYWHEEL.x + 4} ${FLYWHEEL.y - FLYWHEEL.r + 1}L58 88`} {...line} strokeWidth={3} />
+      <Outlined d={`M${x + 2} ${y - r + 2}L56 90`} width={2.5} color="#7c8a99" />
+      {/* Flywheel: housing, turning fan, protective grille */}
+      <circle cx={x} cy={y} r={r} fill="var(--lake-deep)" stroke="var(--ink)" strokeWidth={2.5} />
+      <circle cx={x} cy={y} r={r - 5} fill="var(--lake)" />
+      <g transform={`translate(${x} ${y}) rotate(${spin})`}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <path
+            key={i}
+            transform={`rotate(${i * 45})`}
+            d="M0 -5Q6 -11 3 -19L-3 -19Q0 -11 -3 -5Z"
+            fill="white"
+            opacity={0.75}
+          />
+        ))}
+      </g>
+      <g fill="none" stroke="var(--ink)" strokeOpacity={0.35}>
+        <circle cx={x} cy={y} r={r - 5} />
+        <circle cx={x} cy={y} r={r - 12} />
+      </g>
+      <circle cx={x} cy={y} r={5} fill="var(--sun)" stroke="var(--ink)" strokeWidth={2} />
+      {/* Footplate */}
+      <Outlined d={`M${FEET.x - 9} 173L${FEET.x} 150`} width={3.5} color="var(--silver)" />
     </g>
   );
 }
@@ -189,7 +271,9 @@ function Ergometer({ spin }: { spin: number }) {
 function Monitor({ split, meters, rate }: { split: string; meters: number; rate: number }) {
   return (
     <g transform="translate(12 38)">
-      <rect width={88} height={50} rx={6} fill="#22343c" stroke="var(--ink)" strokeWidth={2} />
+      <rect width={88} height={50} rx={7} fill="#44566a" stroke="var(--ink)" strokeWidth={2} />
+      <rect x={4} y={4} width={80} height={42} rx={4} fill="#22343c" />
+      <path d="M8 28H80" stroke="#b9f27c" strokeOpacity={0.25} />
       <text x={7} y={22} fontSize={16} fontWeight={800} fill="#b9f27c" fontFamily="ui-monospace, monospace">
         {split}
       </text>
@@ -206,7 +290,7 @@ function Monitor({ split, meters, rate }: { split: string; meters: number; rate:
   );
 }
 
-/** Stick-figure rower: pose 0 = catch (knees up, leaning forward), 1 = finish (legs down, leaning back). */
+/** The rower: pose 0 = catch (knees up, leaning forward), 1 = finish (legs down, leaning back). */
 function Rower({ pose }: { pose: number }) {
   const hip = { x: SEAT.catch + (SEAT.finish - SEAT.catch) * pose, y: SEAT.y };
   const dx = FEET.x - hip.x;
@@ -225,13 +309,8 @@ function Rower({ pose }: { pose: number }) {
     x: (shoulder.x + handle.x) / 2 + 10 * pose,
     y: (shoulder.y + handle.y) / 2 + 8 * pose,
   };
-  const limb = {
-    stroke: "var(--ink)",
-    strokeWidth: 6,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    fill: "none",
-  };
+  // Direction from the hips to the shoulders, for the stripe on the shirt.
+  const along = (k: number) => `${hip.x + (shoulder.x - hip.x) * k} ${hip.y + (shoulder.y - hip.y) * k}`;
   return (
     <g>
       {/* Chain from the flywheel to the handle */}
@@ -241,33 +320,56 @@ function Rower({ pose }: { pose: number }) {
         strokeWidth={1.5}
         strokeDasharray="3 2"
       />
-      {/* Seat */}
+      {/* Seat on its rollers */}
+      <g fill="var(--ink)">
+        <circle cx={hip.x - 8} cy={SEAT.y + 13} r={2.5} />
+        <circle cx={hip.x + 8} cy={SEAT.y + 13} r={2.5} />
+      </g>
       <rect
         x={hip.x - 14}
         y={SEAT.y + 6}
         width={28}
-        height={7}
+        height={6}
         rx={3}
         fill="var(--destructive)"
         stroke="var(--ink)"
         strokeWidth={2}
       />
-      <path d={`M${hip.x} ${hip.y}L${knee.x} ${knee.y}L${FEET.x} ${FEET.y}`} {...limb} stroke="var(--navy)" />
-      <path d={`M${hip.x} ${hip.y}L${shoulder.x} ${shoulder.y}`} {...limb} strokeWidth={9} stroke="var(--lake-deep)" />
-      <path
-        d={`M${shoulder.x} ${shoulder.y}L${elbow.x} ${elbow.y}L${handle.x} ${handle.y}`}
-        {...limb}
-        strokeWidth={5}
+      {/* Leg with shoe */}
+      <Outlined d={`M${hip.x} ${hip.y}L${knee.x} ${knee.y}L${FEET.x + 3} ${FEET.y}`} width={8} color="var(--navy)" />
+      <Outlined d={`M${FEET.x + 3} ${FEET.y + 3}L${FEET.x + 1} ${FEET.y - 6}`} width={5} color="white" />
+      {/* Neck, then the shirt with a chest stripe */}
+      <Outlined d={`M${shoulder.x} ${shoulder.y}L${head.x} ${head.y}`} width={5} color={SKIN} />
+      <Outlined d={`M${hip.x} ${hip.y}L${shoulder.x} ${shoulder.y}`} width={13} color="var(--lake)" />
+      <path d={`M${along(0.62)}L${along(0.72)}`} stroke="white" strokeWidth={13} />
+      <Head x={head.x} y={head.y} tilt={-8 + 16 * pose} />
+      {/* Arm with a short sleeve, holding the handle */}
+      <Outlined
+        d={`M${shoulder.x} ${shoulder.y + 3}L${elbow.x} ${elbow.y}L${handle.x} ${handle.y}`}
+        width={5}
+        color={SKIN}
       />
-      <rect x={handle.x - 3} y={handle.y - 7} width={6} height={14} rx={2} fill="var(--ink)" />
-      <circle cx={head.x} cy={head.y} r={9} fill="#f2c9a0" stroke="var(--ink)" strokeWidth={2} />
-      {/* Winter beanie */}
-      <path
-        d={`M${head.x - 9} ${head.y - 1}a9 9 0 0 1 18 0z`}
-        fill="var(--destructive)"
-        stroke="var(--ink)"
-        strokeWidth={1.5}
+      <Outlined
+        d={`M${shoulder.x} ${shoulder.y + 3}L${(shoulder.x + elbow.x) / 2} ${(shoulder.y + 3 + elbow.y) / 2}`}
+        width={6.5}
+        color="var(--lake-deep)"
       />
+      <rect x={handle.x - 3} y={handle.y - 8} width={6} height={16} rx={3} fill="var(--ink)" />
+      <circle cx={handle.x + 1} cy={handle.y} r={4} fill={SKIN} stroke="var(--ink)" strokeWidth={1.5} />
+    </g>
+  );
+}
+
+/** Head in profile, facing the flywheel, with a winter beanie. */
+function Head({ x, y, tilt }: { x: number; y: number; tilt: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${tilt})`} stroke="var(--ink)" strokeLinejoin="round">
+      <path d="M9 0A9 9 0 0 1 -7 6L-8 3L-11 2.5L-9 -1A9 9 0 0 1 9 0Z" fill={SKIN} strokeWidth={2} />
+      <circle cx={-5} cy={1} r={1.2} fill="var(--ink)" stroke="none" />
+      <path d="M-6 5.2l3 -0.4" strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M-9 -3C-9 -15 9 -15 9 -3Z" fill="var(--destructive)" strokeWidth={1.8} />
+      <rect x={-10.5} y={-5} width={21} height={4.5} rx={2.2} fill="var(--cream)" strokeWidth={1.6} />
+      <circle cx={1} cy={-13} r={3.2} fill="var(--cream)" strokeWidth={1.6} />
     </g>
   );
 }
