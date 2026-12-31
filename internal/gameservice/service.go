@@ -26,8 +26,9 @@ import (
 type Decider func(g *engine.Game, playerID string, seat int, rng *mrand.Rand) (engine.Decision, error)
 
 // Suggester proposes a decision for a human's open phase (the "auto" buttons of the training and
-// lineup screens). It must not change the game or draw from the game's RNG.
-type Suggester func(g *engine.Game, playerID string) (engine.Decision, error)
+// lineup screens). draft is what the player has set so far (may be empty or illegal); the proposal
+// keeps it where the rules allow. It must not change the game or draw from the game's RNG.
+type Suggester func(g *engine.Game, playerID string, draft engine.Decision) (engine.Decision, error)
 
 // Status codes of service errors. They match HTTP so both transports report the same numbers.
 const (
@@ -80,6 +81,10 @@ type Options struct {
 	// TurnTimeout (> 0) lets the janitor decide for humans who keep a multiplayer game waiting
 	// longer than this. 0 disables it.
 	TurnTimeout time.Duration
+	// LastPlayerTimeout (> 0) is the countdown of the last human a multiplayer game waits for,
+	// shown in the UI (GameView.TurnLeftMs). The janitor decides for them lastPlayerGrace after it
+	// has run out. 0 disables it.
+	LastPlayerTimeout time.Duration
 	// LobbyMaxAge (> 0) lets the janitor drop lobbies that were not started within this age.
 	// 0 disables it.
 	LobbyMaxAge time.Duration
@@ -103,10 +108,11 @@ type Service struct {
 	now     func() time.Time
 	events  *notifier
 
-	turnTimeout    time.Duration
-	lobbyMaxAge    time.Duration
-	finishedMaxAge time.Duration
-	idleMaxAge     time.Duration
+	turnTimeout       time.Duration
+	lastPlayerTimeout time.Duration
+	lobbyMaxAge       time.Duration
+	finishedMaxAge    time.Duration
+	idleMaxAge        time.Duration
 
 	janitorMu sync.Mutex
 	stop      chan struct{} // closed by Close; nil while the janitor is not running
@@ -152,10 +158,11 @@ func New(opts Options) (*Service, error) {
 		now:     opts.Now,
 		events:  newNotifier(),
 
-		turnTimeout:    opts.TurnTimeout,
-		lobbyMaxAge:    opts.LobbyMaxAge,
-		finishedMaxAge: opts.FinishedMaxAge,
-		idleMaxAge:     opts.IdleMaxAge,
+		turnTimeout:       opts.TurnTimeout,
+		lastPlayerTimeout: opts.LastPlayerTimeout,
+		lobbyMaxAge:       opts.LobbyMaxAge,
+		finishedMaxAge:    opts.FinishedMaxAge,
+		idleMaxAge:        opts.IdleMaxAge,
 	}, nil
 }
 
@@ -197,9 +204,7 @@ type gameEntry struct {
 	rngs       map[int]*mrand.Rand // bot RNG per seat
 	removed    bool                // dropped by the janitor; callers holding a stale pointer must not use it
 
-	// Turn clock for the turn timeout (memory only): the phase the game last waited in and since when.
-	waitPhase string
-	waitSince time.Time
+	clock turnClock // for the turn timeouts (memory only)
 
 	tokMu  sync.RWMutex
 	tokens map[string]string // token -> player ID (only grows, while the lobby is open)
@@ -307,7 +312,7 @@ func (s *Service) Create(req CreateRequest) (CreateResponse, error) {
 
 	s.log.Info("game created", "game", id, "seed", seed, "bots", bots, "guests", req.Guests)
 
-	return CreateResponse{GameID: id, PlayerID: "p1", Token: token, View: g.View("p1")}, nil
+	return CreateResponse{GameID: id, PlayerID: "p1", Token: token, View: s.view(e, "p1")}, nil
 }
 
 // View returns the game as seen by the token's player.
@@ -325,7 +330,7 @@ func (s *Service) View(gameID, token string) (engine.GameView, error) {
 		return engine.GameView{}, err
 	}
 
-	return e.game.View(pid), nil
+	return s.view(e, pid), nil
 }
 
 // Submit records the human's decision, lets the bots catch up, persists and returns the new view.
@@ -345,7 +350,7 @@ func (s *Service) Submit(gameID, token string, dec engine.Decision) (engine.Game
 
 	// Kept to roll back if the save fails, so memory never runs ahead of the store.
 	before := e.game.Decisions()
-	waitPhase, waitSince := e.waitPhase, e.waitSince
+	clock := e.clock
 
 	err = e.game.Submit(pid, dec)
 	if err != nil {
@@ -366,7 +371,7 @@ func (s *Service) Submit(gameID, token string, dec engine.Decision) (engine.Game
 	err = s.save(e)
 	if err != nil {
 		s.rollback(e, before)
-		e.waitPhase, e.waitSince = waitPhase, waitSince
+		e.clock = clock
 
 		return engine.GameView{}, err
 	}
@@ -377,12 +382,13 @@ func (s *Service) Submit(gameID, token string, dec engine.Decision) (engine.Game
 		return engine.GameView{}, botErr
 	}
 
-	return e.game.View(pid), nil
+	return s.view(e, pid), nil
 }
 
 // Suggest proposes a decision for the token's player in the open phase without submitting it.
-// Only training and regatta phases have suggestions.
-func (s *Service) Suggest(gameID, token string) (engine.Decision, error) {
+// It completes draft, what the player has set so far; an empty draft.PhaseID skips the check for an
+// outdated draft. Only training and regatta phases have suggestions.
+func (s *Service) Suggest(gameID, token string, draft engine.Decision) (engine.Decision, error) {
 	e, pid, err := s.authorize(gameID, token)
 	if err != nil {
 		return engine.Decision{}, err
@@ -399,6 +405,8 @@ func (s *Service) Suggest(gameID, token string) (engine.Decision, error) {
 	switch {
 	case e.game.Over():
 		return engine.Decision{}, newError(StatusConflict, "err.gameOver")
+	case draft.PhaseID != "" && draft.PhaseID != e.game.PhaseID():
+		return engine.Decision{}, newError(StatusConflict, "err.stalePhase")
 	case !slices.Contains(e.game.Pending(), pid):
 		return engine.Decision{}, newError(StatusConflict, "err.notYourTurn")
 	}
@@ -408,7 +416,7 @@ func (s *Service) Suggest(gameID, token string) (engine.Decision, error) {
 		return engine.Decision{}, newError(StatusNotFound, "err.noSuggestion")
 	}
 
-	d, err := s.suggest(e.game, pid)
+	d, err := s.suggest(e.game, pid, draft)
 	if err != nil {
 		s.log.Error("suggest failed", "game", e.id, "player", pid, "phase", e.game.PhaseID(), "err", err)
 		return engine.Decision{}, newError(StatusInternal, "err.suggestFailed")
@@ -477,6 +485,18 @@ func (s *Service) WithGame(gameID string, fn func(*engine.Game) error) error {
 func (s *Service) CheckToken(gameID, token string) error {
 	_, _, err := s.authorize(gameID, token)
 	return err
+}
+
+// view is the game as player pid sees it, with the last player's countdown. Caller holds e.mu.
+func (s *Service) view(e *gameEntry, pid string) engine.GameView {
+	v := e.game.View(pid)
+
+	if s.lastPlayerTimeout > 0 && e.clock.last != "" {
+		left := max(0, s.lastPlayerTimeout-s.now().Sub(e.clock.lastSince)).Milliseconds()
+		v.TurnLeftMs = &left
+	}
+
+	return v
 }
 
 // rollback rebuilds the game from its config and an earlier decision log (after a failed save).

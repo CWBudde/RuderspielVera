@@ -1,7 +1,7 @@
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Eraser, Plus, Send, Users, Wand2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Eraser, Plus, RotateCcw, Send, Users, Wand2 } from "lucide-react";
 import type { BoatView, CompetitionView, Entry, RaceSpec, RowerView, TrainerView } from "@/api/types.gen";
-import { useGame, useSuggestion } from "@/hooks/game";
+import { useFinishTurn, useGame, useSuggestion } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Art } from "@/components/Art";
 import { AgeBadge, GenderMark, MiniStats, SumTag } from "@/components/RowerCard";
@@ -57,6 +57,33 @@ function RegattaPlanner({ comp }: { comp: CompetitionView }) {
   });
   const [lineup, setLineup] = useState<Record<string, Draft>>({});
   const trainer = you.trainers.find((tr) => tr.id === trainerId);
+  const { suggest, loading: suggesting } = useSuggestion();
+
+  /** The trainer and lineup so far, completed: started races first, then the biggest boats. */
+  const complete = () =>
+    suggest({
+      trainerId,
+      entries: Object.entries(lineup).map(([raceId, d]) => ({
+        raceId,
+        rowerIds: Array.from(d.seats, (id) => id ?? ""),
+        boatId: d.boatId,
+        coxId: d.coxId,
+      })),
+    });
+
+  useFinishTurn(async () => {
+    const d = await complete();
+    return d && { trainerId: d.trainerId, entries: d.entries };
+  });
+
+  const auto = async () => {
+    const d = await complete();
+    if (!d) return;
+    const next: Record<string, Draft> = {};
+    for (const e of d.entries ?? []) next[e.raceId] = { seats: [...e.rowerIds], boatId: e.boatId, coxId: e.coxId };
+    setLineup(next);
+    setTrainerId(d.trainerId || undefined);
+  };
 
   const steps: { id: Step; label: string }[] = [
     ...(hasWeather ? [{ id: "weather" as const, label: t("regatta.step.weather") }] : []),
@@ -182,6 +209,8 @@ function RegattaPlanner({ comp }: { comp: CompetitionView }) {
       setLineup={setLineup}
       stepper={stepper}
       onBack={() => setStep("trainer")}
+      onAuto={() => void auto()}
+      suggesting={suggesting}
       submitting={submitting}
       onSubmit={(entries) => submit({ trainerId, entries })}
     />
@@ -262,6 +291,8 @@ function LineupBuilder({
   setLineup,
   stepper,
   onBack,
+  onAuto,
+  suggesting,
   onSubmit,
   submitting,
 }: {
@@ -271,22 +302,14 @@ function LineupBuilder({
   setLineup: Dispatch<SetStateAction<Record<string, Draft>>>;
   stepper: ReactNode;
   onBack: () => void;
+  onAuto: () => void;
+  suggesting: boolean;
   onSubmit: (entries: Entry[]) => void;
   submitting: boolean;
 }) {
   const { you, view } = useGame();
   const [slot, setSlot] = useState<{ raceId: string; seat: number } | null>(null);
   const [coxSlot, setCoxSlot] = useState<string | null>(null);
-  const { suggest, loading: suggesting } = useSuggestion();
-
-  /** Replace the whole lineup by the proposal: biggest boats first, each with the best free crew. */
-  const auto = async () => {
-    const d = await suggest();
-    if (!d) return;
-    const next: Record<string, Draft> = {};
-    for (const e of d.entries ?? []) next[e.raceId] = { seats: [...e.rowerIds], boatId: e.boatId, coxId: e.coxId };
-    setLineup(next);
-  };
   // Points per seat today: card effect + mood, × rules.json trainerFactor.
   const tBonus = trainerBonus(trainer, comp) * trainerFactor(comp);
   const rowerById = useMemo(() => new Map(you.rowers.map((r) => [r.id, r])), [you.rowers]);
@@ -371,6 +394,11 @@ function LineupBuilder({
             <span className="inline-flex h-8 items-center rounded-full border-2 border-ink bg-white px-2.5 font-semibold">
               {weightsText(comp)}
             </span>
+            {status.some((s) => s.filled > 0) && (
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => setLineup({})}>
+                <RotateCcw /> {t("regatta.reset")}
+              </Button>
+            )}
           </div>
         </>
       }
@@ -382,7 +410,7 @@ function LineupBuilder({
           <Button
             variant="outline"
             size="lg"
-            onClick={auto}
+            onClick={onAuto}
             disabled={suggesting}
             title={t("regatta.autoHint")}
             aria-label={t("regatta.autoHint")}

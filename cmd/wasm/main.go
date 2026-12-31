@@ -64,8 +64,12 @@ func main() {
 		lr, err := svc.Log(a[0].String(), a[1].String())
 		return 200, lr, err
 	}))
-	api.Set("getSuggestion", export(2, func(a []js.Value) (int, any, error) {
-		d, err := svc.Suggest(a[0].String(), a[1].String())
+	api.Set("getSuggestion", export(3, func(a []js.Value) (int, any, error) {
+		var draft engine.Decision
+		if err := decode(a[2], &draft); err != nil {
+			return 0, nil, err
+		}
+		d, err := svc.Suggest(a[0].String(), a[1].String(), draft)
 		return 200, d, err
 	}))
 	api.Set("getCatalog", export(0, func([]js.Value) (int, any, error) {

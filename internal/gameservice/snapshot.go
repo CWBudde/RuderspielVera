@@ -164,13 +164,14 @@ func (s *Service) Import(snap Snapshot) (string, error) {
 		}
 
 		e = newGameEntry(id, g, tokens, snap.CreatedAt)
-		s.markWaiting(e) // the turn clock restarts on load
 	}
 
 	if snap.Lobby != nil {
 		l := *snap.Lobby
 		e.lobby = &l
 	}
+
+	s.markWaiting(e) // the turn clocks restart on load
 
 	// Activity clock: the last saved change, or now if the snapshot has no (sane) timestamp.
 	e.lastActive = s.now()

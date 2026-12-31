@@ -19,7 +19,7 @@ interface WasmApi {
   getView(gameId: string, token: string): string;
   submitDecision(gameId: string, token: string, decision: string): string;
   getLog(gameId: string, token: string): string;
-  getSuggestion(gameId: string, token: string): string;
+  getSuggestion(gameId: string, token: string, draft: string): string;
   getCatalog(): string;
   exportGame(gameId: string): string;
   importGame(snapshot: string): string;
@@ -176,9 +176,9 @@ export const wasmBackend: Backend = {
     const api = await ready(s.gameId);
     return unwrap<LogResponse>(api.getLog(s.gameId, s.token));
   },
-  async getSuggestion(s: Session) {
+  async getSuggestion(s: Session, draft: Decision) {
     const api = await ready(s.gameId);
-    return unwrap<Decision>(api.getSuggestion(s.gameId, s.token));
+    return unwrap<Decision>(api.getSuggestion(s.gameId, s.token, JSON.stringify(draft)));
   },
   async getCatalog() {
     const api = await ready();

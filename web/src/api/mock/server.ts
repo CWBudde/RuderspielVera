@@ -613,17 +613,24 @@ interface Lineup {
   entries: { raceId: string; rowerIds: string[]; boatId?: string; coxId?: string }[];
 }
 
-function botLineup(p: PlayerSummary, comp: CompetitionView, bigFirst = false): Lineup {
+/** kept: entries of a draft (open seats "") that keep their rowers, boat and cox where possible. */
+function botLineup(p: PlayerSummary, comp: CompetitionView, bigFirst = false, kept: Lineup["entries"] = []): Lineup {
   const trainer = [...p.trainers].sort((a, b) => trainerBonus(b, comp) - trainerBonus(a, comp))[0];
-  const used = new Set<string>();
+  const used = new Set<string>(kept.flatMap((e) => e.rowerIds.filter(Boolean)));
+  const usedBoats = new Set<string>(kept.flatMap((e) => e.boatId ?? []));
   const entries: Lineup["entries"] = [];
   const races = bigFirst ? [...comp.races].sort((a, b) => b.seats - a.seats) : comp.races;
   for (const race of races) {
+    const own = kept.find((e) => e.raceId === race.id);
     const pool = p.rowers
-      .filter((r) => !used.has(r.id) && isEligible(r, race))
+      .filter((r) => !used.has(r.id) && r.id !== own?.coxId && isEligible(r, race))
       .sort((a, b) => rowerScore(b, comp.weights) - rowerScore(a, comp.weights));
-    if (pool.length < race.seats) continue;
-    let crew = pool.slice(0, race.seats);
+    const free = [...pool];
+    let crew = Array.from(
+      { length: race.seats },
+      (_, i) => p.rowers.find((r) => r.id === own?.rowerIds[i]) ?? free.shift(),
+    ).filter((r): r is RowerView => !!r);
+    if (crew.length < race.seats) continue;
     if (race.mixed) {
       const hasW = crew.some((r) => r.gender === "w");
       const hasM = crew.some((r) => r.gender === "m");
@@ -637,9 +644,12 @@ function botLineup(p: PlayerSummary, comp: CompetitionView, bigFirst = false): L
     }
     let boatId: string | undefined;
     if (needsBoat(race)) {
-      const boat = p.boats.filter((b) => b.class === race.class).sort((a, b) => b.value - a.value)[0];
+      const boat =
+        p.boats.find((b) => b.id === own?.boatId) ??
+        p.boats.filter((b) => b.class === race.class && !usedBoats.has(b.id)).sort((a, b) => b.value - a.value)[0];
       if (!boat && !race.loanBoat) continue;
       boatId = boat?.id;
+      if (boatId) usedBoats.add(boatId);
     }
     crew.forEach((r) => used.add(r.id));
     // The best cox outside the crew; a cox may also row or cox elsewhere.
@@ -648,7 +658,7 @@ function botLineup(p: PlayerSummary, comp: CompetitionView, bigFirst = false): L
           .filter((r) => !crew.includes(r))
           .sort((a, b) => coxValue(b, comp.weights) - coxValue(a, comp.weights))[0]
       : undefined;
-    entries.push({ raceId: race.id, rowerIds: crew.map((r) => r.id), boatId, coxId: cox?.id });
+    entries.push({ raceId: race.id, rowerIds: crew.map((r) => r.id), boatId, coxId: own?.coxId ?? cox?.id });
   }
   return { trainerId: trainer?.id, entries };
 }
@@ -1095,18 +1105,25 @@ export function decide(s: MockState, d: Decision) {
 }
 
 /** The "auto" proposal for the human (GET suggestion): simple, not the Go bot. */
-export function suggest(s: MockState): Decision {
+export function suggest(s: MockState, draft: Decision): Decision {
   const view = buildView(s);
   const { phase } = view;
   const you = player(s, YOU);
   const base = { phaseId: phase.id, kind: phase.kind };
   if (phase.kind === "training") {
     // One point at a time, round robin over the strongest rowers the phase allows.
+    const kept = draft.training ?? [];
     const n = Math.min(phase.maxRowers || you.rowers.length, you.rowers.length);
     const sum = (r: RowerView) => CORE_STATS.reduce((t, st) => t + (r.stats[st] ?? 0), 0);
-    const chosen = [...you.rowers].sort((a, b) => sum(b) - sum(a)).slice(0, n);
+    // Rowers the player has trained already count towards the limit; new ones come first.
+    const has = (r: RowerView) => Number(kept.some((a) => a.rowerId === r.id));
+    const chosen = [...you.rowers]
+      .sort((a, b) => has(b) - has(a) || sum(b) - sum(a))
+      .slice(0, n)
+      .sort((a, b) => has(a) - has(b));
     const alloc = new Map<string, number>();
-    for (let i = 0; i < (phase.points ?? 0); i++) {
+    const left = (phase.points ?? 0) - kept.reduce((t, a) => t + a.points, 0);
+    for (let i = 0; i < left; i++) {
       const id = chosen[i % chosen.length].id;
       alloc.set(id, (alloc.get(id) ?? 0) + 1);
     }
@@ -1115,10 +1132,11 @@ export function suggest(s: MockState): Decision {
       stat: weakestCore(chosen.find((r) => r.id === rowerId) as RowerView),
       points,
     }));
-    return { ...base, training };
+    return { ...base, training: [...kept, ...training] };
   }
   if (phase.kind === "regatta" && phase.competition) {
-    return { ...base, ...botLineup(you, phase.competition, true) };
+    const lineup = botLineup(you, phase.competition, true, draft.entries);
+    return { ...base, ...lineup, trainerId: draft.trainerId || lineup.trainerId };
   }
   throw new MockError(404, "Für diese Phase gibt es keinen Vorschlag.");
 }

@@ -36,6 +36,8 @@ func parseFlags() config {
 	flag.StringVar(&conf.webDir, "web", "web/dist", "directory of the built SPA (served if it exists)")
 	flag.DurationVar(&conf.opts.TurnTimeout, "turn-timeout", 10*time.Minute,
 		"multiplayer: a bot decides for a human who keeps the game waiting this long (0 = off)")
+	flag.DurationVar(&conf.opts.LastPlayerTimeout, "last-player-timeout", time.Minute,
+		"multiplayer: countdown for the last human everybody waits for, then a bot decides (0 = off)")
 	flag.DurationVar(&conf.opts.LobbyMaxAge, "lobby-max-age", 24*time.Hour,
 		"drop lobbies not started within this age (0 = off)")
 	flag.DurationVar(&conf.opts.FinishedMaxAge, "finished-max-age", 7*24*time.Hour,

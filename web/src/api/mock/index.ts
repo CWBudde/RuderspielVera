@@ -87,7 +87,7 @@ export const mockApi: Backend = {
       const s = check(sess);
       return { log: s.log, results: s.results };
     }),
-  getSuggestion: (sess) => delay(() => suggest(check(sess))),
+  getSuggestion: (sess, draft) => delay(() => suggest(check(sess), draft)),
   getCatalog: () => delay(() => catalog()),
 };
 

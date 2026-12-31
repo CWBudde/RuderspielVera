@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, Minus, Plus, RotateCcw, Send, Wand2 } from "lucide-react";
 import type { RowerView, Stat, TrainingAlloc } from "@/api/types.gen";
-import { useGame, useSuggestion } from "@/hooks/game";
+import { useFinishTurn, useGame, useSuggestion } from "@/hooks/game";
 import { PhaseFrame } from "@/components/PhaseFrame";
 import { Art } from "@/components/Art";
 import { AgeBadge, GenderMark, MiniStats, SumTag, winMotivationText } from "@/components/RowerCard";
@@ -43,14 +43,28 @@ export function TrainingPhase() {
   const twins = useMemo(() => twinPartners(you.rowers), [you.rowers]);
   const { suggest, loading: suggesting } = useSuggestion();
 
+  const draft = (): TrainingAlloc[] => {
+    const training: TrainingAlloc[] = [];
+    for (const [rowerId, stats] of Object.entries(alloc)) {
+      for (const [stat, n] of Object.entries(stats)) if (n && n > 0) training.push({ rowerId, stat, points: n });
+    }
+    return training;
+  };
+
+  useFinishTurn(async () => {
+    const d = await suggest({ training: draft() });
+    return d && { training: d.training };
+  });
+
+  /** Keep the points the player has set and spend the rest. */
   const auto = async () => {
-    const d = await suggest();
+    const d = await suggest({ training: draft() });
     if (!d?.training) return;
     const next: Alloc = {};
     for (const a of d.training)
       next[a.rowerId] = { ...next[a.rowerId], [a.stat]: (next[a.rowerId]?.[a.stat] ?? 0) + a.points };
     setAlloc(next);
-    setOpen(new Set(Object.keys(next)));
+    setOpen((s) => new Set([...s, ...Object.keys(next)]));
   };
 
   const used = Object.keys(alloc).reduce((s, id) => s + rowerTotal(alloc, id), 0);
@@ -75,13 +89,7 @@ export function TrainingPhase() {
   const valid =
     remaining === 0 && (maxRowers === 0 || trainedRowers.length <= maxRowers) && trainedRowers.length >= minRowers;
 
-  const send = () => {
-    const training: TrainingAlloc[] = [];
-    for (const [rowerId, stats] of Object.entries(alloc)) {
-      for (const [stat, n] of Object.entries(stats)) if (n && n > 0) training.push({ rowerId, stat, points: n });
-    }
-    submit({ training });
-  };
+  const send = () => submit({ training: draft() });
 
   return (
     <PhaseFrame

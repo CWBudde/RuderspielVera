@@ -524,6 +524,10 @@ type GameView struct {
 	Winners          []string           `json:"winners,omitempty"`    // set at game over (ties possible)
 	Guests           bool               `json:"guests"`               // the game plays with guest crews
 	Mode             string             `json:"mode,omitempty"`       // "" = season, "mord" = Mord auf der Wanderfahrt
+
+	// TurnLeftMs: the game waits for a single human, who has this many milliseconds left. Set by
+	// gameservice (the engine knows no time); omitted while no countdown runs.
+	TurnLeftMs *int64 `json:"turnLeftMs,omitempty"`
 }
 
 // ---------- catalog (static card data, GET /api/catalog) ----------

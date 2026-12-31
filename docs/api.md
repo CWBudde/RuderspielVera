@@ -17,20 +17,24 @@ The game token goes in the header `X-Game-Token: <token>` ("bearer token" below)
 also accepts `Authorization: Bearer <token>`, but the web client does not use it: on the deployed site
 `Authorization` carries the HTTP Basic Auth login, and a Bearer header would replace it.
 
-| Method | Path                         | Body                                                                         | Response                                                                                                                                                         |
-| ------ | ---------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/games`                 | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2, "guests": false}` | `{"gameId", "playerId", "token", "view": GameView}`                                                                                                              |
-| GET    | `/api/games/{id}`            | header `X-Game-Token: <token>`                                               | `GameView` for the token's player                                                                                                                                |
-| POST   | `/api/games/{id}/decisions`  | `Decision` (bearer token)                                                    | `GameView` after bots acted and stations resolved as far as possible                                                                                             |
-| GET    | `/api/games/{id}/log`        | bearer token                                                                 | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                                                                            |
-| GET    | `/api/games/{id}/suggestion` | bearer token                                                                 | `Decision` proposed for the token's open training or regatta phase (not submitted); 404 `err.noSuggestion` in other phases, 409 when it is not the player's turn |
-| GET    | `/api/catalog`               | –                                                                            | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`)                                                            |
+| Method | Path                         | Body                                                                         | Response                                                                                                                                                                                              |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/games`                 | `{"playerName": "Vera", "seed": 123 (optional), "bots": 2, "guests": false}` | `{"gameId", "playerId", "token", "view": GameView}`                                                                                                                                                   |
+| GET    | `/api/games/{id}`            | header `X-Game-Token: <token>`                                               | `GameView` for the token's player                                                                                                                                                                     |
+| POST   | `/api/games/{id}/decisions`  | `Decision` (bearer token)                                                    | `GameView` after bots acted and stations resolved as far as possible                                                                                                                                  |
+| GET    | `/api/games/{id}/log`        | bearer token                                                                 | `{"log": LogEntry[], "results": CompetitionResult[]}`                                                                                                                                                 |
+| POST   | `/api/games/{id}/suggestion` | partial `Decision` or `{}` (bearer token)                                    | `Decision` proposed for the token's open training or regatta phase (not submitted); 404 `err.noSuggestion` in other phases, 409 when it is not the player's turn or the draft's `phaseId` is outdated |
+| GET    | `/api/catalog`               | –                                                                            | `CatalogView` (`{"rowers", "boats", "trainers", "events": EventTypeView[]}`, from `engine.Catalog()`)                                                                                                 |
 
 The suggestion backs the "Auto" buttons of the training and lineup screens (`bot.Suggest`, no
 randomness, the player's view only): training spends the points like a Taktiker bot; a regatta gets
 the best trainer and a lineup that fills races by seats (8, 4, 2, 1; among equal sizes the race with
 fewer eligible rowers first), each with the strongest free eligible rowers and the most valuable
-free own boat. The wasm build exposes it as `getSuggestion(gameId, token)`.
+free own boat. The body is what the player has set so far, open seats as `""` in `rowerIds`. The
+proposal keeps it and only fills in the rest: started races are completed first, and seated rowers,
+boats, cox and trainer stay. It changes only what the rules do not allow (e.g. a mixed crew that
+cannot be completed around the picks); a started race that cannot be manned is left out. The wasm
+build exposes it as `getSuggestion(gameId, token, draft)`.
 
 ### Multiplayer lobby (HTTP server only; the wasm build has no multiplayer)
 
@@ -80,6 +84,13 @@ bot as the bot seats) for every human who has not decided, lets the bots continu
 clock starts when the phase begins and lives in memory, so a server restart restarts it. Solo
 games and lobby games with a single human are never affected. The player keeps the seat; the next
 phase waits on them again.
+
+Last player (server flag `-last-player-timeout`, default 60s, 0 = off): once such a game waits for a
+single human, that player has this long to decide, in every phase. `GameView.turnLeftMs` is the time
+left for all players' views; it is missing while no countdown runs. In the draft each human pick gets
+the full time. At zero the UI completes the player's training or lineup draft with the suggestion and
+submits it; if no decision arrives within 5 s, the server makes a bot decision as above. A restart of
+the server restarts the countdown.
 
 Stuck bots: if a bot fails during a request, the game is saved waiting on that bot and the request
 answers 500 `err.botFailed`. The server janitor runs the bots of such games again on every sweep

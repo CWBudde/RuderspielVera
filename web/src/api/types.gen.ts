@@ -525,6 +525,11 @@ export interface GameView {
   winners?: string[]; // set at game over (ties possible)
   guests: boolean; // the game plays with guest crews
   mode?: string; // "" = season, "mord" = Mord auf der Wanderfahrt
+  /**
+   * TurnLeftMs: the game waits for a single human, who has this many milliseconds left. Set by
+   * gameservice (the engine knows no time); omitted while no countdown runs.
+   */
+  turnLeftMs?: number /* int64 */;
 }
 export interface EventTypeView {
   type: string;

@@ -5,6 +5,7 @@ import { useGame } from "@/hooks/game";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { WizardArt } from "@/components/murder";
 import { ResumeLink } from "@/components/ResumeLink";
+import { TurnCountdown } from "@/components/TurnCountdown";
 import { Button } from "@/components/ui/button";
 import { MordClipPhase } from "@/screens/mord/MordClipPhase";
 import { MordResult } from "@/screens/mord/MordResult";
@@ -54,6 +55,7 @@ export function MordShell() {
           </Button>
         </div>
         <StillIn murder={murder} />
+        <TurnCountdown />
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-3 pt-4 pb-[calc(var(--safe-bottom)+2rem)] md:px-6">

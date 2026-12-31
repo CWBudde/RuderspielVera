@@ -172,29 +172,33 @@ func twinPartners(rowers []engine.RowerView) map[string]string {
 
 // training spends points one by one on the best gain, on at most maxRowers rowers; once the
 // remaining points are just enough for the missing rowers of minRowers, only new rowers count.
-func (b *brain) training(points, minRowers, maxRowers int) []engine.TrainingAlloc {
-	ol := b.outlook(3)
-	twins := twinPartners(b.me.Rowers)
-	alloc := map[[2]string]int{}
-	var order [][2]string
-	chosen := map[string]bool{}
+func (b *brain) training(points, minRowers, maxRowers int, kept []engine.TrainingAlloc) []engine.TrainingAlloc {
+	plan := &trainingPlan{
+		ol: b.outlook(3), twins: twinPartners(b.me.Rowers), alloc: map[trainingKey]int{}, chosen: map[string]bool{},
+	}
 	minRowers = min(minRowers, len(b.me.Rowers))
 
-	for i := range points {
+	for _, a := range kept {
+		for range a.Points {
+			plan.place(a.RowerID, a.Stat)
+		}
+	}
+
+	for plan.spent < points {
 		bestV := -1e18
 		var bestR string
 		var bestS engine.Stat
-		mustSpread := minRowers-len(chosen) >= points-i
+		mustSpread := minRowers-len(plan.chosen) >= points-plan.spent
 
 		for _, rw := range b.me.Rowers {
-			if !trainable(rw.ID, chosen, maxRowers, mustSpread) {
+			if !trainable(rw.ID, plan.chosen, maxRowers, mustSpread) {
 				continue
 			}
 
 			for _, s := range engine.TrainableStats {
-				v := b.gain(ol, rw.ID, engine.Stats{s: 1})
-				if p, ok := twins[rw.ID]; ok {
-					v += b.gain(ol, p, engine.Stats{s: 1})
+				v := b.gain(plan.ol, rw.ID, engine.Stats{s: 1})
+				if p, ok := plan.twins[rw.ID]; ok {
+					v += b.gain(plan.ol, p, engine.Stats{s: 1})
 				}
 
 				if v > bestV {
@@ -203,31 +207,52 @@ func (b *brain) training(points, minRowers, maxRowers int) []engine.TrainingAllo
 			}
 		}
 
-		key := [2]string{bestR, string(bestS)}
-		if alloc[key] == 0 {
-			order = append(order, key)
-		}
-
-		alloc[key]++
-
-		chosen[bestR] = true
-		for _, st := range ol.starts[bestR] {
-			ol.add(st, ol.comps[st.k].weights[bestS])
-		}
-
-		if p, ok := twins[bestR]; ok {
-			for _, st := range ol.starts[p] {
-				ol.add(st, ol.comps[st.k].weights[bestS])
-			}
-		}
+		plan.place(bestR, bestS)
 	}
 
-	out := make([]engine.TrainingAlloc, 0, len(order))
-	for _, k := range order {
-		out = append(out, engine.TrainingAlloc{RowerID: k[0], Stat: engine.Stat(k[1]), Points: alloc[k]})
+	out := make([]engine.TrainingAlloc, 0, len(plan.order))
+	for _, k := range plan.order {
+		out = append(out, engine.TrainingAlloc{RowerID: k.rower, Stat: k.stat, Points: plan.alloc[k]})
 	}
 
 	return out
+}
+
+type trainingKey struct {
+	rower string
+	stat  engine.Stat
+}
+
+// trainingPlan is a training decision being built point by point.
+type trainingPlan struct {
+	ol     *outlook
+	twins  map[string]string
+	alloc  map[trainingKey]int
+	order  []trainingKey // keys of alloc in the order they were first used
+	chosen map[string]bool
+	spent  int
+}
+
+// place spends one point and updates the outlook, so the next point sees its effect.
+func (p *trainingPlan) place(rowerID string, stat engine.Stat) {
+	key := trainingKey{rowerID, stat}
+	if p.alloc[key] == 0 {
+		p.order = append(p.order, key)
+	}
+
+	p.alloc[key]++
+	p.spent++
+	p.chosen[rowerID] = true
+
+	for _, st := range p.ol.starts[rowerID] {
+		p.ol.add(st, p.ol.comps[st.k].weights[stat])
+	}
+
+	if twin, ok := p.twins[rowerID]; ok {
+		for _, st := range p.ol.starts[twin] {
+			p.ol.add(st, p.ol.comps[st.k].weights[stat])
+		}
+	}
 }
 
 // trainable reports whether a rower may get the next training point: not a new rower once

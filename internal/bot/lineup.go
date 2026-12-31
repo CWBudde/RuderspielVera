@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"cmp"
 	"slices"
 
 	"ruderspiel/internal/engine"
@@ -133,40 +134,63 @@ func (pr *problem) crewOK(r int, crew []int) bool {
 
 // buildCrew picks the strongest eligible unused rowers for race r (repairing mixed crews).
 func (pr *problem) buildCrew(ri int, used []bool) []int {
+	return pr.fillCrew(ri, emptySeats(pr.races[ri].Seats), used)
+}
+
+// emptySeats returns n open seats (-1).
+func emptySeats(n int) []int {
+	return slices.Repeat([]int{-1}, n)
+}
+
+// fillCrew seats the strongest eligible unused rowers in the open seats (-1) of race ri and leaves
+// the others where they are. Only a mixed crew that cannot be repaired around them gives up some of
+// the rowers seated before. nil if the race cannot be manned.
+func (pr *problem) fillCrew(ri int, seats []int, used []bool) []int {
 	race := pr.races[ri]
 	var cands []int
 
 	for x := range pr.rowers {
-		if !used[x] && pr.elig[ri][x] {
+		if !used[x] && pr.elig[ri][x] && !slices.Contains(seats, x) {
 			cands = append(cands, x)
 		}
 	}
 
-	if len(cands) < race.Seats {
-		return nil
-	}
-
 	slices.SortStableFunc(cands, func(a, b int) int {
-		switch {
-		case pr.indiv[ri][a] > pr.indiv[ri][b]:
-			return -1
-		case pr.indiv[ri][a] < pr.indiv[ri][b]:
-			return 1
-		}
-
-		return 0
+		return cmp.Compare(pr.indiv[ri][b], pr.indiv[ri][a])
 	})
 
-	crew := slices.Clone(cands[:race.Seats])
+	crew := slices.Clone(seats)
+	locked := make([]bool, len(seats))
+	anyLocked := false
+
+	for i, x := range crew {
+		if x >= 0 {
+			locked[i], anyLocked = true, true
+			continue
+		}
+
+		if len(cands) == 0 {
+			return nil
+		}
+
+		crew[i], cands = cands[0], cands[1:]
+	}
+
 	if !race.Mixed {
 		return crew
 	}
 
-	return pr.repairMixed(crew, cands[race.Seats:])
+	fixed := pr.repairMixed(slices.Clone(crew), slices.Clone(cands), locked)
+	if fixed == nil && anyLocked {
+		fixed = pr.repairMixed(crew, cands, make([]bool, len(seats)))
+	}
+
+	return fixed
 }
 
-// repairMixed swaps rowers from rest into a mixed crew until it is valid; nil if that fails.
-func (pr *problem) repairMixed(crew, rest []int) []int {
+// repairMixed swaps rowers from rest into the unlocked seats of a mixed crew until it is valid; nil
+// if that fails.
+func (pr *problem) repairMixed(crew, rest []int, locked []bool) []int {
 	for range 4 {
 		miss := pr.mixedMissing(crew)
 		if miss == 0 {
@@ -176,6 +200,10 @@ func (pr *problem) repairMixed(crew, rest []int) []int {
 		fixed := false
 		for yi, y := range rest {
 			for k := len(crew) - 1; k >= 0 && !fixed; k-- {
+				if locked[k] {
+					continue
+				}
+
 				old := crew[k]
 
 				crew[k] = y

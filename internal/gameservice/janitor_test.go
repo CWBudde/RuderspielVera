@@ -534,3 +534,204 @@ func TestTurnTimeoutNeedsTwoHumans(t *testing.T) {
 		t.Fatalf("phase moved: %s -> %s", phase0, phase)
 	}
 }
+
+// newLastPlayerService starts a two-human game with a 60 s last-player countdown only.
+func newLastPlayerService(t *testing.T, store Store, clk *fakeClock) (*Service, LobbyResponse, LobbyResponse) {
+	t.Helper()
+
+	s, err := New(Options{Decider: SimpleDecider, Store: store, Now: clk.now, LastPlayerTimeout: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	host, err := s.CreateLobby(CreateLobbyRequest{PlayerName: "Vera", Seats: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	friend, err := s.JoinLobby(host.Lobby.Code, JoinLobbyRequest{PlayerName: "Max"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s.StartLobby(host.GameID, host.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return s, host, friend
+}
+
+// decideFor returns a legal decision for the player of a lobby response.
+func decideFor(t *testing.T, s *Service, who LobbyResponse) engine.Decision {
+	t.Helper()
+
+	var dec engine.Decision
+
+	err := s.WithGame(who.GameID, func(g *engine.Game) error {
+		var err error
+
+		dec, err = SimpleDecider(g, who.PlayerID, 0, mrand.New(mrand.NewPCG(1, 2)))
+
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return dec
+}
+
+// checkTurnLeft compares the countdown in the player's view; want < 0 means no countdown.
+func checkTurnLeft(t *testing.T, s *Service, who LobbyResponse, want time.Duration) {
+	t.Helper()
+
+	v, err := s.View(who.GameID, who.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	switch {
+	case want < 0 && v.TurnLeftMs != nil:
+		t.Fatalf("%s: unexpected countdown %d ms", v.Phase.ID, *v.TurnLeftMs)
+	case want >= 0 && (v.TurnLeftMs == nil || *v.TurnLeftMs != want.Milliseconds()):
+		t.Fatalf("%s: countdown %v, want %s", v.Phase.ID, v.TurnLeftMs, want)
+	}
+}
+
+// TestLastPlayerTimeout: the countdown starts when one human is left, both players see it, and the
+// bot decides only after the grace period. The next phase starts without a countdown.
+func TestLastPlayerTimeout(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	s, host, friend := newLastPlayerService(t, nil, clk)
+
+	clk.advance(time.Hour)
+	checkTurnLeft(t, s, host, -1)
+
+	if n := s.sweepTurns(); n != 0 {
+		t.Fatalf("%d takeovers while two humans are deciding", n)
+	}
+
+	view, err := s.Submit(host.GameID, host.Token, decideFor(t, s, host))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if view.TurnLeftMs == nil || *view.TurnLeftMs != time.Minute.Milliseconds() {
+		t.Fatalf("countdown after the first decision: %v", view.TurnLeftMs)
+	}
+
+	clk.advance(20 * time.Second)
+	checkTurnLeft(t, s, host, 40*time.Second)
+	checkTurnLeft(t, s, friend, 40*time.Second)
+
+	clk.advance(44 * time.Second)
+	checkTurnLeft(t, s, friend, 0)
+
+	if n := s.sweepTurns(); n != 0 {
+		t.Fatalf("%d takeovers in the grace period", n)
+	}
+
+	clk.advance(time.Second)
+
+	if n := s.sweepTurns(); n != 1 {
+		t.Fatalf("%d takeovers after the grace period, want 1", n)
+	}
+
+	if phase, _ := phaseState(t, s, host.GameID); phase == view.Phase.ID {
+		t.Fatalf("phase %s did not resolve", phase)
+	}
+
+	checkTurnLeft(t, s, host, -1)
+}
+
+// TestLastPlayerClockRollsBack: a decision that could not be saved starts no countdown.
+func TestLastPlayerClockRollsBack(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	store := &failStore{}
+	store.saved = map[string]Snapshot{}
+	s, host, friend := newLastPlayerService(t, store, clk)
+
+	store.fail = true
+
+	_, err := s.Submit(host.GameID, host.Token, decideFor(t, s, host))
+	if err == nil {
+		t.Fatal("submit with a failing store succeeded")
+	}
+
+	checkTurnLeft(t, s, friend, -1)
+}
+
+// TestLastPlayerTimeoutOnlyMultiplayer: no countdown in solo games, in lobby games with one human
+// or with the option off.
+func TestLastPlayerTimeoutOnlyMultiplayer(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	s, host, _ := newLastPlayerService(t, nil, clk)
+
+	solo := create(t, s, 3)
+	if solo.View.TurnLeftMs != nil {
+		t.Fatal("countdown in a solo game")
+	}
+
+	alone, err := s.CreateLobby(CreateLobbyRequest{PlayerName: "Vera", Seats: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	view, err := s.StartLobby(alone.GameID, alone.Token)
+	if err != nil || view.TurnLeftMs != nil {
+		t.Fatalf("lobby game with one human: countdown %v, %v", view.TurnLeftMs, err)
+	}
+
+	clk.advance(time.Hour)
+
+	if n := s.sweepTurns(); n != 0 {
+		t.Fatalf("%d takeovers", n)
+	}
+
+	s.lastPlayerTimeout = 0
+
+	view, err = s.Submit(host.GameID, host.Token, decideFor(t, s, host))
+	if err != nil || view.TurnLeftMs != nil {
+		t.Fatalf("option off: countdown %v, %v", view.TurnLeftMs, err)
+	}
+
+	clk.advance(time.Hour)
+
+	if n := s.sweepTurns(); n != 0 {
+		t.Fatalf("option off: %d takeovers", n)
+	}
+}
+
+// TestLastPlayerClockAfterRestart: a loaded game that waits for one human restarts the countdown.
+func TestLastPlayerClockAfterRestart(t *testing.T) {
+	t.Parallel()
+
+	clk := &fakeClock{t: time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)}
+	s, host, friend := newLastPlayerService(t, nil, clk)
+
+	_, err := s.Submit(host.GameID, host.Token, decideFor(t, s, host))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clk.advance(30 * time.Second)
+
+	snap, err := s.Export(host.GameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = s.Import(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkTurnLeft(t, s, friend, time.Minute)
+}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Decision, GameView, PlayerSummary } from "@/api/types.gen";
@@ -6,14 +6,23 @@ import { ApiError, getGame, getLog, getSuggestion, submitDecision, type LogRespo
 import { FALLBACK_POLL_MS, LIVE_POLL_MS } from "@/api/useGameEvents";
 import { t } from "@/i18n";
 
+/** The payload of a decision; phase ID and kind are added when it is sent. */
+export type DecisionInput = Omit<Decision, "phaseId" | "kind">;
+
+/** Completes the player's draft when their countdown runs out; undefined = nothing to submit. */
+type FinishTurn = () => Promise<DecisionInput | undefined>;
+
 interface GameContextValue {
   session: Session;
   view: GameView;
   you: PlayerSummary;
-  submit: (d: Omit<Decision, "phaseId" | "kind">) => void;
+  submit: (d: DecisionInput) => void;
   submitting: boolean;
   setView: (v: GameView) => void;
   leave: () => void;
+  /** performance.now() at which the last player's time is up; undefined = no countdown. */
+  deadline?: number;
+  setFinishTurn: (fn: FinishTurn | null) => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -62,14 +71,50 @@ export function GameProvider({
   });
 
   const you = view.players.find((p) => p.id === view.you) ?? view.players[0];
+  const submit = (d: DecisionInput) => mutation.mutate({ ...d, phaseId: view.phase.id, kind: view.phase.kind });
+
+  // The server sends the time left, not a time of day, so a wrong client clock does not matter.
+  const [deadline, setDeadline] = useState<number>();
+  useEffect(() => {
+    setDeadline(view.turnLeftMs === undefined ? undefined : performance.now() + view.turnLeftMs);
+  }, [view]);
+
+  const finishTurn = useRef<FinishTurn | null>(null);
+  const setFinishTurn = useCallback((fn: FinishTurn | null) => {
+    finishTurn.current = fn;
+  }, []);
+  const latest = useRef({ phaseId: view.phase.id, open: false, submit });
+  useEffect(() => {
+    latest.current = { phaseId: view.phase.id, open: !view.phase.waiting && !mutation.isPending, submit };
+  });
+
+  // At zero the open phase completes and submits the player's draft, once per phase. Phases without
+  // a draft worth keeping register nothing: the server's bot decides a few seconds later.
+  const finished = useRef("");
+  useEffect(() => {
+    if (deadline === undefined) return;
+    const id = setTimeout(async () => {
+      const { phaseId, open } = latest.current;
+      const finish = finishTurn.current;
+      if (!open || !finish || finished.current === phaseId) return;
+      finished.current = phaseId;
+      const d = await finish();
+      // The player may have submitted while the proposal was on its way.
+      if (d && latest.current.open && latest.current.phaseId === phaseId) latest.current.submit(d);
+    }, deadline - performance.now());
+    return () => clearTimeout(id);
+  }, [deadline]);
+
   const value: GameContextValue = {
     session,
     view,
     you,
-    submit: (d) => mutation.mutate({ ...d, phaseId: view.phase.id, kind: view.phase.kind }),
+    submit,
     submitting: mutation.isPending,
     setView,
     leave: onLeave,
+    deadline,
+    setFinishTurn,
   };
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
@@ -78,6 +123,15 @@ export function useGame(): GameContextValue {
   const ctx = useContext(GameContext);
   if (!ctx) throw new Error("useGame outside GameProvider");
   return ctx;
+}
+
+/** Registers how the open phase completes the player's draft when their countdown runs out. */
+export function useFinishTurn(finish: FinishTurn) {
+  const { setFinishTurn } = useGame();
+  useEffect(() => {
+    setFinishTurn(finish);
+    return () => setFinishTurn(null);
+  });
 }
 
 export function useGameLog() {
@@ -94,24 +148,28 @@ export function playerName(view: GameView, id: string): string {
 }
 
 /**
- * The "auto" proposal for the open training or regatta phase. suggest() resolves to the proposed
+ * The "auto" proposal for the open training or regatta phase. suggest(draft) keeps what the player has
+ * set, as far as the rules allow, and resolves to the completed
  * decision, or undefined after an error (shown as a toast) or when the phase changed meanwhile.
  */
 export function useSuggestion() {
   const { session, view } = useGame();
   const [loading, setLoading] = useState(false);
-  const phaseId = view.phase.id;
-  const suggest = useCallback(async (): Promise<Decision | undefined> => {
-    setLoading(true);
-    try {
-      const d = await getSuggestion(session);
-      return d.phaseId === phaseId ? d : undefined;
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t("common.unknownError"));
-      return undefined;
-    } finally {
-      setLoading(false);
-    }
-  }, [session, phaseId]);
+  const { id: phaseId, kind } = view.phase;
+  const suggest = useCallback(
+    async (draft: DecisionInput): Promise<Decision | undefined> => {
+      setLoading(true);
+      try {
+        const d = await getSuggestion(session, { ...draft, phaseId, kind });
+        return d.phaseId === phaseId ? d : undefined;
+      } catch (err) {
+        toast.error(err instanceof ApiError ? err.message : t("common.unknownError"));
+        return undefined;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [session, phaseId, kind],
+  );
   return { suggest, loading };
 }

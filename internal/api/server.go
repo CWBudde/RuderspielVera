@@ -31,15 +31,16 @@ var SimpleDecider Decider = gameservice.SimpleDecider
 type Options struct {
 	DataDir   string       // persistence directory; empty = in-memory only
 	Decider   Decider      // bot brain (required)
-	Suggester Suggester    // optional: GET /api/games/{id}/suggestion
+	Suggester Suggester    // optional: POST /api/games/{id}/suggestion
 	Logger    *slog.Logger // defaults to slog.Default()
 
-	// TurnTimeout, LobbyMaxAge, FinishedMaxAge and IdleMaxAge configure the service janitor (see
+	// TurnTimeout, LastPlayerTimeout, LobbyMaxAge, FinishedMaxAge and IdleMaxAge configure the service janitor (see
 	// gameservice.Options). The janitor runs only if one of them is > 0. Close stops it.
-	TurnTimeout    time.Duration
-	LobbyMaxAge    time.Duration
-	FinishedMaxAge time.Duration
-	IdleMaxAge     time.Duration
+	TurnTimeout       time.Duration
+	LastPlayerTimeout time.Duration
+	LobbyMaxAge       time.Duration
+	FinishedMaxAge    time.Duration
+	IdleMaxAge        time.Duration
 
 	// CreateRate limits POST /api/games, /api/lobbies and /api/lobbies/{code}/join per client IP
 	// to CreateRate requests per minute with bursts of CreateBurst (default: CreateRate).
@@ -77,7 +78,7 @@ func New(opts Options) (*Server, error) {
 
 	svc, err := gameservice.New(gameservice.Options{
 		Decider: opts.Decider, Suggester: opts.Suggester, Store: store, Logger: opts.Logger,
-		TurnTimeout: opts.TurnTimeout, LobbyMaxAge: opts.LobbyMaxAge,
+		TurnTimeout: opts.TurnTimeout, LastPlayerTimeout: opts.LastPlayerTimeout, LobbyMaxAge: opts.LobbyMaxAge,
 		FinishedMaxAge: opts.FinishedMaxAge, IdleMaxAge: opts.IdleMaxAge,
 	})
 	if err != nil {
@@ -100,7 +101,8 @@ func New(opts Options) (*Server, error) {
 		return nil, err
 	}
 
-	if opts.TurnTimeout > 0 || opts.LobbyMaxAge > 0 || opts.FinishedMaxAge > 0 || opts.IdleMaxAge > 0 {
+	if opts.TurnTimeout > 0 || opts.LastPlayerTimeout > 0 ||
+		opts.LobbyMaxAge > 0 || opts.FinishedMaxAge > 0 || opts.IdleMaxAge > 0 {
 		svc.StartJanitor(0)
 	}
 
@@ -120,7 +122,7 @@ func (s *Server) Handler(static http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/games/{id}", s.handleView)
 	mux.HandleFunc("POST /api/games/{id}/decisions", s.handleDecision)
 	mux.HandleFunc("GET /api/games/{id}/log", s.handleLog)
-	mux.HandleFunc("GET /api/games/{id}/suggestion", s.handleSuggestion)
+	mux.HandleFunc("POST /api/games/{id}/suggestion", s.handleSuggestion)
 	mux.HandleFunc("GET /api/catalog", s.handleCatalog)
 	mux.HandleFunc("POST /api/lobbies", s.rateLimited(s.handleCreateLobby))
 	mux.HandleFunc("POST /api/lobbies/{code}/join", s.rateLimited(s.handleJoinLobby))
@@ -185,7 +187,12 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSuggestion(w http.ResponseWriter, r *http.Request) {
-	d, err := s.svc.Suggest(r.PathValue("id"), bearer(r))
+	var draft engine.Decision
+	if !decodeBody(w, r, &draft) {
+		return
+	}
+
+	d, err := s.svc.Suggest(r.PathValue("id"), bearer(r), draft)
 	reply(w, http.StatusOK, d, err)
 }
 

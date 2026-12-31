@@ -1,6 +1,7 @@
 package gameservice
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -13,6 +14,9 @@ import (
 //     on humans, a player who has not decided within TurnTimeout of the phase starting gets a bot
 //     decision (same Decider as the bot seats). The clock starts when a phase begins waiting on
 //     humans; it lives in memory only, so a restart restarts it.
+//   - Last player: once such a game waits for a single human, that player has LastPlayerTimeout
+//     left. The UI shows the countdown and submits the player's draft at zero; if nothing arrives
+//     within lastPlayerGrace, the bot decides.
 //   - Stuck bots: a running game that waits on a bot (a bot failed during an earlier request) gets
 //     its bots run again and is saved if they moved.
 //   - Removal: lobbies that were never started are dropped after LobbyMaxAge, finished games after
@@ -30,20 +34,57 @@ type Deleter interface {
 // DefaultJanitorInterval is how often StartJanitor checks timeouts, stuck bots and old games.
 const DefaultJanitorInterval = 30 * time.Second
 
-// markWaiting restarts the turn clock when the game entered a new phase. Caller holds e.mu.
+const (
+	// turnCheckInterval is how often StartJanitor checks the turn clocks only.
+	turnCheckInterval = time.Second
+	// lastPlayerGrace is the time after the countdown in which the player's browser can still
+	// submit their draft before the bot decides.
+	lastPlayerGrace = 5 * time.Second
+)
+
+// turnClock says what a game has been waiting for and since when.
+type turnClock struct {
+	phase string // the phase the game last waited in
+	since time.Time
+
+	last      string // the only human left to decide in phase, "" while there are more
+	lastSince time.Time
+}
+
+// markWaiting restarts the turn clock when the game entered a new phase and the last player's
+// clock when somebody became the only one left. Caller holds e.mu.
 func (s *Service) markWaiting(e *gameEntry) {
 	if e.game == nil {
 		return
 	}
 
-	if id := e.game.PhaseID(); id != e.waitPhase {
-		e.waitPhase = id
-		e.waitSince = s.now()
+	if id := e.game.PhaseID(); id != e.clock.phase {
+		e.clock = turnClock{phase: id, since: s.now()}
+	}
+
+	last := lastHuman(e)
+	if last != e.clock.last {
+		e.clock.last, e.clock.lastSince = last, s.now()
 	}
 }
 
-// StartJanitor runs Sweep every interval (DefaultJanitorInterval if <= 0) in a background
-// goroutine until Close. Calling it twice is a no-op.
+// lastHuman returns the only player a multiplayer game with at least two humans waits for, "" if it
+// waits for nobody, for several players or for a bot. Caller holds e.mu.
+func lastHuman(e *gameEntry) string {
+	if e.lobby == nil || e.game.Over() || humanSeats(e.game.Config().Players) < 2 {
+		return ""
+	}
+
+	pending := e.game.Pending()
+	if len(pending) != 1 || pendingBotSeat(e.game) >= 0 {
+		return ""
+	}
+
+	return pending[0]
+}
+
+// StartJanitor runs Sweep every interval (DefaultJanitorInterval if <= 0) and checks the turn clocks
+// every second in a background goroutine until Close. Calling it twice is a no-op.
 func (s *Service) StartJanitor(interval time.Duration) {
 	if interval <= 0 {
 		interval = DefaultJanitorInterval
@@ -65,10 +106,15 @@ func (s *Service) StartJanitor(interval time.Duration) {
 		t := time.NewTicker(interval)
 		defer t.Stop()
 
+		turns := time.NewTicker(turnCheckInterval)
+		defer turns.Stop()
+
 		for {
 			select {
 			case <-stop:
 				return
+			case <-turns.C:
+				s.sweepTurns()
 			case <-t.C:
 				s.Sweep()
 			}
@@ -108,21 +154,35 @@ func (r *SweepResult) add(o SweepResult) {
 // Sweep drops old lobbies and games, re-runs stuck bots and makes bot decisions for humans past
 // the turn timeout.
 func (s *Service) Sweep() SweepResult {
-	s.mu.RLock()
-	entries := make([]*gameEntry, 0, len(s.games))
-
-	for _, e := range s.games {
-		entries = append(entries, e)
-	}
-
-	s.mu.RUnlock()
-
 	var res SweepResult
-	for _, e := range entries {
+	for _, e := range s.entries() {
 		res.add(s.sweepEntry(e))
 	}
 
 	return res
+}
+
+// sweepTurns only makes the bot decisions that are due and returns their number.
+func (s *Service) sweepTurns() int {
+	taken := 0
+
+	for _, e := range s.entries() {
+		e.mu.Lock()
+		if !e.removed {
+			taken += s.takeOver(e)
+		}
+		e.mu.Unlock()
+	}
+
+	return taken
+}
+
+// entries returns all registered games and lobbies.
+func (s *Service) entries() []*gameEntry {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return slices.Collect(maps.Values(s.games))
 }
 
 func (s *Service) sweepEntry(e *gameEntry) SweepResult {
@@ -231,10 +291,11 @@ func (s *Service) resumeBots(e *gameEntry) bool {
 }
 
 // takeOver lets the bot decide for every human the current phase has waited on for longer than
-// the turn timeout, then runs the bots and saves. Only multiplayer games with at least two human
-// seats are affected: a single human keeps nobody waiting. Caller holds e.mu.
+// the turn timeout or whose countdown as the last player is over, then runs the bots and saves. Only
+// multiplayer games with at least two human seats are affected: a single human keeps nobody
+// waiting. Caller holds e.mu.
 func (s *Service) takeOver(e *gameEntry) int {
-	if !s.turnTimedOut(e) {
+	if !s.turnTimedOut(e) && !s.lastPlayerTimedOut(e) {
 		return 0
 	}
 
@@ -267,7 +328,7 @@ func (s *Service) takeOver(e *gameEntry) int {
 		taken++
 
 		s.log.Info("turn timeout: bot decided for player", "game", e.id, "player", pid, "phase", phase,
-			"waited", s.now().Sub(e.waitSince).Round(time.Second))
+			"waited", s.now().Sub(e.clock.since).Round(time.Second))
 	}
 
 	if taken == 0 {
@@ -291,8 +352,16 @@ func (s *Service) turnTimedOut(e *gameEntry) bool {
 	g := e.game
 
 	return s.turnTimeout > 0 && g != nil && e.lobby != nil && !g.Over() &&
-		g.PhaseID() == e.waitPhase && s.now().Sub(e.waitSince) >= s.turnTimeout &&
+		g.PhaseID() == e.clock.phase && s.now().Sub(e.clock.since) >= s.turnTimeout &&
 		humanSeats(g.Config().Players) >= 2
+}
+
+// lastPlayerTimedOut reports a game whose last player let the countdown and the grace period pass.
+// Caller holds e.mu.
+func (s *Service) lastPlayerTimedOut(e *gameEntry) bool {
+	return s.lastPlayerTimeout > 0 && e.game != nil && e.clock.last != "" &&
+		e.clock.last == lastHuman(e) && e.game.PhaseID() == e.clock.phase &&
+		s.now().Sub(e.clock.lastSince) >= s.lastPlayerTimeout+lastPlayerGrace
 }
 
 // humanSeats counts the seats not played by a bot.

@@ -224,7 +224,7 @@ func (s *Service) StartLobby(gameID, token string) (engine.GameView, error) {
 		return engine.GameView{}, newError(StatusInternal, "err.createFailed")
 	}
 
-	waitPhase, waitSince := e.waitPhase, e.waitSince
+	clock := e.clock
 	e.game = g
 	e.lobby.Started = true
 
@@ -236,7 +236,7 @@ func (s *Service) StartLobby(gameID, token string) (engine.GameView, error) {
 		e.game = nil
 		e.lobby.Started = false
 		e.rngs = map[int]*mrand.Rand{}
-		e.waitPhase, e.waitSince = waitPhase, waitSince
+		e.clock = clock
 
 		return engine.GameView{}, err
 	}
@@ -249,7 +249,7 @@ func (s *Service) StartLobby(gameID, token string) (engine.GameView, error) {
 
 	s.log.Info("lobby started", "game", e.id, "players", len(cfg.Players))
 
-	return e.game.View(pid), nil
+	return s.view(e, pid), nil
 }
 
 // lobbyView builds the lobby view for player pid. Caller holds e.mu.

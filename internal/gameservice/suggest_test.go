@@ -18,7 +18,7 @@ func TestSuggest(t *testing.T) {
 
 	calls := 0
 	failNext := false
-	suggester := func(g *engine.Game, pid string) (engine.Decision, error) {
+	suggester := func(g *engine.Game, pid string, _ engine.Decision) (engine.Decision, error) {
 		calls++
 
 		if failNext {
@@ -41,7 +41,7 @@ func TestSuggest(t *testing.T) {
 	view := cr.View
 	for view.Phase.Kind != engine.PhaseGameOver {
 		kind := view.Phase.Kind
-		d, err := s.Suggest(cr.GameID, cr.Token)
+		d, err := s.Suggest(cr.GameID, cr.Token, engine.Decision{})
 
 		switch kind {
 		case engine.PhaseTraining, engine.PhaseRegatta:
@@ -51,9 +51,12 @@ func TestSuggest(t *testing.T) {
 
 			if !seen[kind] {
 				failNext = true
-				_, err = s.Suggest(cr.GameID, cr.Token)
+				_, err = s.Suggest(cr.GameID, cr.Token, engine.Decision{})
 				wantStatus(t, err, StatusInternal)
 			}
+
+			_, err = s.Suggest(cr.GameID, cr.Token, engine.Decision{PhaseID: "old"})
+			wantStatus(t, err, StatusConflict)
 
 			seen[kind] = true
 		default:
@@ -70,10 +73,10 @@ func TestSuggest(t *testing.T) {
 		t.Fatalf("suggestions seen: %v, %d calls", seen, calls)
 	}
 
-	_, err = s.Suggest(cr.GameID, cr.Token)
+	_, err = s.Suggest(cr.GameID, cr.Token, engine.Decision{})
 	wantStatus(t, err, StatusConflict)
 
-	_, err = s.Suggest(cr.GameID, "nope")
+	_, err = s.Suggest(cr.GameID, "nope", engine.Decision{})
 	wantStatus(t, err, StatusUnauthorized)
 }
 
@@ -93,6 +96,6 @@ func TestSuggestWithoutSuggester(t *testing.T) {
 		}
 	}
 
-	_, err := s.Suggest(cr.GameID, cr.Token)
+	_, err := s.Suggest(cr.GameID, cr.Token, engine.Decision{})
 	wantStatus(t, err, StatusNotFound)
 }

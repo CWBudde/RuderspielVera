@@ -17,6 +17,7 @@ import { StandingsScreen } from "@/screens/StandingsScreen";
 import { t, type UiKey } from "@/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ResumeLink } from "@/components/ResumeLink";
+import { TurnCountdown } from "@/components/TurnCountdown";
 import { stationName } from "@/i18n/data";
 
 export type Tab = "saison" | "team" | "aktion" | "wertung";
@@ -126,6 +127,7 @@ export function AppShell() {
               <Menu />
             </Button>
           </div>
+          <TurnCountdown />
         </header>
 
         <main
